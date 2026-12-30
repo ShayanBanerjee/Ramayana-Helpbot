@@ -9,6 +9,7 @@ from langchain_core.documents import Document
 from app import create_app
 from src.config import TestConfig
 from src.extensions import db as _db
+from src.models import User
 
 
 class FakeLLM:
@@ -116,3 +117,10 @@ def fake_llm(monkeypatch):
 
 def signup(client, email="user@example.com", password="supersecret", name="Test User"):
     return client.post("/api/auth/signup", json={"name": name, "email": email, "password": password})
+
+
+def signup_superuser(client, email="super@example.com"):
+    """Signs up through the API, then does what scripts/create_superuser.py does."""
+    signup(client, email=email)
+    User.query.filter_by(email=email).one().is_superuser = True
+    _db.session.commit()

@@ -68,6 +68,9 @@ def _tune_sqlite():
 def _add_missing_columns():
     """create_all() never alters a table that exists, and this project has no migration tool. Adding
     a nullable column is safe to do in place, and is all that has been needed so far."""
+    if "is_superuser" not in {c["name"] for c in inspect(db.engine).get_columns("users")}:
+        db.session.execute(text("ALTER TABLE users ADD COLUMN is_superuser BOOLEAN"))
+        db.session.commit()
     columns = {c["name"] for c in inspect(db.engine).get_columns("messages")}
     if "conversation_id" not in columns:
         db.session.execute(text("ALTER TABLE messages ADD COLUMN conversation_id VARCHAR(36)"))

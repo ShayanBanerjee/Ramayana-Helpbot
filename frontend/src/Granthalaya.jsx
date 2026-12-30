@@ -6,14 +6,14 @@ import { AgentIcon } from "./Sabha";
 import { Mandala } from "./DivineAmbience";
 import useDismiss from "./useDismiss";
 
-function Plate({ id, className = "" }) {
+function Plate({ id, className = "", small = false }) {
   if (!id)
     return (
       <div className={"platePlain " + className}>
         <Mandala />
       </div>
     );
-  return <img className={className} src={artUrl(id)} alt={ART[id].alt} loading="lazy" />;
+  return <img className={className} src={artUrl(id, small)} alt={ART[id].alt} loading="lazy" />;
 }
 
 function Entry({ entry, onAsk }) {
@@ -111,7 +111,7 @@ export default function Granthalaya({ onClose, onAsk, initialEntry = null, initi
           <div className="shlokaHeaderTitle">
             {entry ? (
               <button type="button" className="libraryBack" onClick={() => setOpenId(null)}>
-                <ArrowLeft size={16} /> All {LIBRARY_SECTIONS.find((s) => s.id === entry.section).label}
+                <ArrowLeft size={16} /> {LIBRARY_SECTIONS.find((s) => s.id === entry.section).label}
               </button>
             ) : (
               <>
@@ -149,6 +149,16 @@ export default function Granthalaya({ onClose, onAsk, initialEntry = null, initi
         <div className="libraryBody" ref={bodyRef}>
           {entry ? (
             <Entry entry={entry} onAsk={ask} />
+          ) : section === "paintings" ? (
+            <div className="paintingWall">
+              {Object.entries(ART).map(([id, art]) => (
+                <button key={id} type="button" onClick={() => ask(`Tell me the story in this painting: ${art.title}. ${art.alt}.`)}>
+                  <img src={artUrl(id, true)} alt={art.alt} width={art.w} height={art.h} loading="lazy" />
+                  <b>{art.title}</b>
+                  <span>{art.credit}</span>
+                </button>
+              ))}
+            </div>
           ) : (
             <div className="libraryGrid">
               {libraryFor(section).map((e) => (
@@ -158,7 +168,7 @@ export default function Granthalaya({ onClose, onAsk, initialEntry = null, initi
                   className={"libraryCard" + (e.featured ? " featured" : "")}
                   onClick={() => setOpenId(e.id)}
                 >
-                  <Plate id={e.image} className="libraryCardArt" />
+                  <Plate id={e.image} className="libraryCardArt" small={!e.featured} />
                   <span className="libraryCardText">
                     <b>{e.title}</b>
                     <span>{e.question}</span>

@@ -69,6 +69,9 @@ def signup():
         return jsonify({"error": "Password must be at least 8 characters"}), 400
     if User.query.filter_by(email=email).first():
         return jsonify({"error": "An account with this email already exists"}), 409
+    # Nothing here proves who owns an address, and an admin reads every conversation.
+    if email in current_app.config["ADMIN_EMAILS"]:
+        return jsonify({"error": "This address is reserved. Create it on the server with scripts/create_superuser.py"}), 403
 
     user = User(email=email, name=name, provider="local")
     user.set_password(password)

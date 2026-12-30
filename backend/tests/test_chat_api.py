@@ -3,7 +3,7 @@ import io
 import pytest
 
 from src.models import GUEST_MESSAGE_LIMIT
-from tests.conftest import signup
+from tests.conftest import signup, signup_superuser
 
 
 def test_ingest_requires_login(client, fake_hybrid_index):
@@ -20,23 +20,20 @@ def test_ingest_refuses_ordinary_accounts(app, client, fake_hybrid_index, monkey
 
 
 def test_ingest_requires_files(app, client, fake_hybrid_index):
-    app.config["ADMIN_EMAILS"] = ["user@example.com"]
-    signup(client)
+    signup_superuser(client)
     r = client.post("/api/ingest", data={}, content_type="multipart/form-data")
     assert r.status_code == 400
 
 
 def test_ingest_rejects_non_pdf(app, client, fake_hybrid_index):
-    app.config["ADMIN_EMAILS"] = ["user@example.com"]
-    signup(client)
+    signup_superuser(client)
     data = {"files": (io.BytesIO(b"not a pdf"), "notes.txt")}
     r = client.post("/api/ingest", data=data, content_type="multipart/form-data")
     assert r.status_code == 400
 
 
 def test_ingest_indexes_pdf_and_refreshes_hybrid_index(app, client, fake_hybrid_index, monkeypatch):
-    app.config["ADMIN_EMAILS"] = ["user@example.com"]
-    signup(client)
+    signup_superuser(client)
 
     refreshed = {"called": False}
     monkeypatch.setattr(fake_hybrid_index, "refresh", lambda: refreshed.__setitem__("called", True))

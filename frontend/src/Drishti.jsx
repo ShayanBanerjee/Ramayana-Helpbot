@@ -6,8 +6,8 @@ import { Mandala } from "./DivineAmbience";
 import useDismiss from "./useDismiss";
 
 /** A painting where there is one; otherwise the first letter of their name, on a mandala. */
-export function Portrait({ persona, className = "" }) {
-  if (persona.image) return <img className={className} src={artUrl(persona.image)} alt="" loading="lazy" />;
+export function Portrait({ persona, className = "", small = false }) {
+  if (persona.image) return <img className={className} src={artUrl(persona.image, small)} alt="" loading="lazy" />;
   return (
     <span className={"portraitGlyph " + className} aria-hidden="true">
       <Mandala />
@@ -19,7 +19,7 @@ export function Portrait({ persona, className = "" }) {
 export function PersonaCard({ persona, onClick }) {
   return (
     <button type="button" className={"personaCard " + persona.circle} onClick={onClick}>
-      <Portrait persona={persona} className="libraryCardArt" />
+      <Portrait persona={persona} className="libraryCardArt" small />
       <span className="libraryCardText">
         <b>{persona.name}</b>
         <span>{persona.epithet}</span>

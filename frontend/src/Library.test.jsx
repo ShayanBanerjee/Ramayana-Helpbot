@@ -29,7 +29,7 @@ describe("library data", () => {
       for (const o of e.openQuestions) expect(agentById(o.agent), o.q).toBeTruthy();
       for (const v of e.voices) expect(v.cite, e.id).toBeTruthy();
     }
-    for (const id of Object.keys(ART)) expect(existsSync("public" + artUrl(id)), id).toBe(true);
+    for (const id of Object.keys(ART)) expect([artUrl(id), artUrl(id, true)].every((u) => existsSync("public" + u)), id).toBe(true);
   });
 });
 

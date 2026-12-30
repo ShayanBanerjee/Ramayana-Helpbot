@@ -50,6 +50,7 @@ export const api = {
   history: (conversation) => client.get("/chat/history", { params: { conversation } }),
   // options: { conversation_id }, plus one of { agent }, { persona }, { mode: "council" | "sabha" }, or none for automatic
   chat,
+  feedback: (messageId, rating, comment) => client.post("/chat/feedback", { message_id: messageId, rating, comment }),
   clearChat: (conversation) => client.post("/chat/clear", { conversation_id: conversation }),
   ingest: (files) => {
     const form = new FormData();
@@ -60,7 +61,10 @@ export const api = {
   googleLoginUrl: "/api/auth/google",
   facebookLoginUrl: "/api/auth/facebook",
 
-  adminStats: () => client.get("/admin/stats"),
+  adminStats: (days) => client.get("/admin/stats", { params: { days } }),
+  adminSessions: (params) => client.get("/admin/sessions", { params }),
+  adminSession: (id) => client.get(`/admin/sessions/${id}`),
+  adminExportUrl: (days) => `/api/admin/export.csv?days=${days}`,
   getAdLevel: () => client.get("/admin/ad-level"),
   setAdLevel: (level) => client.post("/admin/ad-level", { level }),
 };

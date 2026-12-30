@@ -1,5 +1,5 @@
 import React from "react";
-import { X, Mail, HeartHandshake, ShieldQuestion } from "lucide-react";
+import { X, Database, Mail, HeartHandshake, ShieldQuestion } from "lucide-react";
 import Logo from "./Logo";
 
 const CONTACT_EMAIL = "shayanbanerjee96@gmail.com";
@@ -54,6 +54,20 @@ export default function ContactPanel({ onClose }) {
               <span>
                 This assistant answers from its indexed texts only, and declines topics outside them.
                 It is a study companion, not a substitute for guidance from a qualified scholar or guru.
+              </span>
+            </span>
+          </div>
+
+          <div className="contactRow contactRowStatic">
+            <span className="contactRowIcon">
+              <Database size={16} />
+            </span>
+            <span className="contactRowText">
+              <b>What is kept</b>
+              <span>
+                Questions, answers and feedback are saved, and the people who run Grantha read them to correct and
+                improve it. Questions are sent to an AI provider to be answered. Deleting a conversation deletes it here
+                too.
               </span>
             </span>
           </div>

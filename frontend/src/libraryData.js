@@ -6,35 +6,22 @@
 // that PDF; never quote from memory. Where something comes from later or
 // popular tradition instead, say so in the text.
 //
-// Images are public domain, in public/library/ — see `ART` for credits.
+// Images are public domain, in public/library/ — see art.json for credits.
 
-const CHITRA = "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916";
+import ART from "./art.json";
 
-export const ART = {
-  vali: { alt: "Vali lies wounded in the forest as Sugriva stands by", credit: CHITRA },
-  agni: { alt: "Sita stands beside the fire while Rama sits with his head in his hand", credit: CHITRA },
-  "agni-mewar": { alt: "Mewar manuscript painting of Sita's fire ordeal, gods arriving overhead", credit: "Sahib Din, Mewar, c. 1650" },
-  "jaya-vijaya": { alt: "The child-sages confront the gatekeepers of Vaikuntha as Vishnu descends", credit: "Tamil Bhagavata illustration, 1915" },
-  varaha: { alt: "Varaha, the boar avatar, fights Hiranyaksha", credit: "Manaku of Guler, c. 1740" },
-  shankara: { alt: "Adi Shankara seated with four disciples by a river", credit: "Raja Ravi Varma, 1904" },
-  "hanuman-sun": { alt: "The child Hanuman leaps for the red sun", credit: CHITRA },
-  ravana: { alt: "Ravana strains beneath Mount Kailasa, Shiva and Parvati above", credit: "Ravi Varma Press, early 20th century" },
-  jatayu: { alt: "Ravana cuts Jatayu's wing as Sita turns away", credit: "Raja Ravi Varma, 1906" },
-  ashoka: { alt: "Sita sits captive beneath a tree, Hanuman hidden above", credit: CHITRA },
-  hermitage: { alt: "Sita, Lava and Kusha in Valmiki's hermitage", credit: "Shangri Ramayana, c. 1675" },
-  kaikeyi: { alt: "Dasharatha pleads with Kaikeyi on the floor of her chamber", credit: CHITRA },
-  vibhishana: { alt: "Vibhishana arrives in the air above Rama's camp", credit: CHITRA },
-  ahalya: { alt: "Ahalya bows before Rama", credit: CHITRA },
-  varuna: { alt: "Rama aims his bow at the sea as its lord rises from the waves", credit: CHITRA },
-  coronation: { alt: "Rama and Sita enthroned at Ayodhya", credit: CHITRA },
-  paduka: { alt: "Bharata kneels to receive Rama's sandals", credit: CHITRA },
-};
+// Every picture: title, alt text, credit, size, and the names that bring it into an answer. The
+// backend reads the same file. Add to it with backend/scripts/add_art.py.
+export { ART };
 
-export const artUrl = (id) => `/library/${id}.jpg`;
+/** `small` is for cards: 640px on the longest side instead of 1500px. */
+export const artUrl = (id, small = false) => `/library/${small ? "small/" : ""}${id}.jpg`;
 
 const GRIFFITH = "Valmiki Ramayana, Griffith";
 const UTTARA = "Uttara Kanda, Dutt";
 const SINHA = "Study of the Bhagavata Purana, Sinha";
+const VISHNU = "Vishnu Purana, Dutt";
+const MARKANDEYA = "Markandeya Purana, Dutt";
 
 export const LIBRARY_SECTIONS = [
   {
@@ -46,6 +33,16 @@ export const LIBRARY_SECTIONS = [
     id: "origins",
     label: "Origins",
     blurb: "Before the story, another story: the curses, boons and births that put each character on the road to Lanka.",
+  },
+  {
+    id: "puranas",
+    label: "From the Puranas",
+    blurb: "Older and stranger than the epic: rivers that fall from the sky, gods who lose arguments, and an elephant who prays.",
+  },
+  {
+    id: "paintings",
+    label: "Paintings",
+    blurb: "Every painting in the library, most of them court miniatures from the hills and deserts of North India. Choose one to hear its story.",
   },
 ];
 
@@ -289,6 +286,31 @@ export const LIBRARY = [
       { q: "What do these texts say about anger, and is it ever righteous?", agent: "nyaya" },
     ],
   },
+  {
+    id: "golden-deer",
+    section: "questions",
+    image: "golden-deer",
+    title: "The deer that was not a deer",
+    question: "Did Rama know the golden deer was a trap?",
+    summary:
+      "It is too beautiful to be real, and one of the three says so. A deer with a jewelled hide steps out of the trees, and within the hour everything they have is gone.",
+    voices: [
+      {
+        who: "Sita",
+        quote: "O come this glorious creature see; / Quick, quick, my lord, this deer to view.",
+        cite: `${GRIFFITH}, Book III, p. 1005`,
+      },
+    ],
+    body: [
+      "Lakshmana suspects at once that this is Maricha, a demon who can take any shape. Rama does not say his brother is wrong. He says that if it is a deer, Sita shall have it, and if it is Maricha, then Maricha deserves to die. Either way he has a reason to go.",
+      "That is what makes the episode so uncomfortable. Nobody is a fool in it. Each of them has a good reason for the step they take, and the steps lead straight to Lanka.",
+    ],
+    openQuestions: [
+      { q: "If Lakshmana warned him, why did Rama still chase the deer?", agent: "nyaya" },
+      { q: "Is Sita to blame for wanting the golden deer?", agent: "maithili" },
+      { q: "Why did Maricha agree to help Ravana when he knew it would kill him?", agent: "katha" },
+    ],
+  },
 
   // ==================== Origins ====================
   {
@@ -457,6 +479,260 @@ export const LIBRARY = [
     openQuestions: [
       { q: "Tell me the story of Valmiki and the anthill from the Adhyatma Ramayana", agent: "katha" },
       { q: "Why does the Ramayana begin with the killing of a bird?", agent: "tulana" },
+    ],
+  },
+  {
+    id: "rishyashringa",
+    section: "origins",
+    image: "rishyashringa",
+    title: "The boy who had never seen a woman",
+    question: "Why does Rama's birth depend on Rishyashringa?",
+    summary:
+      "A hermit raises his son so deep in the forest that the boy has met no other human being. A kingdom without rain needs exactly such a boy, and sends the cleverest women it has to fetch him.",
+    voices: [
+      {
+        who: "Rishyashringa greets the 'hermits'",
+        quote: "Our hermit cot is near this place: / Come thither, O ye fair of face",
+        cite: `${GRIFFITH}, Book I, Canto IX, p. 73`,
+      },
+      {
+        who: "He arrives in the city",
+        quote: "Till, as he reached the royal town, / A mighty flood of rain came down.",
+        cite: `${GRIFFITH}, Book I, Canto IX, p. 77`,
+      },
+    ],
+    body: [
+      "They come dressed as ascetics. He takes them for holy men with lovely eyes, and offers them roots, fruit and water for their feet. They give him sweets and tell him they are fruit from their own trees. It is one of the funniest scenes in the poem, and a tender one.",
+      "The innocence is the point. The rain follows him because nothing in him is false. Years later he is the priest who completes Dasharatha's sacrifice for a son, so the whole Ramayana hangs from a boy who did not know what a sweet was.",
+    ],
+    openQuestions: [
+      { q: "What did Rishyashringa do at Dasharatha's sacrifice?", agent: "katha" },
+      { q: "Is innocence that has never been tested really a virtue?", agent: "nyaya" },
+    ],
+  },
+
+  // ==================== From the Puranas ====================
+  {
+    id: "cosmic-sea",
+    section: "puranas",
+    featured: true,
+    image: "ananta",
+    title: "Before the world, the sea",
+    question: "What was there before creation?",
+    summary:
+      "No earth, no sky, no time to count. Only dark water, a serpent coiled into a bed, and a god asleep on it with the next world folded inside him.",
+    voices: [
+      {
+        who: "The Devi Mahatmya",
+        quote: "When the world was deluged, Vishnu the Divine Superior Lord was reclining on the serpent bed at the end of Kalpa.",
+        cite: `${MARKANDEYA}, p. 342`,
+      },
+    ],
+    body: [
+      "The Puranas do not begin with nothing. They begin between two worlds. An age has ended in flood, everything that lived has been gathered in, and Vishnu rests on Ananta, whose name means 'endless'. A lotus grows from his navel and Brahma sits in it, ready to make the world again.",
+      "Then it nearly goes wrong. Two demons, Madhu and Kaitabha, come into being from the sleeping god's own ear and turn on Brahma. He cannot fight them and he cannot wake Vishnu, so he does the only thing left: he sings to Sleep herself, the Goddess, and asks her to let go of the god she is holding.",
+    ],
+    openQuestions: [
+      { q: "If creation repeats forever, was there ever a first one?", agent: "loka" },
+      { q: "Why does even Vishnu depend on the Goddess in the story of Madhu and Kaitabha?", agent: "tulana" },
+    ],
+  },
+  {
+    id: "ganga",
+    section: "puranas",
+    image: "ganga",
+    title: "The river that fell from heaven",
+    question: "Why does Shiva carry the Ganga in his hair?",
+    summary:
+      "Sixty thousand princes lie in ashes under the earth, and only a river that flows in heaven can free them. Their descendant Bhagiratha gives up his life's comfort to bring it down.",
+    voices: [
+      {
+        who: "Why someone has to catch her",
+        quote: "For earth alone will never bear / Those torrents hurled from upper air",
+        cite: `${GRIFFITH}, Book I, p. 199`,
+      },
+      {
+        who: "The fall",
+        quote: "Down from her channel in the skies / With awful might she sped / With a giant's rush, in a giant's size, / On Ziva's holy head.",
+        cite: `${GRIFFITH}, Book I, p. 200`,
+      },
+      {
+        who: "And the catch",
+        quote: "He held the river on his head, / And kept her wandering, where, / Dense as Himálaya's woods, were spread / The tangles of his hair.",
+        cite: `${GRIFFITH}, Book I, p. 200`,
+      },
+    ],
+    body: [
+      "Vishvamitra tells Rama this story while they are walking, as a piece of family history: Bhagiratha is Rama's own ancestor. Ganga means to sweep Shiva down to the underworld with the force of her fall. He lets her try, and she loses her way for years in his matted hair.",
+      "It is a story about help. Bhagiratha's will can bring the river to the edge of heaven, but not to earth. Some gifts arrive with a force that would destroy the one who asked, unless somebody stands in between.",
+    ],
+    openQuestions: [
+      { q: "What did Bhagiratha have to do to bring the Ganga to earth?", agent: "katha" },
+      { q: "What does Ganga's pride, and its loss in Shiva's hair, teach?", agent: "atman" },
+    ],
+  },
+  {
+    id: "vamana",
+    section: "puranas",
+    image: "vamana",
+    title: "Three steps of land",
+    question: "Why was the generous king Bali punished?",
+    summary:
+      "A demon king has won the three worlds and rules them well. A dwarf comes to his sacrifice and asks for as much ground as he can cover in three steps. The king's teacher tells him exactly who the dwarf is. He says yes anyway.",
+    voices: [
+      {
+        who: "Bali, warned by his teacher",
+        quote: "The grandson of Prahlada shall never speak an untruth. I will give to this Brahmana boy what I have promised, even if he be Vishnu and my enemy too.",
+        cite: `${SINHA}, p. 203`,
+      },
+      {
+        who: "Vishnu, explaining himself",
+        quote: "I take away all his riches from him whom I favor. For one proud of riches disregards both myself and others.",
+        cite: `${SINHA}, p. 204`,
+      },
+      {
+        who: "Vishnu's promise to the king he dethroned",
+        quote: "There you shall always find me at your door.",
+        cite: `${SINHA}, p. 205`,
+      },
+    ],
+    body: [
+      "Two strides cover earth and heaven. There is nowhere left for the third, and Bali, bound and ruined, has one thing still to offer: his own head. (This Bali is a king of the demons, not the monkey king Rama shot. The two share a name in English spelling only.)",
+      "The story will not settle into a victory. The god cheats, the demon keeps his word, and at the end it is the god who stands guard at the demon's door. In Kerala, Onam still welcomes Bali home for a visit every year.",
+    ],
+    openQuestions: [
+      { q: "Was it just for Vishnu to trick a king who had done nothing wrong?", agent: "nyaya" },
+      { q: "Why does Bali say that losing his kingdom brought him nearer to God?", agent: "bhakta" },
+    ],
+  },
+  {
+    id: "gajendra",
+    section: "puranas",
+    image: "gajendra",
+    title: "The elephant's prayer",
+    question: "When does a prayer reach God?",
+    summary:
+      "The king of the elephants walks into a lotus lake to drink, and something under the water takes hold of his leg.",
+    voices: [
+      {
+        who: "The struggle",
+        quote: "They fought for one thousand years, each trying to draw the other unto him.",
+        cite: `${SINHA}, p. 189`,
+      },
+      {
+        who: "The turn",
+        quote: "The Elephant King got tired at last, but the crocodile being in his own element did not feel any fatigue.",
+        cite: `${SINHA}, p. 189`,
+      },
+    ],
+    body: [
+      "His herd pulls, and cannot free him. His strength was made for land, and he is losing it in water. When nothing he owns is of any use he stops pulling and prays, and Hari comes and cuts the crocodile away with the discus.",
+      "Both of them had been someone else. A curse had made each what he was, and the long struggle ends it for both. The crocodile is freed too. Readers have always seen themselves in the lake: strong, admired, and held by one foot.",
+    ],
+    openQuestions: [
+      { q: "Why did Gajendra have to exhaust his own strength before help came?", agent: "bhakta" },
+      { q: "Who were Gajendra and the crocodile in their earlier lives?", agent: "katha" },
+    ],
+  },
+  {
+    id: "govardhan",
+    section: "puranas",
+    image: "govardhan",
+    title: "The boy who held up a mountain",
+    question: "Why did Krishna stop the worship of Indra?",
+    summary:
+      "A village is about to make its yearly offering to the god of rain. A cowherd boy asks why. It is the hill that feeds the cattle, he says. Thank the hill.",
+    voices: [
+      {
+        who: "Krishna, as the storm breaks",
+        quote: "I will uplift this spacious mountain from its snowy base and hold it up as a large umbrella over the cow-pens",
+        cite: `${VISHNU}, p. 420`,
+      },
+    ],
+    body: [
+      "Indra answers the insult with a storm meant to drown them all. It rains for seven days and seven nights. The whole village, with its carts and cows, stands underneath the hill, and the boy holds it up until the god gives in.",
+      "Even as a miracle it is an argument. Who deserves thanks: the distant power you are afraid of, or the ground that has been feeding you all along?",
+    ],
+    openQuestions: [
+      { q: "What reasons did Krishna give for worshipping the hill and the cows?", agent: "katha" },
+      { q: "What does Indra's defeat say about ritual done out of fear?", agent: "sarathi" },
+    ],
+  },
+  {
+    id: "brahma-calves",
+    section: "puranas",
+    image: "brahma-calves",
+    title: "The year Krishna was everyone",
+    question: "What happened when Brahma tested Krishna?",
+    summary:
+      "The creator of the world wants to know whether a boy eating his lunch by the river is really God. So he steals the calves, and then the children.",
+    voices: [
+      {
+        who: "What Krishna did",
+        quote: "He Himself became so many calves and so many Gopa boys of their very size and form to the minutest detail.",
+        cite: `${SINHA}, p. 283`,
+      },
+    ],
+    body: [
+      "Nobody in the village notices. They only find that they love their children more than they used to, and cannot say why. A year goes by like this before Balarama grows suspicious.",
+      "It is one of the gentlest ideas in the Puranas. The mothers thought they were looking at their sons, and for a year they were looking at God. The book leaves you to wonder how different that is from any other year.",
+    ],
+    openQuestions: [
+      { q: "Why did the mothers love their children more when Krishna took their place?", agent: "bhakta" },
+      { q: "What did Brahma see when he came back?", agent: "katha" },
+    ],
+  },
+  {
+    id: "raktabija",
+    section: "puranas",
+    image: "raktabija",
+    title: "The demon who multiplied",
+    question: "How do you fight an enemy that grows from every wound?",
+    summary:
+      "Every drop of Raktabija's blood that touches the ground stands up as another Raktabija. The harder the goddesses strike him, the more of him there are.",
+    voices: [
+      {
+        who: "The battlefield",
+        quote: "Equal in number to the drops of blood that fell from his body, demons of the same heroism, vigour and fortitude, were produced.",
+        cite: `${MARKANDEYA}, p. 370`,
+      },
+    ],
+    body: [
+      "The Goddess does not strike harder. She changes the fight. Kali spreads her mouth across the battlefield and drinks each drop before it lands, and the demon who could not be beaten simply runs dry.",
+      "Later readers took him for craving, which fighting only feeds. The book tells it as a battle and leaves the rest to you.",
+    ],
+    openQuestions: [
+      { q: "Who is Kali in the Devi Mahatmya, and where does she come from?", agent: "katha" },
+      { q: "Can Raktabija be read as desire, and does the text support that?", agent: "atman" },
+    ],
+  },
+  {
+    id: "muchukunda",
+    section: "puranas",
+    image: "muchukunda",
+    title: "The king who slept through an age",
+    question: "What did Muchukunda want after everything?",
+    summary:
+      "He fought beside the gods and won their war. Offered any reward, he asked to be left alone to sleep. He wakes in a cave, ages later, because a stranger has kicked him.",
+    voices: [
+      {
+        who: "The gods' gift",
+        quote: "Sleep long and soundly",
+        cite: `${VISHNU}, p. 462`,
+      },
+      {
+        who: "Muchukunda, awake",
+        quote: "I have mistaken pains for pleasures, sultry vapours for a pool of water; and their enjoyment has yielded me nothing but sorrow.",
+        cite: `${VISHNU}, p. 463`,
+      },
+    ],
+    body: [
+      "The stranger is Kalayavana, a king with an army at the gates of Mathura. Krishna has walked out to meet him unarmed, then run, and led him into the dark. Whoever wakes the sleeper burns. Krishna wins the war without raising a hand.",
+      "The other half belongs to the man who woke up. Everyone he loved has been dead for ages. He has had earth, armies, treasure, children, and even the gods in his debt, and he tells Krishna that none of it held still long enough to be happiness.",
+    ],
+    openQuestions: [
+      { q: "Is Muchukunda's weariness wisdom or grief?", agent: "atman" },
+      { q: "Was it honourable for Krishna to run from Kalayavana?", agent: "nyaya" },
     ],
   },
 ];

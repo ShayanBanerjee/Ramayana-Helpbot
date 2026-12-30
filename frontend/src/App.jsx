@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Upload,
   Paperclip,
@@ -41,7 +40,6 @@ import PromptLibrary from "./PromptLibrary";
 import ContactPanel from "./ContactPanel";
 import SacredMap from "./SacredMap";
 import AuraCleaning from "./AuraCleaning";
-import AdminPanel from "./AdminPanel";
 import AdSlot from "./AdSlot";
 import AyodhyaSpecial from "./AyodhyaSpecial";
 import Logo from "./Logo";
@@ -52,6 +50,10 @@ import Manuscript from "./Manuscript";
 import Drishti, { PersonaCard } from "./Drishti";
 import Vijnana from "./Vijnana";
 import StoryScroll from "./StoryScroll";
+import CosmicSea from "./CosmicSea";
+import PuranaLeaves from "./PuranaLeaves";
+import Prose from "./Prose";
+import Feedback from "./Feedback";
 import LiveAnswer from "./LiveAnswer";
 import { live } from "./live";
 import { voiceById } from "./voices";
@@ -62,12 +64,14 @@ import { PERSONAS, personaById } from "./personasData";
 import { SCIENCE } from "./scienceData";
 import { ART, LIBRARY, artUrl, questionOfTheDay } from "./libraryData";
 
+const Dashboard = lazy(() => import("./Dashboard")); // readers never need to download it
+
 const THEME_KEY = "ramayana_helpbot_theme";
 const VEIL_KEY = "ramayana_helpbot_veil";
 const MANUSCRIPT_KEY = "ramayana_helpbot_manuscript";
 
 // Shown as picture cards on the landing page; the rest are in the Granthalaya.
-const LANDING_ENTRIES = ["jaya-vijaya", "agni-pariksha", "vali", "hanuman"].map((id) =>
+const LANDING_ENTRIES = ["jaya-vijaya", "agni-pariksha", "golden-deer", "hanuman"].map((id) =>
   LIBRARY.find((e) => e.id === id)
 );
 
@@ -175,7 +179,7 @@ function AnimatedMarkdown({ text, animate }) {
 
   return (
     <div onClick={skip} title={animate && !done ? "Click to show the full answer" : undefined}>
-      <ReactMarkdown>{animate && !done ? text.slice(0, visibleChars) : text}</ReactMarkdown>
+      <Prose>{animate && !done ? text.slice(0, visibleChars) : text}</Prose>
     </div>
   );
 }
@@ -249,7 +253,7 @@ function CouncilViews({ views }) {
       </div>
       <div className="councilView" key={active}>
         <p className="councilRole">{voiceById(views[active].agent)?.role}</p>
-        <ReactMarkdown>{views[active].view}</ReactMarkdown>
+        <Prose>{views[active].view}</Prose>
       </div>
     </div>
   );
@@ -382,7 +386,7 @@ export default function App() {
   const addMsg = (role, content, sources = null, opts = {}) => {
     setChat((prev) => [
       ...prev,
-      { role, content, sources, meta: opts.meta, ts: new Date().toISOString(), animate: !!opts.animate },
+      { id: opts.id, role, content, sources, meta: opts.meta, ts: new Date().toISOString(), animate: !!opts.animate },
     ]);
   };
 
@@ -468,7 +472,7 @@ export default function App() {
 
     try {
       const res = await api.chat(text, { conversation_id: conversationRef.current, ...who }, live.push);
-      addMsg("assistant", res.data.answer, res.data.sources || [], { animate: !live.get().text, meta: res.data.meta });
+      addMsg("assistant", res.data.answer, res.data.sources || [], { animate: !live.get().text, meta: res.data.meta, id: res.data.message_id });
       if (res.data.guest) setGuestInfo(res.data.guest);
       refreshRecent();
     } catch (e) {
@@ -604,6 +608,11 @@ export default function App() {
 
   const isLanding = chat.length === 0;
   const today = questionOfTheDay();
+  const openStory = (to) => {
+    if (to.persona) setVoices(to);
+    else if (to.science) setScienceOpen({ entry: to.science });
+    else setLibrary({ entry: to.entry });
+  };
 
   return (
     <>
@@ -728,7 +737,7 @@ export default function App() {
             {user?.is_admin && (
               <button className="navItem" onClick={() => setAdminOpen(true)}>
                 <LayoutDashboard size={16} />
-                Admin Dashboard
+                Dashboard
               </button>
             )}
             <p className="navHint">
@@ -816,7 +825,7 @@ export default function App() {
             {isLanding ? (
               <div className="landingWrap">
                 <div className="hero">
-                  <Mandala className="heroMandala" />
+                  <img className="heroScene" src="/ramayana-bg.jpg" alt="" />
                   <div className="emblem">
                     <Logo size={42} />
                   </div>
@@ -859,16 +868,12 @@ export default function App() {
                   </div>
                 </section>
 
+                <CosmicSea onOpen={openStory} />
+
                 <div className="landingSectionHead">
-                  <h2>The story, in eight paintings</h2>
+                  <h2>The Ramayana, unrolled</h2>
                 </div>
-                <StoryScroll
-                  onOpen={(to) => {
-                    if (to.persona) setVoices(to);
-                    else if (to.science) setScienceOpen({ entry: to.science });
-                    else setLibrary({ entry: to.entry });
-                  }}
-                />
+                <StoryScroll onOpen={openStory} />
 
                 <div className="landingSectionHead">
                   <h2>Hear their side</h2>
@@ -883,6 +888,14 @@ export default function App() {
                 </div>
 
                 <div className="landingSectionHead">
+                  <h2>Older than the epic</h2>
+                  <button type="button" className="quietBtn" onClick={() => setLibrary({ section: "puranas" })}>
+                    More from the Puranas
+                  </button>
+                </div>
+                <PuranaLeaves onOpen={openStory} />
+
+                <div className="landingSectionHead">
                   <h2>From the Granthalaya</h2>
                   <button type="button" className="quietBtn" onClick={() => setLibrary({})}>
                     See all {LIBRARY.length}
@@ -891,7 +904,7 @@ export default function App() {
                 <div className="landingGallery">
                   {LANDING_ENTRIES.map((e) => (
                     <button key={e.id} type="button" className="libraryCard" onClick={() => setLibrary({ entry: e.id })}>
-                      <img className="libraryCardArt" src={artUrl(e.image)} alt="" loading="lazy" />
+                      <img className="libraryCardArt" src={artUrl(e.image, true)} alt="" loading="lazy" />
                       <span className="libraryCardText">
                         <b>{e.title}</b>
                         <span>{e.question}</span>
@@ -1077,6 +1090,8 @@ export default function App() {
                           </ul>
                         </div>
                       )}
+
+                      {m.role === "assistant" && m.id && <Feedback key={m.id} messageId={m.id} initial={m.feedback} />}
                     </div>
                   </div>
                   );
@@ -1096,7 +1111,12 @@ export default function App() {
             )}
           </div>
 
-          {!isLanding && renderComposer("bar")}
+          {!isLanding && (
+            <>
+              {renderComposer("bar")}
+              <p className="composerNote">Questions and feedback are saved and read to improve Grantha. Please leave out personal details.</p>
+            </>
+          )}
         </main>
       </div>
 
@@ -1107,7 +1127,7 @@ export default function App() {
         <PromptLibrary onClose={() => setPromptsOpen(false)} onAsk={(text) => send(text)} />
       )}
       {library && (
-        <Granthalaya initialEntry={library.entry} onClose={() => setLibrary(null)} onAsk={(text, opts) => send(text, opts)} />
+        <Granthalaya initialEntry={library.entry} initialSection={library.section} onClose={() => setLibrary(null)} onAsk={(text, opts) => send(text, opts)} />
       )}
       {voices && (
         <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />
@@ -1139,7 +1159,9 @@ export default function App() {
       )}
       {auraOpen && <AuraCleaning onClose={() => setAuraOpen(false)} />}
       {adminOpen && (
-        <AdminPanel onClose={() => setAdminOpen(false)} adLevel={adLevel} onAdLevelChange={setAdLevel} />
+        <Suspense fallback={null}>
+          <Dashboard onClose={() => setAdminOpen(false)} adLevel={adLevel} onAdLevelChange={setAdLevel} />
+        </Suspense>
       )}
     </>
   );

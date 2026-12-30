@@ -13,7 +13,8 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | **Drishti** | Sixteen points of view. Rama, Sita, Kaikeyi, Vali, Ravana and others each face the charge against them and answer it, and then you can question them. The divine view speaks only from what scripture attributes to God, and says so. |
 | **Sabha** | Ten specialist guides (dharma, Sita's side, Advaita, science, a devotee, a sceptic and more). Ask one, a council of three, or the full Sabha of five, all working at the same time while you watch. |
 | **Vijnana** | Scripture beside modern research, each finding linked to its source. No "the ancients already knew", no "science has debunked". |
-| **Granthalaya** | Illustrated essays on the hard episodes, such as Vali's death, the fire ordeal, and Jaya and Vijaya. |
+| **Granthalaya** | Illustrated stories and essays: the hard episodes of the epic, the origins of its characters, and tales from the Puranas such as the descent of the Ganga and Bali's three steps of land. |
+| **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |
 | **Who am I?** | A guided inquiry through the five sheaths of Vedanta. |
 | **Manuscript mode** | Read the cited passages as palm leaves. |
 | **Also** | A shloka library, a map of the journey, a prompt library, and chanting sessions. |
@@ -107,6 +108,22 @@ cp .env.example .env
 
 At minimum, set `OPENAI_API_KEY`, or `LLM_PROVIDER` for a local model. Everything else has a working local default. See `.env.example` for
 the full list (embeddings/reranker model, retrieval tuning, accounts/session config, OAuth).
+
+### Dashboard and superuser
+A superuser sees **Dashboard** in the sidebar: questions, sessions and readers against the period before, busiest hours,
+the guides, characters and books in use, answer times, quotation checks, feedback, and guests who became members.
+**Sessions** lists every visit and opens it from the first question to the last, with the reader's feedback beside each
+answer. **Spreadsheet** exports it all as CSV. Create the account in a terminal; it asks for the password there:
+```bash
+cd backend && python scripts/create_superuser.py --email you@example.com
+```
+Readers are told under the question box and on the Contact page that questions are saved and read. When a reader deletes
+a conversation it is gone from the dashboard too.
+
+### Adding a painting
+`python scripts/add_art.py --help` imports a public-domain work from the Cleveland Museum of Art's open collection,
+resizes it and adds it to `frontend/src/art.json`. Its `keys` are the names that make an answer consider it. Rebuild the
+frontend and restart the backend afterwards.
 
 ### Accounts & sessions
 Chatting doesn't require an account — anonymous visitors get a temporary guest session (a cookie) and can
@@ -245,11 +262,20 @@ npm run test:watch
 ### Chat
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/chat` | `{ question, conversation_id?, agent?, persona?, mode?, stream? }` → `{ answer, sources, meta, guest }`. `agent` is an id from `src/agents.py`, `persona` one from `src/personas.py`, `mode` is `"council"` or `"sabha"` |
+| POST | `/api/chat` | `{ question, conversation_id?, agent?, persona?, mode?, stream? }` → `{ message_id, answer, sources, meta, guest }`. `agent` is an id from `src/agents.py`, `persona` one from `src/personas.py`, `mode` is `"council"` or `"sabha"` |
 | GET | `/api/chat/conversations` | the caller's 30 most recent conversations, and `guest: {remaining, limit}` |
 | GET | `/api/chat/history?conversation=<id>` | one conversation, or everything without the parameter |
 | POST | `/api/chat/clear` | `{ conversation_id }` deletes one conversation; an empty body deletes all. Doesn't reset the guest quota |
+| POST | `/api/chat/feedback` | `{ message_id, rating: "up" \| "down" \| null, comment? }` on one of your own answers |
 | POST | `/api/ingest` | **admins only.** multipart, field `files` (one or many PDFs) |
+
+### Dashboard (superusers only)
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/admin/stats?days=30` | everything on the overview |
+| GET | `/api/admin/sessions?days=&page=&q=&show=` | `show` is `all`, `up`, `down`, `comments` or `distress` |
+| GET | `/api/admin/sessions/<id>` | one session's full transcript with feedback |
+| GET | `/api/admin/export.csv?days=30` | one row per question |
 
 `/api/chat` returns `403 guest_limit_reached` after 5 guest questions and `503 busy` when full. With `stream: true` it
 sends one JSON object per line: `stage`, `agent` and `token` events, then `done` (the whole answer) or `error`.

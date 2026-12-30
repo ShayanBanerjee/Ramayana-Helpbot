@@ -39,7 +39,7 @@ export const PERSONAS = [
     asks: ["What did you want Rama to say when you were freed?", "Why did you choose the earth over the throne?"],
   },
   {
-    id: "lakshmana", circle: "ayodhya", name: "Lakshmana", devanagari: "लक्ष्मण", image: null,
+    id: "lakshmana", circle: "ayodhya", name: "Lakshmana", devanagari: "लक्ष्मण", image: "forest",
     epithet: "The brother who would not call it fate",
     charge: "Your temper shamed your father, and your sword began a war.",
     plea: "An old man was tricked into robbing his own son, and I was told to call it destiny. I said what everyone in that palace was thinking. Then I picked up a spade and a basket and went with him anyway.",
@@ -105,7 +105,7 @@ export const PERSONAS = [
     asks: ["What did you see that Vali didn't?", "What did you say to Rama?"],
   },
   {
-    id: "sugriva", circle: "kishkindha", name: "Sugriva", devanagari: "सुग्रीव", image: "vali",
+    id: "sugriva", circle: "kishkindha", name: "Sugriva", devanagari: "सुग्रीव", image: "sugriva-challenge",
     epithet: "The brother who got what he wanted",
     charge: "You had your brother killed for a throne.",
     plea: "He drove me out and kept my wife. I wanted him gone, and I found someone who could do it. Then I heard Tara weep.",
@@ -127,7 +127,7 @@ export const PERSONAS = [
     asks: ["What went through your mind before the leap?", "Did you think about the people of Lanka as it burned?"],
   },
   {
-    id: "shurpanakha", circle: "lanka", name: "Shurpanakha", devanagari: "शूर्पणखा", image: null,
+    id: "shurpanakha", circle: "lanka", name: "Shurpanakha", devanagari: "शूर्पणखा", image: "shurpanakha",
     epithet: "The woman they laughed at",
     charge: "You tried to kill Sita, and you talked your brother into a war.",
     plea: "I told a man I wanted him. He passed me to his brother as a joke, and the joke ended with a blade. I went to the one king who owed me an answer, and told him what his pleasures had cost him.",
@@ -182,7 +182,7 @@ export const PERSONAS = [
     asks: ["Did you ever speak to Sita?", "How do you mourn a man who did wrong?"],
   },
   {
-    id: "ishvara", circle: "beyond", name: "The divine view", devanagari: "ईश्वर", image: "varaha",
+    id: "ishvara", circle: "beyond", name: "The divine view", devanagari: "ईश्वर", image: "ananta",
     epithet: "The voice scripture gives to God",
     charge: "If you are just, why does anyone suffer?",
     plea: "In these books God does not watch from a safe distance. He accepts a sage's curse, is born to lose his wife, and weeps. He says that he hates no one and favours no one, and he says that he is time, which destroys the worlds. The texts set those side by side and don't resolve them.",

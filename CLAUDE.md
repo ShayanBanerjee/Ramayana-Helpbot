@@ -191,8 +191,23 @@ special here: the transcript stays on screen, and its conversation id now belong
   blocked. Self-harm intent returns `DISTRESS_RESPONSE` with helplines.
 - Frontend: `Granthalaya.jsx` + `libraryData.js` (essays, every quotation checked against its cited page),
   `AtmaVichara.jsx` (Who am I?), `Sabha.jsx` (guide picker), `Drishti.jsx` (points of view), `Vijnana.jsx` (science),
-  `StoryScroll.jsx` (stacking story cards), `LiveAnswer.jsx` + `live.js` (progress and streamed text, outside React state), `Manuscript.jsx` (cited passages), `DivineAmbience.jsx`
+  `CosmicSea.jsx`, `StoryScroll.jsx`, `PuranaLeaves.jsx` (landing scenes), `LiveAnswer.jsx` + `live.js` (progress and streamed text, outside React state), `Manuscript.jsx` (cited passages), `DivineAmbience.jsx`
   (embers, mandala; respect reduced motion). Manuscript mode is `data-manuscript` on `<html>`.
+
+### Pictures, feedback, superuser and dashboard
+- `frontend/src/art.json` is the one picture catalogue, read by `libraryData.js` (`ART`) and by `backend/src/art.py`, so
+  the backend needs the frontend folder beside it. Add works with `backend/scripts/add_art.py` (CC0 only); look at the
+  picture before writing its `alt`. `keys` name what is shown: a key matches when all its words are in the question.
+- Answers carry pictures as `![](art:<id>)`. Code offers up to 4, the model places them, `art.keep_valid()` drops anything
+  not offered. Render model text only through `Prose.jsx`, which draws nothing but our own ids. Small models obey the
+  picture instruction only when it comes last in the prompt, after `FINAL_CHECK`.
+- `Feedback` is keyed by message id. SQLite reuses ids, so whatever deletes messages must delete their feedback first.
+- `User.is_superuser` is set only by `backend/scripts/create_superuser.py` (asks for the password; never pass, print or
+  store one). `is_admin` = superuser or in `ADMIN_EMAILS`; those addresses can't be signed up, since emails aren't verified.
+- `src/admin.py` / `Dashboard.jsx` (lazy-loaded): a session is `(user_id, guest_session_id, conversation_id)`, addressed by
+  its first message id. CSV cells go through `_cell()`, because readers write them and spreadsheets run formulas.
+- The landing scenes use CSS scroll timelines inside `@supports` + `prefers-reduced-motion: no-preference`; outside it
+  they must still read as plain pictures. `.chat.isLanding` is a size container, so scenes use `cqw`/`cqh`, not `vw`/`vh`.
 
 ### Backend tests (`backend/tests/`)
 - `conftest.py` — `app`/`client` fixtures build a fresh `TestConfig` app per test (in-memory SQLite, dropped
@@ -256,11 +271,9 @@ special here: the transcript stays on screen, and its conversation id now belong
   echoing Rama's traditional complexion) — don't add a third. `--font-serif` (system serif stack, no network
   font) is reserved for ceremonial moments only — landing/auth titles and the devotional epigraph — body and UI
   chrome stay in `--font` (sans) for legibility.
-- `frontend/public/ramayana-bg.jpg` is currently a 19th-century Kalighat "Rama and Sita enthroned with
-  Lakshmana and Hanuman attending" painting (Cleveland Museum of Art, Open Access / CC0 — source:
-  `commons.wikimedia.org`, accession 2003.134.a), chosen specifically to depict all four figures together.
-  It's git-tracked (not gitignored) — if replacing it again, keep it tracked so it can't silently revert to
-  a stale local copy, and confirm any replacement's license is public-domain/CC0 before committing.
+- `frontend/public/ramayana-bg.jpg` (page background and landing hero) is a crop of "Rama, Sita, and Lakshmana in the
+  forest", Kangra, c. 1830 (Cleveland Museum of Art, CC0, accession 1989.332). Keep it git-tracked, and confirm any
+  replacement is public domain/CC0. Art direction: authentic historical paintings only, nothing film-like.
 - Background art is two separate layers: `.bgArt` (the image, always full strength) and `.bgVeil` (a gradient
   overlay whose `opacity` inline style is driven by the sidebar's background-intensity slider, `veilOpacity`
   state in `App.jsx`) — this is what makes the veil strength independently adjustable rather than baked into

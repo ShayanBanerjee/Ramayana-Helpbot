@@ -53,3 +53,9 @@ def test_a_personal_dilemma_reaches_the_gita():
     _, _, marks = bridge("I am torn between my duty to my parents and the life I want")
     assert (corpus.GITA, 69) in marks
     assert bridge("What is the duty of a king?")[2] == []
+
+
+def test_tara_is_valis_queen_unless_the_question_says_otherwise():
+    assert "Vali" in bridge("Who is Tara?")[0]
+    assert "Vali" not in bridge("Who is Tara, the wife of Brihaspati?")[0]
+    assert bridge("What did Avatara mean?")[2] == []

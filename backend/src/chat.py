@@ -4,6 +4,7 @@ import queue
 import re
 import tempfile
 import threading
+import time
 import uuid
 
 from flask import Blueprint, Response, current_app, jsonify, request
@@ -13,7 +14,7 @@ from sqlalchemy import func
 from src.extensions import db
 from src.ingestion import ingest_pdfs_into_vectorstore
 from src.llm import explain_failure
-from src.models import GUEST_COOKIE_NAME, GUEST_MESSAGE_LIMIT, GuestSession, Message
+from src.models import GUEST_COOKIE_NAME, GUEST_MESSAGE_LIMIT, Feedback, GuestSession, Message
 from src.permissions import admin_required
 from src.rag import answer_question
 
@@ -22,6 +23,7 @@ chat_bp = Blueprint("chat", __name__)
 EARLIER = "earlier"  # stands for messages saved before conversations had ids
 RECENT_LIMIT = 30
 MAX_QUESTION_LENGTH = 4000
+MAX_COMMENT_LENGTH = 2000
 PUBLIC_META = ("agent", "persona", "council", "quotes", "science")
 
 GUEST_COOKIE_MAX_AGE = 7 * 24 * 3600  # 7 days — long enough to survive a closed tab, short enough to not linger
@@ -163,6 +165,7 @@ def _answer_and_save(job, emit=None):
     they paid a question for will be waiting under "Recent".
     """
     app = current_app._get_current_object()
+    started = time.monotonic()
     try:
         answer, sources, meta = answer_question(
             job["question"],
@@ -182,22 +185,24 @@ def _answer_and_save(job, emit=None):
             _return_guest_question(job["guest_id"])
         return {"error": explain_failure(error)}, 502
 
+    meta = {**meta, "seconds": round(time.monotonic() - started, 1)}
     owner = job["owner"]
     if job["guest_id"]:
         # They may have signed in while this was being written, which moved the conversation to their account.
         gs = db.session.get(GuestSession, job["guest_id"], populate_existing=True)
         if gs.claimed_by_user_id:
             owner = {"user_id": gs.claimed_by_user_id}
-    db.session.add(Message(
+    reply = Message(
         role="assistant", content=answer, sources_json=json.dumps(sources), meta_json=json.dumps(meta),
         conversation_id=job["conversation"], **owner,
-    ))
+    )
+    db.session.add(reply)
     db.session.commit()
 
     guest = db.session.get(GuestSession, job["guest_id"]).to_public_dict() if job["guest_id"] else None
     # Only the parts of meta the UI renders; the rest stays in the stored message.
     public_meta = {key: meta[key] for key in PUBLIC_META if key in meta}
-    return {"answer": answer, "sources": sources, "meta": public_meta, "guest": guest}, 200
+    return {"message_id": reply.id, "answer": answer, "sources": sources, "meta": public_meta, "guest": guest}, 200
 
 
 def _stream(job, release):
@@ -317,8 +322,38 @@ def clear_chat():
         conversation = (request.get_json(silent=True) or {}).get("conversation_id")
         if conversation:
             query = _in_conversation(query, conversation)
+        # SQLite can hand a deleted message's id to a new one, so its feedback has to go with it.
+        ids = query.with_entities(Message.id)
+        Feedback.query.filter(Feedback.message_id.in_(ids.scalar_subquery())).delete(synchronize_session=False)
         query.delete(synchronize_session=False)
         db.session.commit()
+    return jsonify({"ok": True})
+
+
+@chat_bp.post("/chat/feedback")
+def give_feedback():
+    """`{message_id, rating: "up" | "down" | null, comment?}` on one of the caller's own answers.
+    Sending it again replaces it; a null rating takes it back."""
+    payload = request.get_json(force=True) or {}
+    rating, comment = payload.get("rating"), payload.get("comment")
+    if rating not in ("up", "down", None) or not isinstance(comment, (str, type(None))):
+        return jsonify({"error": "rating must be 'up', 'down' or null"}), 400
+    owner, _ = _current_owner()
+    message = owner and Message.query.filter_by(id=payload.get("message_id"), role="assistant", **owner).first()
+    if not message:
+        return jsonify({"error": "No such answer"}), 404
+
+    entry = message.feedback
+    if rating is None:
+        if entry:
+            db.session.delete(entry)
+    else:
+        if not entry:
+            entry = Feedback(message_id=message.id)
+            db.session.add(entry)
+        entry.rating = rating
+        entry.comment = (comment or "").strip()[:MAX_COMMENT_LENGTH] or None
+    db.session.commit()
     return jsonify({"ok": True})
 
 

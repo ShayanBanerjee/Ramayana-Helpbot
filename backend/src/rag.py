@@ -2,7 +2,7 @@ import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from src import science
+from src import art, science
 from src.agents import Agent, convene, convene_all, get_agent, route
 from src.corpus import may_show_passage
 from src.llm import get_llm
@@ -172,7 +172,7 @@ def contextualize_question(question: str, history: List[Dict[str, str]], llm=Non
         return question
 
     llm = llm or _make_llm()
-    turns = "\n".join(f"{h['role']}: {h['content']}" for h in history[-6:])
+    turns = "\n".join(f"{h['role']}: {art.without_pictures(h['content'])}" for h in history[-6:])
     prompt = CONTEXTUALIZE_PROMPT.format(history=turns, question=question)
     resp = llm.invoke(prompt)
     rewritten = (resp.content or "").strip()
@@ -211,7 +211,7 @@ def _guidance_for(agent: Agent, question: str) -> str:
     return agent.guidance + "\n\n" + science.as_context(science.notes_for(question))
 
 
-def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit):
+def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, pictures: str = ""):
     """Every sub-agent reads its own books and writes its own view at the same time, then one voice
     draws them together. One that fails is left out; the council only fails if nobody can speak.
     """
@@ -238,7 +238,7 @@ def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit):
     council = [{"agent": a.id, "view": reply.content} for a, _, reply in spoke]
     views = "\n\n".join(f"### {a.name}\n{reply.content}" for a, _, reply in spoke)
     emit({"type": "stage", "stage": "weaving"})
-    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views), emit)
+    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views) + pictures, emit)
 
     all_scored = [pair for _, scored, _ in spoke for pair in scored]
     usage = _add_usage(*(_usage_from(r) for r in [*(reply for _, _, reply in spoke), closing]))
@@ -297,6 +297,8 @@ def answer_question(
 
     if persona:
         search_query = f"{persona.name}: {search_query}"
+    offered = art.pictures_for(f"{question} {search_query}")
+    pictures = "\n\n" + art.guidance(offered) if offered else ""
     cosmology = is_cosmology_question(question) or is_cosmology_question(search_query)
     if cosmology:
         search_query = expand_cosmology_query(search_query)
@@ -311,7 +313,7 @@ def answer_question(
     if council or full_sabha:
         agents = [*convene_all(question), voice_for(question)] if full_sabha else convene(question)
         emit({"type": "stage", "stage": "council", "agents": [a.id for a in agents]})
-        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, llm, emit)
+        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, llm, emit, pictures)
         meta["council"] = views
         spoken = [answer, *(v["view"] for v in views)]
     else:
@@ -326,12 +328,13 @@ def answer_question(
             meta["persona" if persona else "agent"] = agent.id
         if cosmology:
             prompt += "\n\n" + COSMOLOGY_GUIDANCE
-        prompt += "\n\n" + FINAL_CHECK
+        prompt += "\n\n" + FINAL_CHECK + pictures
         emit({"type": "stage", "stage": "writing", "passages": len(scored_docs)})
         resp = _write(llm, prompt, emit)
         answer, usage = resp.content, _usage_from(resp)
         agents, spoken = [agent] if agent else [], [answer]
 
+    answer = art.keep_valid(answer, offered)
     if any(a.id == "vijnana" for a in agents):
         meta["science"] = [{"id": n.id, "source": n.source, "url": n.url} for n in science.notes_for(question)]
 

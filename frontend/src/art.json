@@ -1,0 +1,711 @@
+{
+ "vali": {
+  "title": "Vali falls",
+  "alt": "Vali lies wounded in the forest as Sugriva stands by",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "vali",
+   "bali killed",
+   "sugriva"
+  ],
+  "w": 541,
+  "h": 602
+ },
+ "agni": {
+  "title": "Sita and the fire",
+  "alt": "Sita stands beside the fire while Rama sits with his head in his hand",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "agni pariksha",
+   "fire ordeal",
+   "ordeal",
+   "sita fire",
+   "pyre"
+  ],
+  "w": 903,
+  "h": 1141
+ },
+ "agni-mewar": {
+  "title": "The fire ordeal, with the gods arriving",
+  "alt": "Mewar manuscript painting of Sita's fire ordeal, gods arriving overhead",
+  "credit": "Sahib Din, Mewar, c. 1650",
+  "keys": [
+   "agni pariksha",
+   "fire ordeal",
+   "ordeal"
+  ],
+  "w": 921,
+  "h": 563
+ },
+ "jaya-vijaya": {
+  "title": "The gatekeepers of Vaikuntha",
+  "alt": "The child-sages confront the gatekeepers of Vaikuntha as Vishnu descends",
+  "credit": "Tamil Bhagavata illustration, 1915",
+  "keys": [
+   "jaya",
+   "vijaya",
+   "gatekeeper",
+   "gatekeepers",
+   "kumaras",
+   "vaikuntha"
+  ],
+  "w": 827,
+  "h": 1190
+ },
+ "varaha": {
+  "title": "Varaha fights Hiranyaksha",
+  "alt": "Varaha, the boar avatar, fights Hiranyaksha",
+  "credit": "Manaku of Guler, c. 1740",
+  "keys": [
+   "varaha",
+   "boar",
+   "hiranyaksha"
+  ],
+  "w": 921,
+  "h": 635
+ },
+ "shankara": {
+  "title": "Adi Shankara and his disciples",
+  "alt": "Adi Shankara seated with four disciples by a river",
+  "credit": "Raja Ravi Varma, 1904",
+  "keys": [
+   "shankara",
+   "shankaracharya",
+   "advaita",
+   "vedanta"
+  ],
+  "w": 960,
+  "h": 1355
+ },
+ "hanuman-sun": {
+  "title": "The child Hanuman and the sun",
+  "alt": "The child Hanuman leaps for the red sun",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "hanuman birth",
+   "hanuman child",
+   "young hanuman",
+   "hanuman sun",
+   "anjana"
+  ],
+  "w": 481,
+  "h": 640
+ },
+ "ravana": {
+  "title": "Ravana beneath Kailasa",
+  "alt": "Ravana strains beneath Mount Kailasa, Shiva and Parvati above",
+  "credit": "Ravi Varma Press, early 20th century",
+  "keys": [
+   "ravana kailasa",
+   "ravana shiva",
+   "kailasa",
+   "ravana pride"
+  ],
+  "w": 436,
+  "h": 610
+ },
+ "jatayu": {
+  "title": "The death blow to Jatayu",
+  "alt": "Ravana cuts Jatayu's wing as Sita turns away",
+  "credit": "Raja Ravi Varma, 1906",
+  "keys": [
+   "jatayu",
+   "sita abduction",
+   "abduction of sita"
+  ],
+  "w": 960,
+  "h": 1341
+ },
+ "ashoka": {
+  "title": "Sita captive in Lanka",
+  "alt": "Sita sits captive beneath a tree, Hanuman hidden above",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "ashoka grove",
+   "ashoka vana",
+   "sita captive",
+   "sita captivity"
+  ],
+  "w": 921,
+  "h": 1094
+ },
+ "hermitage": {
+  "title": "Sita in Valmiki's hermitage",
+  "alt": "Sita, Lava and Kusha in Valmiki's hermitage",
+  "credit": "Shangri Ramayana, c. 1675",
+  "keys": [
+   "lava",
+   "kusha",
+   "kusa",
+   "luv kush",
+   "valmiki hermitage",
+   "sita banished"
+  ],
+  "w": 960,
+  "h": 625
+ },
+ "kaikeyi": {
+  "title": "Dasharatha pleads with Kaikeyi",
+  "alt": "Dasharatha pleads with Kaikeyi on the floor of her chamber",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "kaikeyi",
+   "dasharatha",
+   "two boons"
+  ],
+  "w": 903,
+  "h": 1180
+ },
+ "vibhishana": {
+  "title": "Vibhishana seeks refuge",
+  "alt": "Vibhishana arrives in the air above Rama's camp",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "vibhishana"
+  ],
+  "w": 883,
+  "h": 1052
+ },
+ "ahalya": {
+  "title": "Ahalya freed",
+  "alt": "Ahalya bows before Rama",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "ahalya"
+  ],
+  "w": 898,
+  "h": 972
+ },
+ "varuna": {
+  "title": "Rama threatens the sea",
+  "alt": "Rama aims his bow at the sea as its lord rises from the waves",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "varuna",
+   "ram setu",
+   "rama setu",
+   "setu",
+   "bridge to lanka",
+   "ocean bridge",
+   "nala"
+  ],
+  "w": 912,
+  "h": 1184
+ },
+ "coronation": {
+  "title": "Rama is crowned",
+  "alt": "Rama and Sita enthroned at Ayodhya",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "coronation",
+   "ram rajya",
+   "rama crowned",
+   "rama king"
+  ],
+  "w": 912,
+  "h": 1202
+ },
+ "paduka": {
+  "title": "The sandals",
+  "alt": "Bharata kneels to receive Rama's sandals",
+  "credit": "Balasaheb Pandit Pant Pratinidhi, Chitra Ramayana, 1916",
+  "keys": [
+   "bharata",
+   "sandals",
+   "paduka"
+  ],
+  "w": 452,
+  "h": 527
+ },
+ "forest": {
+  "title": "Exile in the forest",
+  "alt": "Rama and Sita sit outside a leaf hut among trees and rocks while Lakshmana cooks over a fire",
+  "credit": "Kangra, c. 1830. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1989.332",
+  "keys": [
+   "exile",
+   "forest life",
+   "panchavati",
+   "chitrakoot",
+   "chitrakuta",
+   "lakshmana"
+  ],
+  "w": 1108,
+  "h": 1500
+ },
+ "birth": {
+  "title": "The birth of the four princes",
+  "alt": "Vishnu appears to Queen Kaushalya in the palace as the other queens nurse their sons",
+  "credit": "Kangra, c. 1820–30. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1953.13",
+  "keys": [
+   "birth of rama",
+   "rama birth",
+   "rama born",
+   "kaushalya",
+   "kausalya",
+   "sumitra",
+   "shatrughna"
+  ],
+  "w": 1500,
+  "h": 1103
+ },
+ "gods-feast": {
+  "title": "The gods decide",
+  "alt": "The gods eat together in a courtyard where Vishnu resolves to be born on earth",
+  "credit": "Pahari, c. 1810. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.121",
+  "keys": [
+   "avatar",
+   "incarnation",
+   "why vishnu born",
+   "rama vishnu"
+  ],
+  "w": 1500,
+  "h": 1057
+ },
+ "rishyashringa": {
+  "title": "Rishyashringa and the courtesans",
+  "alt": "The young ascetic Rishyashringa greets courtesans outside his hut",
+  "credit": "Shangri Ramayana, c. 1700–1725. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2002.6",
+  "keys": [
+   "rishyashringa",
+   "rishyasringa",
+   "rishyasring",
+   "courtesans"
+  ],
+  "w": 1500,
+  "h": 1016
+ },
+ "dasharatha": {
+  "title": "Dasharatha confers with Kaikeyi",
+  "alt": "King Dasharatha talks with Queen Kaikeyi in a palace pavilion",
+  "credit": "Shangri Ramayana, c. 1700–1725. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1996.361",
+  "keys": [
+   "dasharatha",
+   "kaikeyi"
+  ],
+  "w": 1500,
+  "h": 1040
+ },
+ "bharadvaja": {
+  "title": "At Bharadvaja's hermitage",
+  "alt": "Rama, Sita and Lakshmana are welcomed by the sage Bharadvaja at Prayaga",
+  "credit": "Malwa, c. 1650. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.129",
+  "keys": [
+   "bharadvaja",
+   "bharadwaja",
+   "prayaga",
+   "prayag"
+  ],
+  "w": 1264,
+  "h": 1500
+ },
+ "bharata-journey": {
+  "title": "Bharata sets out to find Rama",
+  "alt": "A long procession leaves the white walls of Ayodhya to look for Rama",
+  "credit": "Pahari, c. 1775–80. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.119",
+  "keys": [
+   "bharata"
+  ],
+  "w": 1500,
+  "h": 1051
+ },
+ "viradha": {
+  "title": "The fall of Viradha",
+  "alt": "The giant Viradha lies dead before Rama, Lakshmana and Sita as a chariot waits in the sky",
+  "credit": "Datia, c. 1770. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.122",
+  "keys": [
+   "viradha"
+  ],
+  "w": 1500,
+  "h": 1060
+ },
+ "shurpanakha": {
+  "title": "Shurpanakha demands vengeance",
+  "alt": "Shurpanakha appeals to ten-headed Ravana inside the golden walls of Lanka",
+  "credit": "Shangri Ramayana, c. 1700. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.107",
+  "keys": [
+   "shurpanakha",
+   "surpanakha",
+   "ravana court",
+   "lanka"
+  ],
+  "w": 1500,
+  "h": 1028
+ },
+ "golden-deer": {
+  "title": "The golden deer",
+  "alt": "Sita points out a leaping golden deer to Rama and Lakshmana",
+  "credit": "Shangri Ramayana, c. 1700–1725. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2025.7",
+  "keys": [
+   "golden deer",
+   "deer",
+   "maricha",
+   "marica"
+  ],
+  "w": 1500,
+  "h": 1019
+ },
+ "jatayu-battle": {
+  "title": "Jatayu attacks Ravana",
+  "alt": "The white vulture Jatayu fights ten-headed Ravana in a rocky forest",
+  "credit": "“Burnt” Ramayana, Datia, c. 1605. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2013.306",
+  "keys": [
+   "jatayu"
+  ],
+  "w": 905,
+  "h": 1500
+ },
+ "lanka-garden": {
+  "title": "Ravana speaks to Sita in Lanka",
+  "alt": "Behind golden walls ringed by sea, Ravana addresses Sita, who sits under a tree among her guards",
+  "credit": "Pahari, c. 1725. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1966.143",
+  "keys": [
+   "ravana sita",
+   "sita captive",
+   "sita captivity",
+   "lanka",
+   "ashoka grove"
+  ],
+  "w": 1500,
+  "h": 1068
+ },
+ "sugriva-challenge": {
+  "title": "Sugriva calls Vali to fight",
+  "alt": "White Sugriva calls into Vali's cave while Rama hides among the trees behind him",
+  "credit": "Pahari, c. 1700–1720. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1973.103",
+  "keys": [
+   "vali",
+   "sugriva",
+   "kishkindha"
+  ],
+  "w": 1500,
+  "h": 1039
+ },
+ "ashoka-grove": {
+  "title": "Hanuman finds Sita",
+  "alt": "Tiny Hanuman watches from a tree as animal-headed guards surround Sita",
+  "credit": "Shangri Ramayana, c. 1700–25. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2025.8",
+  "keys": [
+   "hanuman sita",
+   "hanuman lanka",
+   "ashoka grove",
+   "ashoka vana",
+   "sundara",
+   "hanuman"
+  ],
+  "w": 1500,
+  "h": 1004
+ },
+ "monkey-battle": {
+  "title": "The battle for Lanka",
+  "alt": "Monkeys and demons fight in a tangle of limbs, trees and rocks",
+  "credit": "Shangri Ramayana, c. 1700. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2025.9",
+  "keys": [
+   "battle lanka",
+   "war lanka",
+   "vanara",
+   "vanaras",
+   "monkey army"
+  ],
+  "w": 1500,
+  "h": 1048
+ },
+ "ravana-duel": {
+  "title": "The last battle",
+  "alt": "Rama draws his bow against Ravana of ten heads and twenty arms",
+  "credit": "Chamba, c. 1765. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1953.357",
+  "keys": [
+   "ravana death",
+   "kill ravana",
+   "killed ravana",
+   "death of ravana",
+   "ravana rama battle",
+   "ravana"
+  ],
+  "w": 1114,
+  "h": 1500
+ },
+ "allies": {
+  "title": "The allies pay homage",
+  "alt": "Monkeys and bears bow to Rama and Sita beneath a pavilion",
+  "credit": "Pahari, c. 1765. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.117",
+  "keys": [
+   "coronation",
+   "jambavan",
+   "vanaras",
+   "rama return",
+   "return to ayodhya"
+  ],
+  "w": 1018,
+  "h": 1500
+ },
+ "ananta": {
+  "title": "Before the world",
+  "alt": "Vishnu sleeps on the serpent Ananta, Lakshmi at his feet, as Brahma rises on a lotus",
+  "credit": "Chamba, c. 1700. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.155",
+  "keys": [
+   "ananta",
+   "shesha",
+   "cosmic ocean",
+   "creation",
+   "brahma lotus",
+   "brahma",
+   "kalpa",
+   "vishnu asleep"
+  ],
+  "w": 1438,
+  "h": 1500
+ },
+ "madhu-kaitabha": {
+  "title": "Vishnu fights Madhu and Kaitabha",
+  "alt": "Vishnu wrestles two demons on the open sea beside his serpent bed",
+  "credit": "Guler, c. 1760. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1974.46",
+  "keys": [
+   "madhu",
+   "kaitabha"
+  ],
+  "w": 1500,
+  "h": 1044
+ },
+ "markandeya": {
+  "title": "Markandeya in the cosmic ocean",
+  "alt": "The infant Krishna lies on a banyan leaf above a dark, endless sea",
+  "credit": "Basohli, c. 1680. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1967.241",
+  "keys": [
+   "markandeya",
+   "pralaya",
+   "dissolution",
+   "end of the world"
+  ],
+  "w": 1053,
+  "h": 1500
+ },
+ "gajendra": {
+  "title": "Gajendra saved",
+  "alt": "Vishnu steps down from Garuda to an elephant held fast in the water",
+  "credit": "Rajasthan, 1800s. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1933.452",
+  "keys": [
+   "gajendra",
+   "elephant",
+   "crocodile"
+  ],
+  "w": 1500,
+  "h": 1062
+ },
+ "vamana": {
+  "title": "Bali's gift",
+  "alt": "King Bali seals his gift to the dwarf Vamana beside the sacrificial fire",
+  "credit": "Pahari, 1700s. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2009.315",
+  "keys": [
+   "vamana",
+   "mahabali",
+   "king bali",
+   "dwarf",
+   "three steps"
+  ],
+  "w": 1140,
+  "h": 1500
+ },
+ "trivikrama": {
+  "title": "Vishnu's stride",
+  "alt": "Vishnu as Trivikrama lifts one foot to heaven, where Brahma washes it",
+  "credit": "Mewar, c. 1710. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.142",
+  "keys": [
+   "trivikrama",
+   "vamana",
+   "mahabali",
+   "three steps",
+   "king bali"
+  ],
+  "w": 1500,
+  "h": 915
+ },
+ "ganga": {
+  "title": "The descent of the Ganga",
+  "alt": "Shiva and Parvati sit on Kailasa while Bhagiratha pleads beside an icy lake",
+  "credit": "Pahari, c. 1700–1710. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.111",
+  "keys": [
+   "ganga",
+   "ganges",
+   "bhagiratha",
+   "descent"
+  ],
+  "w": 1500,
+  "h": 1064
+ },
+ "shiva-devi": {
+  "title": "Shiva and Devi among the clouds",
+  "alt": "Shiva and Devi float through monsoon clouds on an elephant's hide",
+  "credit": "Pahari, c. 1675–80. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1952.587",
+  "keys": [
+   "shiva",
+   "parvati",
+   "shakti",
+   "sati"
+  ],
+  "w": 1030,
+  "h": 1500
+ },
+ "raktabija": {
+  "title": "The Goddess against Raktabija",
+  "alt": "The Goddess and her lion scatter an army of demons",
+  "credit": "Malwa, c. 1640. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.128",
+  "keys": [
+   "raktabija",
+   "chamunda",
+   "kali",
+   "devi mahatmya",
+   "goddess",
+   "chandika"
+  ],
+  "w": 1500,
+  "h": 960
+ },
+ "durga": {
+  "title": "Durga slays the buffalo demon",
+  "alt": "Many-armed Durga strikes down the buffalo demon Mahisha",
+  "credit": "Pahari, c. 1700–1710. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1960.51",
+  "keys": [
+   "durga",
+   "mahisha",
+   "mahishasura"
+  ],
+  "w": 1500,
+  "h": 1083
+ },
+ "garuda": {
+  "title": "Vishnu and Lakshmi on Garuda",
+  "alt": "Vishnu and Lakshmi ride across the sky on Garuda",
+  "credit": "Bundi, c. 1750. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1990.38",
+  "keys": [
+   "garuda",
+   "lakshmi",
+   "vishnu lakshmi"
+  ],
+  "w": 1500,
+  "h": 1190
+ },
+ "brahma-calves": {
+  "title": "Brahma hides the calves",
+  "alt": "Brahma flies off on his goose above a cave where he has hidden the calves",
+  "credit": "Basohli, c. 1760–65. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1965.335",
+  "keys": [
+   "brahma calves",
+   "calves",
+   "cowherds",
+   "brahma krishna"
+  ],
+  "w": 1500,
+  "h": 1088
+ },
+ "kaliya": {
+  "title": "Krishna and Kaliya",
+  "alt": "Krishna dances on the serpent Kaliya in a black river",
+  "credit": "Mewar, c. 1710. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.141",
+  "keys": [
+   "kaliya",
+   "serpent",
+   "yamuna"
+  ],
+  "w": 870,
+  "h": 1500
+ },
+ "govardhan": {
+  "title": "Krishna lifts Govardhan",
+  "alt": "Krishna holds a mountain on one finger over villagers and cattle as Indra storms above",
+  "credit": "Kangra, c. 1780–90. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2001.45",
+  "keys": [
+   "govardhan",
+   "govardhana",
+   "indra krishna",
+   "krishna mountain"
+  ],
+  "w": 1082,
+  "h": 1500
+ },
+ "storm": {
+  "title": "Rain over Vrindavan",
+  "alt": "Villagers hold a cover over Krishna in a dark forest as a storm gathers",
+  "credit": "Bengal, c. 1770. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2013.352",
+  "keys": [
+   "vrindavan",
+   "vrindavana",
+   "radha",
+   "gopis",
+   "krishna childhood"
+  ],
+  "w": 1500,
+  "h": 1467
+ },
+ "akrura": {
+  "title": "Krishna leaves for Mathura",
+  "alt": "Krishna and Balarama ride away in a chariot as the cowherd women reach out to them",
+  "credit": "Isarda Bhagavata, c. 1560–70. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/1971.234",
+  "keys": [
+   "mathura",
+   "akrura",
+   "kamsa",
+   "kansa",
+   "balarama"
+  ],
+  "w": 1500,
+  "h": 1133
+ },
+ "muchukunda": {
+  "title": "Muchukunda goes to the mountain",
+  "alt": "King Muchukunda climbs toward a grey peak as Krishna looks on",
+  "credit": "Basohli, c. 1760–70. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2018.83",
+  "keys": [
+   "muchukunda",
+   "kalayavana"
+  ],
+  "w": 1500,
+  "h": 1130
+ },
+ "naraka": {
+  "title": "Krishna storms Naraka's citadel",
+  "alt": "A fortress seen from above, ringed with walls, as Krishna attacks on Garuda",
+  "credit": "Nepal, c. 1775. Cleveland Museum of Art",
+  "source": "https://clevelandart.org/art/2022.45",
+  "keys": [
+   "naraka",
+   "narakasura",
+   "satyabhama"
+  ],
+  "w": 1500,
+  "h": 1008
+ }
+}

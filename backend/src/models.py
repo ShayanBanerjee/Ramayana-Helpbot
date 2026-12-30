@@ -19,6 +19,7 @@ class User(UserMixin, db.Model):
     password_hash = db.Column(db.String(255), nullable=True)  # null for OAuth-only accounts
     avatar_url = db.Column(db.String(1024), nullable=True)
     provider = db.Column(db.String(32), nullable=False, default="local")  # local | google | facebook
+    is_superuser = db.Column(db.Boolean, nullable=True)  # set only by scripts/create_superuser.py
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
     messages = db.relationship(
@@ -33,10 +34,8 @@ class User(UserMixin, db.Model):
 
     @property
     def is_admin(self) -> bool:
-        """Config-driven, not a DB column — see ADMIN_EMAILS in src/config.py.
-        Granting/revoking admin access is then an env change, not a migration.
-        """
-        return self.email.lower() in current_app.config.get("ADMIN_EMAILS", [])
+        """A superuser, or anyone listed in ADMIN_EMAILS (src/config.py)."""
+        return bool(self.is_superuser) or self.email.lower() in current_app.config.get("ADMIN_EMAILS", [])
 
     def to_public_dict(self) -> dict:
         return {
@@ -109,14 +108,34 @@ class Message(db.Model):
         ),
     )
 
+    feedback = db.relationship("Feedback", uselist=False, lazy="selectin", back_populates="message")
+
     def to_public_dict(self) -> dict:
         return {
+            "id": self.id,
+            "feedback": self.feedback.to_public_dict() if self.feedback else None,
             "role": self.role,
             "content": self.content,
             "sources": json.loads(self.sources_json) if self.sources_json else [],
             "meta": json.loads(self.meta_json) if self.meta_json else None,
             "ts": self.created_at.isoformat() if self.created_at else None,
         }
+
+
+class Feedback(db.Model):
+    """A reader's verdict on one answer: a thumb, and a comment if they have more to say."""
+
+    __tablename__ = "feedback"
+
+    message_id = db.Column(db.Integer, db.ForeignKey("messages.id"), primary_key=True)
+    rating = db.Column(db.String(4), nullable=False)  # "up" | "down"
+    comment = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, server_default=db.func.now(), index=True)
+
+    message = db.relationship("Message", back_populates="feedback")
+
+    def to_public_dict(self) -> dict:
+        return {"rating": self.rating, "comment": self.comment}
 
 
 class AppSetting(db.Model):

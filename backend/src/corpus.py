@@ -29,6 +29,7 @@ ATMA_BODHA = "atma_bodha_taylor.pdf"
 BHAGAVATA = "srimad_bhagavatam_dutt.pdf"
 BHAGAVATA_STUDY = "bhagavata_purana_study_sinha.pdf"
 VISHNU_DUTT = "vishnu_purana_dutt.pdf"
+MARKANDEYA = "markandeya_purana_dutt.pdf"
 
 RAMAYANA_TEXTS = (VALMIKI, UTTARA_KANDA, ADHYATMA, RAMCHARITMANAS, UTTARA_RAMA_CHARITA)
 ADVAITA_TEXTS = (

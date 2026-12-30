@@ -1,10 +1,10 @@
 import React, { useLayoutEffect, useSyncExternalStore } from "react";
-import ReactMarkdown from "react-markdown";
 import { Check, X } from "lucide-react";
 import { live } from "./live";
 import { voiceById } from "./voices";
 import { AgentIcon } from "./Sabha";
 import { splitFollowUps } from "./answerText";
+import Prose from "./Prose";
 
 const STAGES = {
   listening: () => "Listening to the question",
@@ -55,7 +55,7 @@ export default function LiveAnswer({ scrollRef }) {
       )}
       {text && (
         <div className="msgBody liveText">
-          <ReactMarkdown>{splitFollowUps(text).answer}</ReactMarkdown>
+          <Prose>{splitFollowUps(text).answer}</Prose>
         </div>
       )}
     </div>

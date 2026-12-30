@@ -182,11 +182,7 @@ body{
   position: fixed;
   inset: 0;
   z-index: -2;
-  background-image: url("/ramayana-bg.jpg");
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  background-attachment: fixed;
+  background: url("/ramayana-bg.jpg") 68% 50% / cover no-repeat;
 }
 
 /* Veil: a separate, opacity-controlled layer over the art. Its own opacity
@@ -2007,128 +2003,6 @@ a.contactRow:hover{
    as the other overlays, just wider (more to show) and its own scrollable
    body rather than the two-column map/detail split.
    --------------------------------------------------------------------- */
-.adminPanel{ max-width: 900px; }
-
-.adminBody{
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  padding: 18px 22px 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.adminLoading{ margin: 0; color: var(--muted); font-size: 13px; text-align: center; padding: 20px 0; }
-.adminEmptyNote{ color: var(--muted); font-size: 12.5px; }
-
-.adminTiles{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
-}
-
-.adminTile{
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 13px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--border-soft);
-  background: var(--card);
-  transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 160ms ease, border-color 160ms ease;
-}
-.adminTile:hover{ transform: translateY(-1px); box-shadow: var(--shadow-sm); border-color: rgba(var(--accent-rgb), 0.25); }
-
-.adminTileIcon{
-  width: 32px;
-  height: 32px;
-  border-radius: 10px;
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, rgba(var(--accent-rgb), 0.18), rgba(var(--accent-2-rgb), 0.18));
-  color: var(--accent);
-}
-
-.adminTileValue{ font-family: var(--font-serif); font-size: 19px; font-weight: 700; color: var(--text); line-height: 1.2; }
-.adminTileLabel{ font-size: 11.5px; color: var(--muted); margin-top: 1px; }
-
-.adminChartsRow{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
-}
-
-.adminChart{
-  border: 1px solid var(--border-soft);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  padding: 12px 14px 10px;
-}
-.adminChart b{ display: block; font-size: 11.8px; color: var(--text); margin-bottom: 10px; }
-
-.adminBars{
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  height: 64px;
-}
-.adminBar{
-  flex: 1;
-  height: 100%;
-  display: flex;
-  align-items: flex-end;
-  min-width: 2px;
-}
-.adminBarFill{
-  width: 100%;
-  min-height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: linear-gradient(180deg, var(--accent-2), var(--accent));
-  transition: opacity 160ms ease;
-  opacity: 0.75;
-}
-.adminBar:hover .adminBarFill{ opacity: 1; }
-
-.adminSection{
-  border-top: 1px dashed var(--border);
-  padding-top: 14px;
-}
-.adminSection > b{ display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text); margin-bottom: 10px; }
-
-.adminIntentRow{ display: flex; flex-wrap: wrap; gap: 8px; }
-.adminIntentPill{
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: rgba(var(--accent-rgb), 0.09);
-  border: 1px solid rgba(var(--accent-rgb), 0.22);
-  color: var(--muted);
-  font-size: 12px;
-  text-transform: capitalize;
-}
-.adminIntentPill b{ color: var(--accent); }
-
-.adminTopQuestions{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.adminTopQuestions li{
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 8px 11px;
-  border-radius: var(--radius-md);
-  background: var(--panel-2);
-  font-size: 12.5px;
-}
-.adminTopQuestions li span{ color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.adminTopQuestions li b{ color: var(--accent); flex-shrink: 0; }
-
-.adminAdHint{ margin: 0 0 10px; font-size: 12px; color: var(--muted); line-height: 1.5; }
-
 .adminAdLevels{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -2410,6 +2284,9 @@ a.contactRow:hover{
    ===================================================================== */
 .chat.isLanding{ justify-content: flex-start; }
 .landingWrap{ max-width: 860px; gap: 26px; padding-top: 8px; }
+/* Lets a scene measure itself against the scrolling page, and so fill it: 100cqw by 100cqh. */
+.chat.isLanding{ container-type: size; padding-inline: 0; overflow-x: hidden; }
+.landingWrap{ padding-inline: 20px; }
 
 .hero{
   position: relative;
@@ -2417,21 +2294,21 @@ a.contactRow:hover{
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  padding: 44px 0 6px;
+  padding: clamp(150px, 32cqh, 300px) 0 6px;
 }
-.heroMandala{
+.heroScene{
   position: absolute;
-  top: -72px;
+  top: -12px;
   left: 50%;
-  width: min(420px, 100vw);
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  opacity: 0.4;
-  pointer-events: none;
-  -webkit-mask-image: radial-gradient(circle, #000 35%, transparent 72%);
-  mask-image: radial-gradient(circle, #000 35%, transparent 72%);
+  width: 100cqw;
+  height: clamp(210px, 44cqh, 400px);
+  translate: -50% 0;
+  object-fit: cover;
+  object-position: 62% 40%;
+  -webkit-mask-image: linear-gradient(#000 52%, transparent);
+  mask-image: linear-gradient(#000 52%, transparent);
 }
-.hero > :not(.heroMandala){ position: relative; }
+.hero > :not(.heroScene){ position: relative; }
 .hero .emblem{
   width: 84px;
   height: 84px;
@@ -2960,7 +2837,7 @@ a.contactRow:hover{
 .scienceCard span{ font-size: 14px; line-height: 1.55; color: var(--muted); }
 
 /* =====================================================================
-   The story in eight leaves: each one slides over the last
+   Stories from the Puranas: each leaf slides over the last
    ===================================================================== */
 .story{ width: 100%; text-align: left; }
 .storyLeaf{ position: sticky; top: calc(10px + var(--n) * 7px); padding-bottom: 18px; }
@@ -2969,19 +2846,20 @@ a.contactRow:hover{
 .storyText{ position: absolute; inset: auto 0 0; padding: 110px 34px 30px; color: #fff8ea; background: linear-gradient(transparent, rgba(24, 11, 3, 0.8) 48%, rgba(24, 11, 3, 0.95)); }
 .storyText h3{ margin: 0 0 6px; font: 600 clamp(29px, 5vw, 44px)/1.05 var(--font-serif); text-wrap: balance; }
 .storyText p{ max-width: 48ch; margin: 0 0 17px; font-size: 16.5px; line-height: 1.5; color: #f1dfc1; }
-.storyText button{ min-height: 42px; padding: 0 19px; border: 1px solid rgba(255, 226, 170, 0.65); border-radius: 999px; background: rgba(24, 11, 3, 0.5); color: #ffe9bf; font: 600 14.5px var(--font); cursor: pointer; transition: background 180ms ease, color 180ms ease; }
-.storyText button:hover{ background: #f3cf8b; color: #2a1407; }
+.sceneBtn{ min-height: 42px; padding: 0 19px; border: 1px solid rgba(255, 226, 170, 0.65); border-radius: 999px; background: rgba(24, 11, 3, 0.5); color: #ffe9bf; font: 600 14.5px var(--font); cursor: pointer; transition: background 180ms ease, color 180ms ease; }
+.sceneBtn:hover{ background: #f3cf8b; color: #2a1407; }
 
 /* Scroll-driven motion. The page is complete without it: browsers that lack it, and readers who
    ask for less motion, get everything in place. */
 .scrollThread{ display: none; }
 @supports (animation-timeline: view()){
   @media (prefers-reduced-motion: no-preference){
-    .main{ timeline-scope: --landing; }
+    body{ timeline-scope: --landing; }
+    .bgArt{ animation: bgDrift linear both; animation-timeline: --landing; }
     .chat.isLanding{ scroll-timeline: --landing block; }
     .scrollThread{ display: block; height: 2px; flex-shrink: 0; margin-bottom: -2px; position: relative; z-index: 2; background: linear-gradient(90deg, var(--accent-2), var(--accent)); transform-origin: 0 50%; animation: threadGrow linear both; animation-timeline: --landing; }
-    .heroMandala{ animation: heroTurn linear both; animation-timeline: --landing; animation-range: 0 620px; }
-    .hero > :not(.heroMandala):not(.emblem){ animation: heroLift linear both; animation-timeline: --landing; animation-range: 0 460px; }
+    .heroScene{ animation: heroRise linear both; animation-timeline: --landing; animation-range: 0 90cqh; }
+    .hero > :not(.heroScene):not(.emblem){ animation: heroLift linear both; animation-timeline: --landing; animation-range: 0 460px; }
     .dayQuestion, .landingSectionHead, .atmaBanner, .auraBanner, .landingGallery > *, .scienceCard, .suggestChip{ animation: riseIn linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     .landingGallery > :nth-child(even), .scienceCard:nth-child(2), .suggestChip:nth-child(even){ animation-range: entry 14% entry 110%; }
     .storyInner{ animation: leafSettle linear both; animation-timeline: view(); animation-range: exit-crossing 0% exit-crossing 60%; }
@@ -2989,7 +2867,8 @@ a.contactRow:hover{
   }
 }
 @keyframes threadGrow{ from{ transform: scaleX(0); } }
-@keyframes heroTurn{ to{ transform: translate(-50%, 90px) rotate(50deg) scale(1.35); opacity: 0; } }
+@keyframes heroRise{ to{ transform: translateY(26cqh) scale(1.28); opacity: 0.15; } }
+@keyframes bgDrift{ from{ transform: scale(1.18) translateY(-3%); } to{ transform: scale(1.18) translateY(5%); } }
 @keyframes heroLift{ to{ transform: translateY(-34px); opacity: 0.1; } }
 @keyframes riseIn{ from{ opacity: 0; transform: translateY(46px) scale(0.97); } }
 @keyframes leafSettle{ to{ transform: scale(0.94); filter: brightness(0.6); } }
@@ -3005,5 +2884,189 @@ a.contactRow:hover{
 @media (prefers-reduced-motion: reduce){
   .liveFlame, .liveAgentIcon{ animation: none !important; }
   .storyLeaf{ position: static; }
-  .personaCard img, .storyText button{ transition: none; }
+  .personaCard img, .sceneBtn{ transition: none; }
+}
+
+/* =====================================================================
+   Two scenes that fill the page: the sea, and the long scroll.
+   Without scroll-driven animation the sea is a still picture with its words, and the scroll is a
+   strip to swipe.
+   ===================================================================== */
+.sea, .phad{ width: 100cqw; margin-inline: calc(50% - 50cqw); }
+.seaStage{ position: relative; height: 92cqh; overflow: clip; display: grid; place-items: end center; background: #0b0d16; }
+.seaArt{ position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 78%; }
+.seaShade{ position: absolute; inset: 0; background: linear-gradient(rgba(8, 9, 18, 0.4), rgba(8, 9, 18, 0.86) 75%); }
+.seaLine{ position: relative; margin: 0; padding: 0 24px; max-width: 34ch; color: #fff6e2; font: 600 clamp(23px, 3.4cqw, 38px)/1.28 var(--font-serif); text-wrap: balance; }
+h2.seaLine{ font-size: clamp(38px, 7cqw, 78px); line-height: 1; }
+.seaLine p{ margin: 0 0 18px; }
+.seaLine cite{ display: block; margin-top: 12px; font: 500 14px var(--font); color: #e9d6b0; }
+.seaLine:last-child{ padding-bottom: 34px; }
+
+.phadStrip{ display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; overflow-x: auto; scroll-snap-type: x proximity; background: var(--wood-dark); border-block: 9px solid var(--accent); }
+.phadScene{ position: relative; flex-shrink: 0; height: 78cqh; overflow: hidden; scroll-snap-align: center; text-align: left; }
+.phadScene > img{ display: block; height: 100%; width: auto; max-width: min(92cqw, 118cqh); object-fit: cover; }
+.phadText{ position: absolute; inset: auto 0 0; padding: 90px 26px 24px; color: #fff8ea; background: linear-gradient(transparent, rgba(24, 11, 3, 0.82) 48%, rgba(24, 11, 3, 0.95)); }
+.phadText h3{ margin: 0 0 5px; font: 600 clamp(25px, 3cqw, 36px)/1.06 var(--font-serif); text-wrap: balance; }
+.phadText p{ margin: 0 0 14px; max-width: 42ch; font-size: 16px; line-height: 1.48; color: #f1dfc1; }
+.phadProgress{ display: none; }
+
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .sea{ height: 340cqh; view-timeline: --sea block; }
+    .seaStage{ position: sticky; top: 0; height: 100cqh; place-items: center; background: none; }
+    .seaStage > *{ animation: linear both; animation-timeline: --sea; }
+    .seaArt{ transform-origin: 62% 58%; animation-name: seaOpen, seaZoom; animation-timeline: --sea, --sea; animation-range: entry 25% contain 14%, contain 0% contain 100%; }
+    .seaShade{ inset: 0; background: rgba(8, 9, 18, 0.56); animation-name: seaDim; animation-range: contain 14% contain 26%; }
+    .seaLine{ grid-area: 1 / 1; }
+    .seaLine:last-child{ padding-bottom: 0; }
+    h2.seaLine{ animation-name: seaPass; animation-range: contain 12% contain 42%; }
+    p.seaLine{ animation-name: seaPass; animation-range: contain 42% contain 74%; }
+    .seaLine:last-child{ animation-name: seaArrive; animation-range: contain 74% contain 90%; }
+
+    .phad{ height: calc(100cqh + var(--scenes) * 46cqh); view-timeline: --phad block; }
+    .phadStage{ position: sticky; top: 0; height: 100cqh; display: flex; flex-direction: column; justify-content: center; overflow: clip; }
+    .phadStrip{ width: max-content; overflow: visible; animation: phadUnroll linear both; animation-timeline: --phad; animation-range: contain 0% contain 100%; }
+    .phadProgress{ display: block; width: min(260px, 60cqw); height: 3px; margin: 20px auto 0; border-radius: 2px; background: rgba(var(--accent-rgb), 0.24); }
+    .phadProgress i{ display: block; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: 0 50%; animation: threadGrow linear both; animation-timeline: --phad; animation-range: contain 0% contain 100%; }
+  }
+}
+@keyframes seaOpen{ from{ clip-path: inset(26% 32% round 200px); } to{ clip-path: inset(0 round 0px); } }
+@keyframes seaZoom{ to{ transform: scale(1.7); } }
+@keyframes seaDim{ from{ opacity: 0; } }
+@keyframes seaPass{ 0%{ opacity: 0; transform: translateY(60px); } 25%, 72%{ opacity: 1; transform: none; } 100%{ opacity: 0; transform: translateY(-60px); } }
+@keyframes seaArrive{ from{ opacity: 0; transform: translateY(60px); visibility: hidden; } 40%, to{ visibility: visible; } }
+@keyframes phadUnroll{ to{ transform: translateX(calc(-100% + 100cqw)); } }
+
+/* The wall of paintings in the Granthalaya */
+.paintingWall{ columns: 230px; column-gap: 18px; }
+.paintingWall button{ display: block; width: 100%; margin: 0 0 22px; padding: 0; border: none; background: none; break-inside: avoid; text-align: left; color: var(--text); font: 14px/1.4 var(--font); cursor: pointer; }
+.paintingWall img{ display: block; width: 100%; height: auto; border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); transition: box-shadow 240ms ease; }
+.paintingWall button:hover img{ box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.paintingWall b{ display: block; margin-top: 9px; font: 600 18px/1.2 var(--font-serif); }
+.paintingWall span{ color: var(--muted); font-size: 13px; }
+
+/* A painting inside an answer */
+.answerArt{ display: block; width: fit-content; max-width: 100%; margin: 20px auto; }
+.answerArt img{ display: block; width: auto; height: auto; max-width: 100%; max-height: 460px; border-radius: var(--radius-md); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), var(--shadow-sm); }
+.answerArtText{ display: block; margin-top: 9px; font: 13px/1.45 var(--font); color: var(--muted); }
+.answerArtText b{ display: block; font: 600 17px/1.25 var(--font-serif); color: var(--text); }
+
+.feedback{ margin-top: 14px; font-size: 13.5px; color: var(--muted); }
+.feedbackRow{ display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.feedbackRow > span:first-child{ margin-right: 4px; }
+.feedbackRow button{ display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid transparent; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; }
+.feedbackRow button:hover{ background: rgba(var(--accent-rgb), 0.12); color: var(--text); }
+.feedbackRow button[aria-pressed="true"]{ background: rgba(var(--accent-rgb), 0.18); border-color: var(--accent); color: var(--accent); }
+.feedbackForm{ display: flex; gap: 8px; margin-top: 8px; }
+.feedbackForm input{ flex: 1; min-width: 0; min-height: 40px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-strong); color: var(--text); font: 14px var(--font); }
+.feedbackForm .btnPrimary{ width: auto; margin: 0; }
+.composerNote{ margin: 0; padding: 0 20px 12px; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+/* =====================================================================
+   Dashboard
+   ===================================================================== */
+.dash{ position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font-size: 14.5px; }
+.dash:focus{ outline: none; }
+.dash button, .dash select, .dash input{ font-family: var(--font); color: inherit; }
+.dashHead{ display: flex; align-items: center; flex-wrap: wrap; gap: 10px 24px; padding: 13px 24px; border-bottom: 1px solid var(--border); }
+.dashHead h2{ margin: 0; font: 600 26px var(--font-serif); }
+.dashHead nav{ display: flex; gap: 4px; }
+.dashHead nav button{ min-height: 36px; padding: 0 14px; border: none; border-radius: 999px; background: none; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.dashHead nav button:hover{ background: rgba(var(--accent-rgb), 0.1); }
+.dashHead nav button[aria-pressed="true"]{ background: rgba(var(--accent-rgb), 0.2); }
+.dashTools{ display: flex; align-items: center; gap: 16px; margin-left: auto; }
+.dashTools a{ display: inline-flex; align-items: center; gap: 6px; font-weight: 600; text-decoration: none; }
+.dashTools a:hover{ text-decoration: underline; }
+.dash select{ min-height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-strong); font-size: 14px; }
+.dashHead > .shlokaCloseBtn{ margin-left: 0; }
+.dashHead nav:has(+ .shlokaCloseBtn){ margin-right: auto; }
+.dashBody{ flex: 1; min-height: 0; overflow: auto; }
+.dashInner{ max-width: 1180px; margin: 0 auto; padding: 24px 24px 60px; display: grid; gap: 18px; }
+.dashInner > *, .dashPair > *, .dashTrio > *{ min-width: 0; }
+
+.dashTiles{ display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--border); gap: 1px; }
+.dashTile{ display: flex; flex-direction: column; gap: 3px; padding: 17px 19px; background: var(--bg); }
+.dashTile > span{ color: var(--muted); }
+.dashTile > b{ font-size: 30px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.15; }
+.dashTile small{ display: flex; align-items: center; gap: 3px; font-size: 13px; color: var(--muted); }
+.dashTile svg{ flex-shrink: 0; }
+.dashPair{ display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.dashTrio{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: start; }
+.dashCard{ margin: 0; padding: 18px 20px; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--card); }
+.dashCard > figcaption{ margin-bottom: 14px; font-weight: 650; font-size: 15.5px; }
+.dashEmpty{ margin: 0; color: var(--muted); }
+
+.dashPlot{ position: relative; display: flex; height: 170px; padding-top: 20px; border-bottom: 1px solid var(--border); }
+.dashMax{ position: absolute; top: 0; left: 0; right: 0; height: 20px; border-bottom: 1px dashed var(--border); font-size: 12.5px; color: var(--muted); pointer-events: none; }
+.dashCol{ flex: 1; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.dashCol i{ width: calc(100% - 2px); max-width: 22px; min-height: 3px; border-radius: 4px 4px 0 0; background: var(--accent); }
+.dashCol.on{ background: rgba(var(--accent-rgb), 0.12); }
+.dashTip{ position: absolute; top: 24px; z-index: 1; margin-left: 12px; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); box-shadow: var(--shadow-sm); white-space: nowrap; pointer-events: none; }
+.dashTip[data-side="left"]{ margin-left: 0; transform: translateX(calc(-100% - 12px)); }
+.dashTip span{ display: block; font-size: 13px; color: var(--muted); }
+.dashAxis{ position: relative; height: 22px; font-size: 12.5px; color: var(--muted); }
+.dashAxis span{ position: absolute; top: 5px; transform: translateX(-50%); white-space: nowrap; }
+.dashAxis span:first-child{ transform: translateX(-20%); }
+.dashTable{ margin-top: 8px; font-size: 13.5px; color: var(--muted); }
+.dashTable summary{ cursor: pointer; }
+.dashTable table{ display: block; max-height: 210px; overflow: auto; margin-top: 8px; font-variant-numeric: tabular-nums; }
+.dashTable th{ font-weight: 400; text-align: left; padding: 3px 28px 3px 0; }
+.dashTable td{ color: var(--text); text-align: right; }
+
+.dashRank, .dashQuestions{ list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+.dashRank li{ display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+.dashRank span{ overflow-wrap: anywhere; }
+.dashRank b{ font-weight: 600; font-variant-numeric: tabular-nums; }
+.dashRank i{ grid-column: 1 / -1; height: 6px; border-radius: 0 4px 4px 0; background: var(--accent); }
+.dashQuestions li{ display: flex; justify-content: space-between; gap: 14px; }
+.dashQuestions button{ padding: 0; border: none; background: none; text-align: left; font-size: 14.5px; line-height: 1.4; cursor: pointer; }
+.dashQuestions button:hover{ text-decoration: underline; text-underline-offset: 3px; }
+.dashQuestions b{ font-weight: 600; }
+.dashFacts{ margin: 20px 0 0; display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; }
+.dashFacts div{ display: flex; justify-content: space-between; }
+.dashFacts dt{ color: var(--muted); }
+.dashFacts dd{ margin: 0; font-weight: 600; }
+
+.dashFilters{ display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: var(--muted); }
+.dashFilters form{ flex: 1 1 260px; display: flex; align-items: center; gap: 9px; padding: 0 13px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--card-strong); }
+.dashFilters form:focus-within{ border-color: var(--accent); }
+.dashFilters input{ flex: 1; min-width: 0; min-height: 40px; border: none; background: none; font-size: 14.5px; color: var(--text); }
+.dashFilters input:focus{ outline: none; }
+.dashFilters select{ min-height: 42px; color: var(--text); }
+.dashSessions{ list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.dashSessions li{ border-bottom: 1px solid var(--border); }
+.dashSessions button{ width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 3px 16px; padding: 13px 10px; border: none; background: none; text-align: left; font-size: 14px; cursor: pointer; }
+.dashSessions button:hover{ background: rgba(var(--accent-rgb), 0.08); }
+.dashSessions b{ font-weight: 600; font-size: 15.5px; overflow-wrap: anywhere; }
+.dashSessions button > span:nth-child(2){ grid-row: 2; color: var(--muted); }
+.dashMarks{ grid-area: 1 / 2 / 3 / 3; display: flex; align-items: center; gap: 12px; color: var(--muted); }
+.dashMarks span{ display: inline-flex; align-items: center; gap: 5px; }
+.dashMarks .warn{ color: var(--bad); font-weight: 600; }
+.dashPager{ display: flex; align-items: center; justify-content: center; gap: 18px; }
+.dashPager button:disabled{ opacity: 0.4; cursor: default; }
+.dashTranscript{ max-width: 780px; }
+.dashTranscript h3{ margin: 8px 0 18px; font: 600 26px var(--font-serif); }
+.dashTranscript h3 small{ font: 14px var(--font); color: var(--muted); }
+.dashTranscript ol{ list-style: none; margin: 0; padding: 0; }
+.dashTranscript li.user{ padding: 16px 0 4px; border-top: 1px solid var(--border); font-weight: 600; }
+.dashTranscript li.assistant{ padding: 4px 0 20px; }
+.dashTranscript .msgBody{ font-size: 15px; }
+.dashTranscript li.user .msgBody{ font-size: 17px; }
+.dashWho{ display: flex; justify-content: space-between; gap: 12px; margin: 0 0 5px; font-size: 13px; font-weight: 400; color: var(--muted); }
+.dashFeedback{ display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; padding: 10px 14px; border-radius: var(--radius-sm); background: rgba(var(--accent-rgb), 0.12); }
+
+@media (max-width: 900px){
+  .dashTiles, .dashPair{ grid-template-columns: 1fr 1fr; }
+  .dashPair, .dashTrio{ grid-template-columns: 1fr; }
+}
+@media (max-width: 600px){
+  .dashHead, .dashInner{ padding-left: 16px; padding-right: 16px; }
+  .dashHead{ gap: 8px 12px; }
+  .dashHead .shlokaCloseBtn{ order: 1; margin-left: auto; }
+  .dashHead nav{ order: 2; width: 100%; }
+  .dashTools{ order: 3; margin: 0; width: 100%; justify-content: space-between; }
+  .dashTile{ padding: 13px 14px; }
+  .dashTile > b{ font-size: 25px; }
+  .dashSessions button{ grid-template-columns: 1fr; }
+  .dashMarks{ grid-area: auto; }
 }
