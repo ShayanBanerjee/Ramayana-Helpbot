@@ -8,6 +8,7 @@ vi.mock("./api", () => ({
   default: {
     me: vi.fn(),
     history: vi.fn(),
+    conversations: vi.fn(),
     chat: vi.fn(),
     clearChat: vi.fn(),
     ingest: vi.fn(),
@@ -31,8 +32,8 @@ describe("App", () => {
 
   it("lets an anonymous visitor start chatting immediately as a guest", async () => {
     api.me.mockResolvedValueOnce({ data: { user: null } });
-    api.history.mockResolvedValueOnce({
-      data: { messages: [], guest: { remaining: 5, limit: 5 } },
+    api.conversations.mockResolvedValueOnce({
+      data: { conversations: [], guest: { remaining: 5, limit: 5 } },
     });
     render(<App />);
 
@@ -44,7 +45,7 @@ describe("App", () => {
 
   it("shows the landing screen with suggestion chips once authenticated", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
     render(<App />);
 
     expect(await screen.findByTestId("landingGreeting")).toBeInTheDocument();
@@ -52,8 +53,11 @@ describe("App", () => {
     expect(screen.getByText(USER.email)).toBeInTheDocument();
   });
 
-  it("restores prior chat history from the server instead of starting blank", async () => {
+  it("opens on a clean page after a reload, with older conversations under Recent", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
+    api.conversations.mockResolvedValue({
+      data: { conversations: [{ id: "abc12345", title: "Who is Hanuman?", ts: "2026-01-01T00:00:00" }], guest: null },
+    });
     api.history.mockResolvedValueOnce({
       data: {
         messages: [
@@ -69,14 +73,55 @@ describe("App", () => {
     });
     render(<App />);
 
-    expect(await screen.findByText("Who is Hanuman?")).toBeInTheDocument();
-    expect(screen.getByText(/hanuman is a devoted vanara/i)).toBeInTheDocument();
+    expect(await screen.findByTestId("landingGreeting")).toBeInTheDocument();
+    expect(api.history).not.toHaveBeenCalled();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Who is Hanuman?" }));
+    expect(await screen.findByText(/hanuman is a devoted vanara/i)).toBeInTheDocument();
     expect(screen.getByText(/91% match/)).toBeInTheDocument();
+
+    // Asking again continues that conversation; "New conversation" leaves it.
+    api.chat.mockResolvedValue({ data: { answer: "Yes.", sources: [] } });
+    const ask = (text) => {
+      fireEvent.change(screen.getByPlaceholderText(/^Ask about/), { target: { value: text } });
+      fireEvent.click(screen.getByTitle("Send"));
+    };
+    ask("Is he a god?");
+    await screen.findByText("Yes.");
+    expect(api.chat.mock.calls[0][1].conversation_id).toBe("abc12345");
+
+    fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+    expect(screen.getByTestId("landingGreeting")).toBeInTheDocument();
+    ask("Who is Sita?");
+    await screen.findByText("Yes.");
+    expect(api.chat.mock.calls[1][1].conversation_id).not.toBe("abc12345");
+  });
+
+  it("deletes only the conversation on screen", async () => {
+    api.me.mockResolvedValueOnce({ data: { user: USER } });
+    api.conversations.mockResolvedValue({ data: { conversations: [], guest: null } });
+    api.chat.mockResolvedValueOnce({ data: { answer: "Hello.", sources: [] } });
+    api.clearChat.mockResolvedValueOnce({});
+    render(<App />);
+    fireEvent.click((await screen.findByText(/who is hanuman/i)).closest("button"));
+    await screen.findByText("Hello.");
+    fireEvent.click(screen.getByTitle("Delete this conversation"));
+    expect(await screen.findByTestId("landingGreeting")).toBeInTheDocument();
+    expect(api.clearChat).toHaveBeenCalledWith(api.chat.mock.calls[0][1].conversation_id);
+  });
+
+  it("shows the reason the backend gives when it can't answer", async () => {
+    api.me.mockResolvedValueOnce({ data: { user: USER } });
+    api.conversations.mockResolvedValue({ data: { conversations: [], guest: null } });
+    api.chat.mockRejectedValueOnce({ response: { status: 503, data: { error: "busy", message: "Many readers are asking at once." } } });
+    render(<App />);
+    fireEvent.click((await screen.findByText(/who is hanuman/i)).closest("button"));
+    expect(await screen.findByText(/Many readers are asking at once/)).toBeInTheDocument();
   });
 
   it("sends a suggestion chip prompt and renders the grounded answer", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
     api.chat.mockResolvedValueOnce({
       data: {
         answer: "Hanuman is Rama's devoted companion.",
@@ -90,16 +135,16 @@ describe("App", () => {
     const chip = await screen.findByText(/who is hanuman/i);
     await user.click(chip.closest("button"));
 
-    expect(api.chat).toHaveBeenCalledWith(expect.stringMatching(/who is hanuman/i));
+    expect(api.chat).toHaveBeenCalledWith(expect.stringMatching(/who is hanuman/i), expect.objectContaining({ conversation_id: expect.any(String) }), expect.any(Function));
     expect(await screen.findByText(/hanuman is rama's devoted companion/i)).toBeInTheDocument();
   });
 
   it("logs out and returns to guest mode rather than a forced login wall", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [], guest: null } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [], guest: null } });
     api.logout.mockResolvedValueOnce({});
-    api.history.mockResolvedValueOnce({
-      data: { messages: [], guest: { remaining: 5, limit: 5 } },
+    api.conversations.mockResolvedValueOnce({
+      data: { conversations: [], guest: { remaining: 5, limit: 5 } },
     });
 
     const user = userEvent.setup();
@@ -115,7 +160,7 @@ describe("App", () => {
 
   it("toggles the theme attribute on the document root", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
 
     const user = userEvent.setup();
     render(<App />);
@@ -130,7 +175,7 @@ describe("App", () => {
 
   it("persists the background-intensity slider value", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
     render(<App />);
 
     await screen.findByTestId("landingGreeting");
@@ -142,7 +187,7 @@ describe("App", () => {
 
   it("opens the Sanskrit shloka library from the sidebar and asks the chatbot from a card", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
     api.chat.mockResolvedValueOnce({
       data: { answer: "This verse teaches humble service.", sources: [] },
     });
@@ -159,13 +204,13 @@ describe("App", () => {
 
     // The library closes and the question reaches the chatbot.
     expect(screen.queryByText("Sanskrit Shloka Library")).not.toBeInTheDocument();
-    expect(api.chat).toHaveBeenCalledWith(expect.stringContaining("shloka"));
+    expect(api.chat).toHaveBeenCalledWith(expect.stringContaining("shloka"), expect.objectContaining({ conversation_id: expect.any(String) }), expect.any(Function));
     expect(await screen.findByText(/this verse teaches humble service/i)).toBeInTheDocument();
   });
 
   it("opens the Prompt Library from the sidebar and asks the chatbot from a card", async () => {
     api.me.mockResolvedValueOnce({ data: { user: USER } });
-    api.history.mockResolvedValueOnce({ data: { messages: [] } });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [] } });
     api.chat.mockResolvedValueOnce({
       data: { answer: "Hanuman's devotion teaches selfless service.", sources: [] },
     });
@@ -185,7 +230,7 @@ describe("App", () => {
     await user.click(getByText(/who is hanuman/i));
 
     expect(document.querySelector(".promptPanel")).not.toBeInTheDocument();
-    expect(api.chat).toHaveBeenCalledWith(expect.stringContaining("Hanuman"));
+    expect(api.chat).toHaveBeenCalledWith(expect.stringContaining("Hanuman"), expect.objectContaining({ conversation_id: expect.any(String) }), expect.any(Function));
     expect(await screen.findByText(/hanuman's devotion teaches selfless service/i)).toBeInTheDocument();
   });
 });

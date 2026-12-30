@@ -35,7 +35,7 @@ def test_load_pdfs_tags_source_file_from_basename(monkeypatch, tmp_path):
         def load(self):
             return fake_pages
 
-    monkeypatch.setattr("src.ingestion.PyPDFLoader", FakeLoader)
+    monkeypatch.setattr("src.ingestion.PyPDFium2Loader", FakeLoader)
 
     pdf_path = tmp_path / "ramayana.pdf"
     pdf_path.write_bytes(b"%PDF-1.4 fake")
@@ -44,6 +44,18 @@ def test_load_pdfs_tags_source_file_from_basename(monkeypatch, tmp_path):
 
     assert len(docs) == 2
     assert all(d.metadata["source_file"] == "ramayana.pdf" for d in docs)
+
+
+def test_load_pdfs_rejoins_words_hyphenated_across_lines(monkeypatch):
+    class FakeLoader:
+        def __init__(self, path):
+            pass
+
+        def load(self):
+            return [Document(page_content="we have been study\ufffe\r\ning the Self", metadata={"page": 0})]
+
+    monkeypatch.setattr("src.ingestion.PyPDFium2Loader", FakeLoader)
+    assert load_pdfs(["x.pdf"])[0].page_content == "we have been studying the Self"
 
 
 class FakeVectorstore:
@@ -69,7 +81,7 @@ def test_ingest_pdfs_into_vectorstore_returns_page_and_chunk_counts(monkeypatch,
         def load(self):
             return fake_pages
 
-    monkeypatch.setattr("src.ingestion.PyPDFLoader", FakeLoader)
+    monkeypatch.setattr("src.ingestion.PyPDFium2Loader", FakeLoader)
 
     pdf_path = tmp_path / "ramayana.pdf"
     pdf_path.write_bytes(b"%PDF-1.4 fake")
@@ -97,7 +109,7 @@ def test_ingest_pdfs_into_vectorstore_batches_large_corpora(monkeypatch, tmp_pat
         def load(self):
             return fake_pages
 
-    monkeypatch.setattr("src.ingestion.PyPDFLoader", FakeLoader)
+    monkeypatch.setattr("src.ingestion.PyPDFium2Loader", FakeLoader)
     # Force many small chunks so total chunk count exceeds a tiny batch_size.
     monkeypatch.setattr("src.ingestion.chunk_documents", lambda docs, **kw: docs * 5)
 
@@ -112,3 +124,27 @@ def test_ingest_pdfs_into_vectorstore_batches_large_corpora(monkeypatch, tmp_pat
     # Split into batches of <= 100, not one call with all 250.
     assert all(n <= 100 for n in vs.add_documents_calls)
     assert len(vs.add_documents_calls) == 3
+
+
+def test_pdfs_are_read_one_at_a_time(monkeypatch):
+    import threading
+    import time
+
+    reading, overlaps = [], []
+
+    class SlowLoader:
+        def __init__(self, path):
+            pass
+
+        def load(self):
+            overlaps.append(len(reading))
+            reading.append(1)
+            time.sleep(0.02)
+            reading.pop()
+            return []
+
+    monkeypatch.setattr("src.ingestion.PyPDFium2Loader", SlowLoader)
+    threads = [threading.Thread(target=load_pdfs, args=(["a.pdf"],)) for _ in range(4)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert overlaps == [0, 0, 0, 0]

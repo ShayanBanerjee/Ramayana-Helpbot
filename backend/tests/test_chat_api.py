@@ -124,7 +124,8 @@ def test_chat_returns_clean_error_when_llm_call_fails(client, fake_hybrid_index,
 
     r = client.post("/api/chat", json={"question": "Who is Hanuman?"})
     assert r.status_code == 502
-    assert "OPENAI_API_KEY" in r.get_json()["error"]
+    error = r.get_json()["error"]
+    assert "try again" in error and "AuthenticationError" not in error
 
     # The user's question is still saved even though the answer failed.
     history = client.get("/api/chat/history").get_json()["messages"]

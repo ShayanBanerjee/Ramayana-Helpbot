@@ -43,7 +43,7 @@ def test_answer_question_smalltalk_skips_retrieval_and_returns_no_sources():
 
 
 def test_answer_question_blocks_flagged_content_before_any_llm_call(monkeypatch):
-    monkeypatch.setattr("src.rag.is_flagged", lambda question: True)
+    monkeypatch.setattr("src.rag.check", lambda question: "blocked")
     llm = FakeLLM(default="should never be reached")
     hybrid_index = FakeHybridIndex()
 
@@ -56,7 +56,8 @@ def test_answer_question_blocks_flagged_content_before_any_llm_call(monkeypatch)
     assert sources == []
     assert meta == {"intent": "blocked"}
     assert hybrid_index.queries_seen == []
-    assert llm.calls == []  # moderation short-circuits before the classifier or anything else
+    # The topic check runs alongside moderation, but nothing is ever answered.
+    assert not any("## Answer" in call for call in llm.calls)
 
 
 def test_answer_question_off_topic_returns_canned_redirect_without_llm_answer_call():

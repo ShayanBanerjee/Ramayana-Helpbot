@@ -25,6 +25,14 @@ import {
   LayoutDashboard,
   Landmark,
   Orbit,
+  LibraryBig,
+  Eye,
+  ChevronDown,
+  Drama,
+  Atom,
+  SquarePen,
+  ShieldCheck,
+  ShieldAlert,
 } from "lucide-react";
 import api from "./api";
 import AuthScreen from "./AuthScreen";
@@ -37,12 +45,41 @@ import AdminPanel from "./AdminPanel";
 import AdSlot from "./AdSlot";
 import AyodhyaSpecial from "./AyodhyaSpecial";
 import Logo from "./Logo";
+import Sabha, { AgentIcon } from "./Sabha";
+import Granthalaya from "./Granthalaya";
+import AtmaVichara from "./AtmaVichara";
+import Manuscript from "./Manuscript";
+import Drishti, { PersonaCard } from "./Drishti";
+import Vijnana from "./Vijnana";
+import StoryScroll from "./StoryScroll";
+import LiveAnswer from "./LiveAnswer";
+import { live } from "./live";
+import { voiceById } from "./voices";
+import { splitFollowUps } from "./answerText";
+import { Embers, Mandala } from "./DivineAmbience";
+import { agentById } from "./agentsData";
+import { PERSONAS, personaById } from "./personasData";
+import { SCIENCE } from "./scienceData";
+import { ART, LIBRARY, artUrl, questionOfTheDay } from "./libraryData";
 
 const THEME_KEY = "ramayana_helpbot_theme";
 const VEIL_KEY = "ramayana_helpbot_veil";
+const MANUSCRIPT_KEY = "ramayana_helpbot_manuscript";
+
+// Shown as picture cards on the landing page; the rest are in the Granthalaya.
+const LANDING_ENTRIES = ["jaya-vijaya", "agni-pariksha", "vali", "hanuman"].map((id) =>
+  LIBRARY.find((e) => e.id === id)
+);
+
+const LANDING_VOICES = ["ravana", "sita", "vali", "ishvara"].map(personaById);
+
+// Browsers only offer randomUUID on https and localhost.
+const newConversationId = () =>
+  globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
 function nowTs(iso) {
-  const d = iso ? new Date(iso) : new Date();
+  // The server stores UTC and sends it without a zone, which JavaScript would read as local time.
+  const d = iso ? new Date(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z") : new Date();
   return d.toLocaleString();
 }
 
@@ -60,7 +97,6 @@ function relevanceTier(score) {
 const SOURCE_DISPLAY_NAMES = {
   "valmiki_ramayana_griffith.pdf": "Valmiki Ramayana (Griffith)",
   "bhagavad_gita_telang.pdf": "Bhagavad Gita (Telang)",
-  "vishnu_purana_wilson.pdf": "Vishnu Purana (Wilson)",
   "vishnu_purana_dutt.pdf": "Vishnu Purana (Dutt)",
   "ramcharitmanas_growse.pdf": "Ramcharitmanas (Growse)",
   "markandeya_purana_dutt.pdf": "Markandeya Purana (Dutt)",
@@ -69,6 +105,22 @@ const SOURCE_DISPLAY_NAMES = {
   "garuda_puranam_dutt.pdf": "Garuda Purana (Dutt)",
   "agni_puranam_dutt.pdf": "Agni Purana (Dutt)",
   "srimad_bhagavatam_dutt.pdf": "Srimad Bhagavatam (Dutt)",
+  "ramayana_uttara_kandam_dutt.pdf": "Valmiki Ramayana, Uttara Kanda (Dutt)",
+  "adhyatma_ramayana_baijnath.pdf": "Adhyatma Ramayana (Baij Nath)",
+  "uttara_rama_charita_belvalkar.pdf": "Bhavabhuti's Uttara Rama Charita (Belvalkar)",
+  "bhagavata_purana_study_sinha.pdf": "A Study of the Bhagavata Purana (Sinha)",
+  "upanishads_max_muller_vol2.pdf": "The Upanishads, Vol. 2 (Müller)",
+  "vedanta_sutras_shankara_thibaut_part1.pdf": "Vedanta Sutras with Shankara, Part 1 (Thibaut)",
+  "vedanta_sutras_shankara_thibaut_part2.pdf": "Vedanta Sutras with Shankara, Part 2 (Thibaut)",
+  "vivekachudamani_madhavananda.pdf": "Vivekachudamani (Madhavananda)",
+  "mandukya_gaudapada_dvivedi.pdf": "Mandukya Upanishad with Gaudapada (Dvivedi)",
+  "laghu_yoga_vasishtha_aiyer.pdf": "Laghu Yoga Vasishtha (Aiyer)",
+  "jnana_yoga_vivekananda.pdf": "Jnana Yoga (Vivekananda)",
+  "atma_bodha_taylor.pdf": "Prabodha Chandrodaya & Atma Bodha (Taylor)",
+  "padma_purana.pdf": "Padma Purana",
+  "shiva_purana_shastri_part1.pdf": "Shiva Purana, Part 1 (Shastri)",
+  "rigveda_griffith_vol1.pdf": "Rig Veda, Vol. 1 (Griffith)",
+  "rigveda_griffith_vol2.pdf": "Rig Veda, Vol. 2 (Griffith)",
 };
 
 function displaySourceName(fileName) {
@@ -78,19 +130,11 @@ function displaySourceName(fileName) {
 }
 
 /**
- * Simulated "word of generation" reveal for freshly-arrived assistant
- * answers. The backend returns the complete answer in one response (no
- * token streaming), so this fakes a readable, progressive reveal on the
- * client by growing a visible-character count word-by-word on an interval,
- * re-rendering the growing substring through ReactMarkdown each tick — a
- * standard trick for a "streaming" feel without a streaming API. Messages
- * loaded from chat history are rendered with animate=false (full text,
- * no interval). The effect must stay idempotent (schedule fresh, always
- * clear on cleanup) rather than guard itself with a "did this already
- * start" ref — React 18 StrictMode's dev-mode mount→cleanup→mount replay
- * would otherwise clear the first interval and then have the guard block
- * the second mount from ever scheduling a replacement, leaving the text
- * stuck at zero characters forever.
+ * Reveals an answer that arrived all at once (small talk, a redirect, or a server that doesn't
+ * stream) a few words at a time. Streamed answers and loaded history pass animate=false. The
+ * effect must stay idempotent (schedule fresh, always clear on cleanup) rather than guard itself
+ * with a "did this already start" ref: StrictMode's mount, cleanup, mount replay would clear the
+ * first interval and the guard would stop a second, leaving the text at zero characters.
  */
 function AnimatedMarkdown({ text, animate }) {
   const [visibleChars, setVisibleChars] = useState(animate ? 0 : text.length);
@@ -134,32 +178,6 @@ function AnimatedMarkdown({ text, animate }) {
       <ReactMarkdown>{animate && !done ? text.slice(0, visibleChars) : text}</ReactMarkdown>
     </div>
   );
-}
-
-/*
- * The backend's USER_PROMPT_TEMPLATE (see src/prompts.py) always closes a
- * RAMAYANA-branch answer with a "## You might also ask" heading followed by
- * a short bullet list of follow-ups. Splitting that out of the raw markdown
- * lets the frontend render those as clickable chips (matching the landing
- * page's prompt cards) instead of inert text — mirrors how `sources` is
- * already pulled out of the LLM's own output into a structured UI element
- * rather than left as prose.
- */
-function splitFollowUps(text) {
-  // The model is instructed to head this section with "## You might also
-  // ask" (see USER_PROMPT_TEMPLATE), but doesn't always follow the exact
-  // heading syntax — tolerate a missing "#", bold markers, and a trailing
-  // colon so the split still fires on those common variations.
-  const match = text.match(/(^|\n)#{0,6}\s*\*{0,2}you might also ask\*{0,2}:?\s*\n([\s\S]*)$/i);
-  if (!match) return { answer: text, followUps: [] };
-  const answer = text.slice(0, match.index).trim();
-  const followUps = match[2]
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => /^[-*]\s+/.test(line))
-    .map((line) => line.replace(/^[-*]\s+/, "").trim())
-    .filter(Boolean);
-  return { answer: answer || text, followUps };
 }
 
 function initials(name) {
@@ -210,6 +228,57 @@ const PROMPT_CARDS = [
   },
 ];
 
+/** The voices behind a council or Sabha answer, one at a time. */
+function CouncilViews({ views }) {
+  const [active, setActive] = useState(0);
+  return (
+    <div className="council">
+      <div className="councilTabs">
+        {views.map((v, i) => (
+          <button
+            key={v.agent}
+            type="button"
+            className={"councilTab" + (i === active ? " active" : "")}
+            aria-pressed={i === active}
+            onClick={() => setActive(i)}
+          >
+            <AgentIcon id={v.agent} size={15} />
+            {voiceById(v.agent)?.name || v.agent}
+          </button>
+        ))}
+      </div>
+      <div className="councilView" key={active}>
+        <p className="councilRole">{voiceById(views[active].agent)?.role}</p>
+        <ReactMarkdown>{views[active].view}</ReactMarkdown>
+      </div>
+    </div>
+  );
+}
+
+/** Whether the lines quoted in an answer were found, word for word, in the passages it was written from. */
+function QuoteCheck({ quotes }) {
+  if (!quotes?.checked) return null;
+  const missing = quotes.missing || [];
+  if (!missing.length) {
+    return (
+      <p className="quoteCheck ok">
+        <ShieldCheck size={14} />
+        {quotes.checked === 1 ? "The quotation was" : `All ${quotes.checked} quotations were`} found in the source passages
+      </p>
+    );
+  }
+  return (
+    <details className="quoteCheck warn">
+      <summary>
+        <ShieldAlert size={14} />
+        {missing.length} of {quotes.checked} {quotes.checked === 1 ? "quotation" : "quotations"} not found word for word
+      </summary>
+      <p>Treat this wording as a paraphrase, and check the cited pages:</p>
+      <ul>{missing.map((q) => <li key={q}>{q}</li>)}</ul>
+    </details>
+  );
+}
+
 export default function App() {
   const [user, setUser] = useState(undefined); // undefined=loading, null=anonymous/guest, object=authed
   const [chat, setChat] = useState([]);
@@ -227,11 +296,23 @@ export default function App() {
   const [auraOpen, setAuraOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
   const [adLevel, setAdLevel] = useState(0);
+  const [guide, setGuide] = useState(null); // null = automatic | an agent or persona id | "council" | "sabha"
+  const [recent, setRecent] = useState([]); // [{ id, title, ts }], newest first
+  const [sabhaOpen, setSabhaOpen] = useState(false);
+  const [atmaOpen, setAtmaOpen] = useState(false);
+  const [library, setLibrary] = useState(null); // null | { entry?: id, section?: id }
+  const [leaves, setLeaves] = useState(null); // null | { sources, startAt }
+  const [voices, setVoices] = useState(null); // null | { persona?: id }
+  const [scienceOpen, setScienceOpen] = useState(null); // null | { entry?: id }
+  const [manuscript, setManuscript] = useState(() => localStorage.getItem(MANUSCRIPT_KEY) === "on");
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || "system");
   const [veilOpacity, setVeilOpacity] = useState(() => {
     const stored = parseFloat(localStorage.getItem(VEIL_KEY));
     return Number.isFinite(stored) ? stored : 0.55;
   });
+  // Lives only in memory, so a reload starts a clean page. Older conversations are under "Recent".
+  const conversationRef = useRef(null);
+  conversationRef.current ??= newConversationId();
   const chatRef = useRef(null);
   const fileInputRef = useRef(null);
 
@@ -253,18 +334,21 @@ export default function App() {
 
   useEffect(() => {
     if (user === undefined) return; // still resolving /auth/me
-    api
-      .history()
-      .then((res) => {
-        setChat(res.data.messages || []);
-        setGuestInfo(res.data.guest || null);
-      })
-      .catch(() => {});
+    refreshRecent();
   }, [user]);
 
   useEffect(() => {
-    if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
+    // Show a new question at once, but don't pull a reader away when its answer lands.
+    // The empty landing page opens at its top.
+    if (!chatRef.current) return;
+    if (!chat.length) chatRef.current.scrollTop = 0;
+    else if (chat[chat.length - 1].role === "user" || chat[0].loaded) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [chat]);
+
+  useEffect(() => {
+    // The sign-in screen replaces the transcript; don't replay the last answer on the way back.
+    if (authGate) setChat((prev) => prev.map((m) => ({ ...m, animate: false })));
+  }, [authGate]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -280,6 +364,11 @@ export default function App() {
     localStorage.setItem(VEIL_KEY, String(veilOpacity));
   }, [veilOpacity]);
 
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-manuscript", manuscript);
+    localStorage.setItem(MANUSCRIPT_KEY, manuscript ? "on" : "off");
+  }, [manuscript]);
+
   const toggleTheme = () => {
     const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
     const effectiveCurrent = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
@@ -293,17 +382,47 @@ export default function App() {
   const addMsg = (role, content, sources = null, opts = {}) => {
     setChat((prev) => [
       ...prev,
-      { role, content, sources, ts: new Date().toISOString(), animate: !!opts.animate },
+      { role, content, sources, meta: opts.meta, ts: new Date().toISOString(), animate: !!opts.animate },
     ]);
+  };
+
+  const refreshRecent = () =>
+    api
+      .conversations()
+      .then((res) => {
+        setRecent(res.data.conversations || []);
+        setGuestInfo(res.data.guest || null);
+      })
+      .catch(() => {});
+
+  const newConversation = () => {
+    conversationRef.current = newConversationId();
+    setChat([]);
+    setStatus(null);
+    setSidebarOpen(false);
+    setGuide((g) => (personaById(g) ? null : g));
+  };
+
+  const openConversation = async (id) => {
+    setStatus(null);
+    try {
+      const res = await api.history(id);
+      conversationRef.current = id;
+      setChat((res.data.messages || []).map((m) => ({ ...m, loaded: true })));
+      setSidebarOpen(false);
+    } catch {
+      setStatus({ type: "bad", text: "Could not open that conversation. Try again." });
+    }
   };
 
   const clearChat = async () => {
     setStatus(null);
     try {
-      await api.clearChat();
-      setChat([]);
+      await api.clearChat(conversationRef.current);
+      newConversation();
+      refreshRecent();
     } catch {
-      setStatus({ type: "bad", text: "Could not clear chat history. Try again." });
+      setStatus({ type: "bad", text: "Could not delete this conversation. Try again." });
     }
   };
 
@@ -312,42 +431,56 @@ export default function App() {
       await api.logout();
     } finally {
       setUser(null);
-      setChat([]);
-      setStatus(null);
+      setRecent([]);
+      newConversation();
     }
   };
 
   const handleAuthed = (authedUser) => {
     setAuthGate(null);
-    setUser(authedUser); // triggers the [user] effect, which re-fetches history — now the claimed guest messages
+    // The transcript stays on screen: the backend has moved it to the account, under the same id.
+    setUser(authedUser);
   };
 
-  const send = async (q) => {
+  // `opts` says who should answer: { agent }, { persona }, { council: true } or { mode }. Without it
+  // a typed question goes to whoever is picked under the box. A question from a card does too,
+  // unless that is a character: a general question shouldn't be answered as Ravana.
+  const send = async (q, opts = {}) => {
     const text = (q ?? question).trim();
     if (!text || busy) return;
+    const picked = q !== undefined && personaById(guide) ? null : guide;
+    const chosen = opts.council ? "council" : opts.mode || opts.persona || opts.agent || picked;
+    const who =
+      chosen === "council" || chosen === "sabha"
+        ? { mode: chosen }
+        : personaById(chosen)
+          ? { persona: chosen }
+          : chosen
+            ? { agent: chosen }
+            : {};
+    if (who.persona) setGuide(chosen); // stay in conversation with them
 
     setStatus(null);
     setBusy(true);
+    live.reset();
     addMsg("user", text);
     setQuestion("");
 
     try {
-      const res = await api.chat(text);
-      addMsg("assistant", res.data.answer, res.data.sources || [], { animate: true });
+      const res = await api.chat(text, { conversation_id: conversationRef.current, ...who }, live.push);
+      addMsg("assistant", res.data.answer, res.data.sources || [], { animate: !live.get().text, meta: res.data.meta });
       if (res.data.guest) setGuestInfo(res.data.guest);
+      refreshRecent();
     } catch (e) {
-      if (e?.response?.status === 403 && e.response.data?.error === "guest_limit_reached") {
+      const data = e?.response?.data;
+      if (e?.response?.status === 403 && data?.error === "guest_limit_reached") {
         setChat((prev) => prev.slice(0, -1)); // drop the optimistic question — the backend never saved it
-        setGuestInfo(e.response.data.guest || { remaining: 0, limit: 5 });
+        setGuestInfo(data.guest || { remaining: 0, limit: 5 });
         setAuthGate("forced");
         setQuestion(text); // hand the unanswered question back so it isn't lost
         return;
       }
-      setStatus({ type: "bad", text: "Chat failed. Confirm the backend is running and PDFs are indexed." });
-      addMsg(
-        "assistant",
-        "I could not reach the backend or the index is not ready. Please try again shortly."
-      );
+      addMsg("assistant", data?.message || data?.error || "The connection dropped before the answer arrived. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -430,7 +563,7 @@ export default function App() {
         </button>
         <input
           className="input"
-          placeholder={busy ? "Working..." : "Ask about Rama, Sita, Hanuman, dharma, the Gita, the Puranas..."}
+          placeholder={busy ? "Working..." : "Ask about Rama, Sita, dharma, the Self..."}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
@@ -442,15 +575,40 @@ export default function App() {
           <Send size={17} />
         </button>
       </div>
+      <div className="composerGuide">
+        <button type="button" className="guidePill" onClick={() => setSabhaOpen(true)} disabled={busy}>
+          <AgentIcon id={guide} size={14} />
+          {guide === "council"
+            ? "Council of three"
+            : guide === "sabha"
+              ? "Full Sabha"
+              : personaById(guide)
+                ? guide === "ishvara"
+                  ? "Hearing the divine voice"
+                  : `Speaking with ${personaById(guide).name}`
+                : guide
+                  ? `${agentById(guide).name}, ${agentById(guide).role.toLowerCase()}`
+                  : "Guide: automatic"}
+          <ChevronDown size={13} />
+        </button>
+        {guide && (
+          <button type="button" className="guideClear" onClick={() => setGuide(null)} disabled={busy} title="Back to automatic">
+            <X size={14} />
+          </button>
+        )}
+      </div>
     </div>
   );
 
   const isLanding = chat.length === 0;
+  const today = questionOfTheDay();
 
   return (
     <>
       <div className="bgArt" />
       <div className="bgVeil" style={{ opacity: veilOpacity }} />
+      <div className="bgRays" aria-hidden="true" />
+      <Embers />
       {hiddenFileInput}
 
       <div className="app">
@@ -498,6 +656,49 @@ export default function App() {
                 Upload PDFs
               </button>
             )}
+            <button className="navItem" onClick={newConversation} disabled={busy}>
+              <SquarePen size={16} />
+              New conversation
+            </button>
+            {recent.length > 0 && (
+              <>
+                <div className="navSectionLabel">Recent</div>
+                <div className="recentList">
+                  {recent.map((c) => (
+                    <button
+                      key={c.id}
+                      className={"recentItem" + (chat.length > 0 && c.id === conversationRef.current ? " active" : "")}
+                      onClick={() => openConversation(c.id)}
+                      disabled={busy}
+                      title={c.title}
+                    >
+                      {c.title}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            <div className="navSectionLabel">Explore</div>
+            <button className="navItem" onClick={() => setVoices({})}>
+              <Drama size={16} />
+              Drishti: every side
+            </button>
+            <button className="navItem" onClick={() => setLibrary({})}>
+              <LibraryBig size={16} />
+              Granthalaya
+            </button>
+            <button className="navItem" onClick={() => setAtmaOpen(true)}>
+              <Eye size={16} />
+              Who am I?
+            </button>
+            <button className="navItem" onClick={() => setSabhaOpen(true)}>
+              <Users size={16} />
+              Sabha of guides
+            </button>
+            <button className="navItem" onClick={() => setScienceOpen({})}>
+              <Atom size={16} />
+              Scripture and science
+            </button>
             <button className="navItem" onClick={() => setPromptsOpen(true)}>
               <Sparkles size={16} />
               Prompt Library
@@ -514,13 +715,13 @@ export default function App() {
               <Landmark size={16} />
               Ayodhya Special
             </button>
-            <button className="navItem" onClick={() => setContactOpen(true)}>
-              <Mail size={16} />
-              Contact
-            </button>
             <button className="navItem" onClick={() => setAuraOpen(true)}>
               <Headphones size={16} />
               Daily Aura Cleaning
+            </button>
+            <button className="navItem" onClick={() => setContactOpen(true)}>
+              <Mail size={16} />
+              Contact
             </button>
             {user?.is_admin && (
               <button className="navItem" onClick={() => setAdminOpen(true)}>
@@ -529,14 +730,25 @@ export default function App() {
               </button>
             )}
             <p className="navHint">
-              Every answer is grounded in the Valmiki Ramayana, the Bhagavad Gita, and the Puranas indexed
-              here — with source and page citations you can verify.
+              Every answer is grounded in the Ramayanas, the Gita, the Puranas, the Upanishads and the Vedanta
+              texts indexed here, with source and page citations you can verify.
             </p>
           </nav>
 
           <AdSlot slot="sidebar" level={adLevel} />
 
           <div className="sidebarFooter">
+            <button
+              className="themeToggle"
+              type="button"
+              role="switch"
+              aria-checked={manuscript}
+              onClick={() => setManuscript((on) => !on)}
+            >
+              <ScrollText size={16} />
+              Manuscript mode
+              <span className={"switchTrack" + (manuscript ? " on" : "")} aria-hidden="true" />
+            </button>
             <div className="sliderBlock">
               <div className="sliderLabel">
                 <span>Background intensity</span>
@@ -590,42 +802,130 @@ export default function App() {
                 </div>
               )}
               {chat.length > 0 && (
-                <button className="clearChatBtn" onClick={clearChat} disabled={busy} title="Clear chat">
+                <button className="clearChatBtn" onClick={clearChat} disabled={busy} title="Delete this conversation">
                   <Trash2 size={15} />
                 </button>
               )}
             </div>
           </div>
 
+          {isLanding && <div className="scrollThread" aria-hidden="true" />}
           <div className={"chat" + (isLanding ? " isLanding" : "")} ref={chatRef}>
             {isLanding ? (
               <div className="landingWrap">
-                <div className="emblem">
-                  <Logo size={38} />
+                <div className="hero">
+                  <Mandala className="heroMandala" />
+                  <div className="emblem">
+                    <Logo size={42} />
+                  </div>
+                  <p className="landingEyebrow" lang="sa">ॐ श्री रामाय नमः</p>
+                  <h1 className="landingTitle" data-testid="landingGreeting">
+                    {todaysSalutation()}
+                  </h1>
+                  <p className="landingSubtitle">
+                    Ask the Ramayana its hardest questions. Grantha answers from the texts themselves, and shows you
+                    the page.
+                  </p>
                 </div>
-                <p className="landingEyebrow">ॐ श्री रामाय नमः</p>
-                <p className="landingWordmark" aria-label="Grantha — ग्रन्थ">
-                  <span className="wordmarkDeva">ग्रन्थ</span>
-                  <span className="wordmarkDot" aria-hidden="true" />
-                  <span className="wordmarkLatin">Grantha</span>
-                </p>
-                <h1 className="landingTitle" data-testid="landingGreeting">
-                  {todaysSalutation()}
-                </h1>
-                <p className="landingSubtitle">
-                  Your companion through the Valmiki Ramayana, the Bhagavad Gita, and the Puranas — reflect
-                  on Rama's dharma, Sita's devotion, and Hanuman's service. Every answer stays grounded in
-                  scripture, with citations back to its source.
-                </p>
 
                 {renderComposer("landing")}
 
-                <ul className="trustStrip" aria-label="Why you can trust Grantha">
-                  <li><BookMarked size={13} /> Cited to the page</li>
-                  <li><Landmark size={13} /> 11+ sacred texts</li>
-                  <li><Sparkles size={13} /> Never invents verses</li>
-                </ul>
+                <section className="dayQuestion" aria-label="Question of the day">
+                  <button
+                    type="button"
+                    className="dayArt"
+                    aria-label={`Read ${today.entry.title}`}
+                    onClick={() => setLibrary({ entry: today.entry.id })}
+                  >
+                    {today.entry.image ? (
+                      <img src={artUrl(today.entry.image)} alt={ART[today.entry.image].alt} />
+                    ) : (
+                      <Mandala />
+                    )}
+                  </button>
+                  <div className="dayText">
+                    <p className="dayLabel">Today's question</p>
+                    <h2>{today.q}</h2>
+                    <div className="dayActions">
+                      <button type="button" className="btnPrimary" disabled={busy} onClick={() => send(today.q, { agent: today.agent })}>
+                        Ask {agentById(today.agent).name}
+                      </button>
+                      <button type="button" className="quietBtn" onClick={() => setLibrary({ entry: today.entry.id })}>
+                        Read the episode first
+                      </button>
+                    </div>
+                  </div>
+                </section>
 
+                <div className="landingSectionHead">
+                  <h2>The story, in eight paintings</h2>
+                </div>
+                <StoryScroll
+                  onOpen={(to) => {
+                    if (to.persona) setVoices(to);
+                    else if (to.science) setScienceOpen({ entry: to.science });
+                    else setLibrary({ entry: to.entry });
+                  }}
+                />
+
+                <div className="landingSectionHead">
+                  <h2>Hear their side</h2>
+                  <button type="button" className="quietBtn" onClick={() => setVoices({})}>
+                    All {PERSONAS.length} voices
+                  </button>
+                </div>
+                <div className="landingGallery">
+                  {LANDING_VOICES.map((p) => (
+                    <PersonaCard key={p.id} persona={p} onClick={() => setVoices({ persona: p.id })} />
+                  ))}
+                </div>
+
+                <div className="landingSectionHead">
+                  <h2>From the Granthalaya</h2>
+                  <button type="button" className="quietBtn" onClick={() => setLibrary({})}>
+                    See all {LIBRARY.length}
+                  </button>
+                </div>
+                <div className="landingGallery">
+                  {LANDING_ENTRIES.map((e) => (
+                    <button key={e.id} type="button" className="libraryCard" onClick={() => setLibrary({ entry: e.id })}>
+                      <img className="libraryCardArt" src={artUrl(e.image)} alt="" loading="lazy" />
+                      <span className="libraryCardText">
+                        <b>{e.title}</b>
+                        <span>{e.question}</span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="landingSectionHead">
+                  <h2>Beside the science</h2>
+                  <button type="button" className="quietBtn" onClick={() => setScienceOpen({})}>
+                    See all {SCIENCE.length}
+                  </button>
+                </div>
+                <div className="scienceStrip">
+                  {SCIENCE.slice(0, 3).map((n) => (
+                    <button key={n.id} type="button" className="scienceCard" onClick={() => setScienceOpen({ entry: n.id })}>
+                      <b>{n.title}</b>
+                      <span>{n.scripture}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <button type="button" className="atmaBanner" onClick={() => setAtmaOpen(true)}>
+                  <span className="atmaBannerRings" aria-hidden="true">
+                    <i /><i /><i /><i /><i />
+                  </span>
+                  <span>
+                    <b>Who am I?</b>
+                    <span>Five answers you may believe about yourself, and what Vedanta says is left without them.</span>
+                  </span>
+                </button>
+
+                <div className="landingSectionHead">
+                  <h2>Good places to start</h2>
+                </div>
                 <div className="suggestGrid">
                   {PROMPT_CARDS.map((p) => (
                     <button
@@ -664,6 +964,7 @@ export default function App() {
                 {chat.map((m, idx) => {
                   const { answer, followUps } =
                     m.role === "assistant" ? splitFollowUps(m.content) : { answer: m.content, followUps: [] };
+                  const voice = voiceById(m.meta?.persona || m.meta?.agent);
                   return (
                   <div key={idx} className={"row " + (m.role === "user" ? "user" : "assistant")}>
                     <div className={"avatar " + (m.role === "user" ? "user" : "assistant")}>
@@ -671,7 +972,17 @@ export default function App() {
                     </div>
                     <div className={"bubble " + (m.role === "user" ? "user" : "assistant")}>
                       <div className="meta">
-                        <span>{m.role === "user" ? (user?.name || "You") : "Grantha"}</span>
+                        <span className="metaWho">
+                          {m.role === "user" ? (user?.name || "You") : "Grantha"}
+                          {m.role === "assistant" && (m.meta?.council || voice) && (
+                            <span className="agentBadge">
+                              <AgentIcon id={m.meta.council ? "council" : voice.id} size={12} />
+                              {m.meta.council
+                                ? m.meta.council.length > 3 ? "Full Sabha" : "Council"
+                                : voice.id === "ishvara" ? "The divine voice, as scripture gives it" : voice.name}
+                            </span>
+                          )}
+                        </span>
                         <span className="metaRight">
                           {m.role === "assistant" && Array.isArray(m.sources) && m.sources.length > 0 && (
                             <span
@@ -686,6 +997,8 @@ export default function App() {
                         </span>
                       </div>
 
+                      {m.role === "assistant" && m.meta?.council?.length > 0 && <CouncilViews views={m.meta.council} />}
+
                       <div className="msgBody">
                         {m.role === "assistant" ? (
                           <AnimatedMarkdown text={answer} animate={m.animate} />
@@ -693,6 +1006,16 @@ export default function App() {
                           <div>{m.content}</div>
                         )}
                       </div>
+
+                      {m.role === "assistant" && <QuoteCheck quotes={m.meta?.quotes} />}
+                      {m.meta?.science?.length > 0 && (
+                        <p className="scienceLinks">
+                          <Atom size={14} /> Research mentioned:{" "}
+                          {m.meta.science.map((n) => (
+                            <a key={n.id} href={n.url} target="_blank" rel="noreferrer">{n.source}</a>
+                          ))}
+                        </p>
+                      )}
 
                       {m.role === "assistant" && followUps.length > 0 && (
                         <div className="followUps">
@@ -706,7 +1029,7 @@ export default function App() {
                                 type="button"
                                 className="followUpChip"
                                 disabled={busy}
-                                onClick={() => send(q)}
+                                onClick={() => send(q, m.meta?.persona ? { persona: m.meta.persona } : {})}
                               >
                                 {q}
                               </button>
@@ -717,17 +1040,33 @@ export default function App() {
 
                       {m.role === "assistant" && Array.isArray(m.sources) && m.sources.length > 0 && (
                         <div className="sources">
-                          <b>Referenced in the text</b>
+                          <div className="sourcesHead">
+                            <b>Referenced in the text</b>
+                            <button
+                              type="button"
+                              className="openPothi"
+                              onClick={() => setLeaves({ sources: m.sources, startAt: 0 })}
+                            >
+                              <ScrollText size={13} /> Open the manuscript
+                            </button>
+                          </div>
                           <ul className="sourceList">
                             {m.sources.map((s, i) => {
                               const tier = relevanceTier(s.relevance);
                               return (
                                 <li key={i} className="sourceItem">
-                                  <span className="sourceFile">{displaySourceName(s.source_file)}</span>
-                                  <span>— page {String(s.page ?? "unknown")}</span>
+                                  <button
+                                    type="button"
+                                    className="sourceOpen"
+                                    title="Read this passage"
+                                    onClick={() => setLeaves({ sources: m.sources, startAt: i })}
+                                  >
+                                    <span className="sourceFile">{displaySourceName(s.source_file)}</span>{" "}
+                                    <span>— page {String(s.page ?? "unknown")}</span>
+                                  </button>
                                   {typeof s.relevance === "number" && (
                                     <span className={"relevancePill " + tier}>
-                                      {Math.round(s.relevance * 100)}% match
+                                      {s.relevance === 1 ? "Key passage" : `${Math.round(s.relevance * 100)}% match`}
                                     </span>
                                   )}
                                 </li>
@@ -747,11 +1086,7 @@ export default function App() {
                       <Logo size={20} />
                     </div>
                     <div className="bubble assistant">
-                      <div className="typing">
-                        <span />
-                        <span />
-                        <span />
-                      </div>
+                      <LiveAnswer scrollRef={chatRef} />
                     </div>
                   </div>
                 )}
@@ -768,6 +1103,32 @@ export default function App() {
       )}
       {promptsOpen && (
         <PromptLibrary onClose={() => setPromptsOpen(false)} onAsk={(text) => send(text)} />
+      )}
+      {library && (
+        <Granthalaya initialEntry={library.entry} onClose={() => setLibrary(null)} onAsk={(text, opts) => send(text, opts)} />
+      )}
+      {voices && (
+        <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />
+      )}
+      {scienceOpen && (
+        <Vijnana initial={scienceOpen.entry} onClose={() => setScienceOpen(null)} onAsk={(text, opts) => send(text, opts)} />
+      )}
+      {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={(text, opts) => send(text, opts)} />}
+      {sabhaOpen && (
+        <Sabha
+          onClose={() => setSabhaOpen(false)}
+          selected={guide}
+          onSelect={setGuide}
+          onAsk={(text, opts) => send(text, opts)}
+        />
+      )}
+      {leaves && (
+        <Manuscript
+          sources={leaves.sources}
+          startAt={leaves.startAt}
+          displayName={displaySourceName}
+          onClose={() => setLeaves(null)}
+        />
       )}
       {contactOpen && <ContactPanel onClose={() => setContactOpen(false)} />}
       {mapOpen && <SacredMap onClose={() => setMapOpen(false)} onAsk={(text) => send(text)} />}

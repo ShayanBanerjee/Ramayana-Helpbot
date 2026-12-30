@@ -91,6 +91,10 @@ class Message(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True, index=True)
     guest_session_id = db.Column(db.String(36), db.ForeignKey("guest_sessions.id"), nullable=True, index=True)
 
+    # Minted by the browser, one per visit: reloading the page starts a new conversation while the
+    # old one stays under "Recent". NULL on messages from before conversations existed.
+    conversation_id = db.Column(db.String(36), nullable=True, index=True)
+
     role = db.Column(db.String(16), nullable=False)  # "user" | "assistant"
     content = db.Column(db.Text, nullable=False)
     sources_json = db.Column(db.Text, nullable=True)

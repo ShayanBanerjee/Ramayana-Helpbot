@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import App from "./App";
@@ -8,6 +8,7 @@ vi.mock("./api", () => ({
   default: {
     me: vi.fn(),
     history: vi.fn(),
+    conversations: vi.fn(),
     chat: vi.fn(),
     clearChat: vi.fn(),
     ingest: vi.fn(),
@@ -31,8 +32,8 @@ beforeEach(() => {
 describe("Guest flow", () => {
   it("shows the remaining-questions counter and decrements it after a guest message", async () => {
     api.me.mockResolvedValueOnce({ data: { user: null } });
-    api.history.mockResolvedValueOnce({
-      data: { messages: [], guest: { remaining: 10, limit: 10 } },
+    api.conversations.mockResolvedValueOnce({
+      data: { conversations: [], guest: { remaining: 10, limit: 10 } },
     });
     api.chat.mockResolvedValueOnce({
       data: {
@@ -54,15 +55,13 @@ describe("Guest flow", () => {
 
   it("gates into the auth screen once the guest exhausts all 10 questions, without losing the transcript", async () => {
     api.me.mockResolvedValueOnce({ data: { user: null } });
-    api.history.mockResolvedValueOnce({
+    api.conversations.mockResolvedValueOnce({
       data: {
-        messages: [
-          { role: "user", content: "Earlier question", sources: [], ts: "2026-01-01T00:00:00" },
-          { role: "assistant", content: "Earlier answer.", sources: [], ts: "2026-01-01T00:00:01" },
-        ],
+        conversations: [],
         guest: { remaining: 0, limit: 10 },
       },
     });
+    api.chat.mockResolvedValueOnce({ data: { answer: "Earlier answer.", sources: [], guest: { remaining: 0, limit: 10 } } });
     api.chat.mockRejectedValueOnce({
       response: {
         status: 403,
@@ -77,7 +76,8 @@ describe("Guest flow", () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByText("Earlier question");
+    fireEvent.click((await screen.findByText(/who is hanuman/i)).closest("button"));
+    await screen.findByText("Earlier answer.");
 
     const input = screen.getByPlaceholderText(/ask about rama/i);
     await user.type(input, "One more question");
@@ -91,8 +91,8 @@ describe("Guest flow", () => {
 
   it("lets a guest voluntarily sign in before hitting the limit, and cancel back to guest chat", async () => {
     api.me.mockResolvedValueOnce({ data: { user: null } });
-    api.history.mockResolvedValueOnce({
-      data: { messages: [], guest: { remaining: 7, limit: 10 } },
+    api.conversations.mockResolvedValueOnce({
+      data: { conversations: [], guest: { remaining: 7, limit: 10 } },
     });
 
     const user = userEvent.setup();
@@ -105,48 +105,32 @@ describe("Guest flow", () => {
     expect(await screen.findByTestId("landingGreeting")).toBeInTheDocument();
   });
 
-  it("resumes as the authenticated user after signing in from the gate, via fresh server history", async () => {
+  it("keeps the conversation on screen when a guest signs in", async () => {
     api.me.mockResolvedValueOnce({ data: { user: null } });
-    api.history.mockResolvedValueOnce({
-      data: { messages: [], guest: { remaining: 0, limit: 10 } },
-    });
+    api.conversations.mockResolvedValue({ data: { conversations: [], guest: null } });
+    api.chat.mockResolvedValueOnce({ data: { answer: "First answer.", sources: [], guest: { remaining: 0, limit: 10 } } });
     api.chat.mockRejectedValueOnce({
       response: { status: 403, data: { error: "guest_limit_reached", guest: { remaining: 0, limit: 10 } } },
     });
-
-    const user = userEvent.setup();
     render(<App />);
 
-    await screen.findByTestId("landingGreeting");
-    const chip = await screen.findByText(/who is hanuman/i);
-    await user.click(chip.closest("button"));
+    fireEvent.click((await screen.findByText(/who is hanuman/i)).closest("button"));
+    await screen.findByText("First answer.");
+    fireEvent.change(screen.getByPlaceholderText(/ask about rama/i), { target: { value: "One more" } });
+    fireEvent.click(screen.getByTitle("Send"));
     await screen.findByTestId("authSubmit");
 
-    // Signing in claims the guest session server-side; the frontend just
-    // re-fetches history as the now-authenticated user.
     api.login.mockResolvedValueOnce({
       data: { user: { id: 1, name: "Sita Devi", email: "sita@example.com" } },
     });
-    api.history.mockResolvedValueOnce({
-      data: {
-        messages: [
-          { role: "user", content: "Who is Hanuman, and what does his devotion to Rama teach us?", sources: [], ts: "2026-01-01T00:00:00" },
-        ],
-        guest: null,
-      },
-    });
-
-    // Gated screen defaults to the signup tab — switch to login for a returning user.
-    await user.click(screen.getByText(/log in instead/i));
-    await user.type(screen.getByPlaceholderText(/^email$/i), "sita@example.com");
-    await user.type(screen.getByPlaceholderText(/^password$/i), "supersecret1");
-    const { fireEvent } = await import("@testing-library/react");
+    fireEvent.click(screen.getByText(/log in instead/i));
+    fireEvent.change(screen.getByPlaceholderText(/^email$/i), { target: { value: "sita@example.com" } });
+    fireEvent.change(screen.getByPlaceholderText(/^password$/i), { target: { value: "supersecret1" } });
     fireEvent.submit(screen.getByPlaceholderText(/^password$/i).closest("form"));
 
-    // Chat has a message now, so it's the transcript view, not the landing
-    // greeting — assert on the now-authenticated sidebar identity and the
-    // claimed guest message both being present together.
-    expect(await screen.findByText("Sita Devi")).toBeInTheDocument();
-    expect(screen.getByText(/who is hanuman, and what does his devotion/i)).toBeInTheDocument();
+    expect((await screen.findAllByText("Sita Devi")).length).toBeGreaterThan(0);
+    expect(screen.getByText("First answer.")).toBeInTheDocument();
+    // The question the limit stopped is handed back, ready to send.
+    expect(screen.getByPlaceholderText(/ask about rama/i)).toHaveValue("One more");
   });
 });

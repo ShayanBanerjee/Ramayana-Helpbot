@@ -74,7 +74,7 @@ The PDFs and `chroma_store/` are gitignored, so copy the corpus from your laptop
 rsync -avP backend/data/ grantha@<VPS_IP>:/opt/grantha/backend/data/
 # then on the VPS
 cd /opt/grantha/backend && source .venv/bin/activate
-python ingest.py        # slow (~29k chunks); first run also downloads the embedding model
+python ingest.py        # slow (~61k chunks); first run also downloads the embedding model
 ```
 (Alternative: rsync your already-built `backend/chroma_store/` instead of re-ingesting — same
 embedding model required.) After the models are cached you can add `HF_HUB_OFFLINE=1` to `.env`.
@@ -111,7 +111,8 @@ sudo certbot renew --dry-run
 curl https://askgrantha.com/api/health
 ```
 Then in a browser: landing page loads with the new logo (and a smooth fade-in on reload) → ask "Who is Hanuman?" → ask "Does the Valmiki
-Ramayana describe multiple worlds?" → sign up → reload and confirm history persists.
+Ramayana describe multiple worlds?" → sign up → reload: the page is clean,
+and the conversation is under "Recent".
 
 ## Updating later
 ```bash
@@ -120,6 +121,10 @@ cd backend && source .venv/bin/activate && uv pip install -r requirements.txt
 cd ../frontend && npm ci && npm run build
 sudo systemctl restart grantha
 ```
+The first start after the release that added conversations also adds a `conversation_id` column to the messages table;
+back up `backend/instance/` first. If `deploy/` changed, copy the service file again (then `sudo systemctl daemon-reload`)
+and compare your nginx file with `deploy/nginx-grantha.conf` by hand: certbot has edited the live one, so don't overwrite it.
+Answers only stream if the `location = /api/chat` block is present in the HTTPS server section.
 
 ## Backups (do this before you have real users)
 Back up `backend/instance/` (SQLite users + chats) and `backend/chroma_store/` nightly, e.g. a cron'd

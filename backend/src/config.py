@@ -38,6 +38,11 @@ class BaseConfig:
     RETRIEVAL_FETCH_K = int(os.getenv("RETRIEVAL_FETCH_K", "20"))
     RETRIEVAL_SCORE_THRESHOLD = float(os.getenv("RETRIEVAL_SCORE_THRESHOLD", "0.25"))
 
+    # Answers being written at once, across all readers. Past this, new questions are turned away
+    # with a polite "busy" instead of joining a queue nobody can see. Keep it below gunicorn's
+    # --threads, so that pages and logins still load when chat is full.
+    CHAT_MAX_CONCURRENT = int(os.getenv("CHAT_MAX_CONCURRENT", "12"))
+
     # Skips loading the embedding model / Chroma / cross-encoder at app-init
     # time. Tests inject fake RAG components instead, since pulling real ML
     # models over the network has no place in a unit test suite.

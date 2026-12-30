@@ -1,0 +1,66 @@
+// Scripture and science, side by side. Hand-written; every finding links to its source, and every
+// scripture line cites the indexed PDF's page. Ids are mirrored in backend/src/science.py.
+// The rule for additions: never "the ancients already knew", never "science has debunked".
+
+export const SCIENCE = [
+  {
+    id: "time",
+    title: "How old is the world?",
+    scripture: "A thousand rounds of the four ages make one day of Brahma, called a kalpa. By the Puranas' own arithmetic that is 4.32 billion years.",
+    scriptureCite: "Vishnu Purana, Dutt, p. 530",
+    finding: "The Earth is about 4.54 billion years old, dated from the decay of uranium to lead in meteorites. The universe is about 13.8 billion, read from its oldest light.",
+    source: "US Geological Survey", url: "https://pubs.usgs.gov/gip/geotime/age.html",
+    between: "The kalpa and the Earth's age are close, and it is a coincidence worth smiling at. One number was built from multiples of sacred years, the other was measured. What the two share is a sense of scale: both are at ease with billions of years, and both make a human life very small.",
+    ask: "How long is a day of Brahma, and how does it compare with the age of the Earth?",
+  },
+  {
+    id: "consciousness",
+    title: "Who is watching?",
+    scripture: "“Thou couldst not see the (true) seer of sight.” Yajnavalkya says the knower can never become one more thing that is known.",
+    scriptureCite: "Brihadaranyaka Upanishad, Müller Vol. 2, p. 187",
+    finding: "In 2025, 256 volunteers took part in a test designed by rival camps to settle between two leading theories of consciousness. The results challenged key claims of both.",
+    source: "Cogitate Consortium, Nature, 2025", url: "https://pubmed.ncbi.nlm.nih.gov/40307561/",
+    between: "Neuroscience can say a great deal about which brain activity goes with which experience. Why there is anyone there to have it is still open. That gap is not proof of an Atman. It is the same question, still standing.",
+    ask: "What do the Upanishads mean by the witness, and what does neuroscience say about consciousness?",
+  },
+  {
+    id: "free-will",
+    title: "Fate, or choice?",
+    scripture: "Rama tells Lakshmana that fate has sent him to the forest. Lakshmana answers that only the weak bow to it. The poem lets both speak.",
+    scriptureCite: "Valmiki Ramayana, Griffith, pp. 435–439",
+    finding: "Brain activity builds before we report deciding to move, which was once taken as proof that choice is an illusion. Later work showed that random background noise crossing a threshold can produce the same signal.",
+    source: "Bogler and others, 2023", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC10602783/",
+    between: "The famous experiment is about when to flick a wrist. Whether to give up a throne is a different kind of decision, and no scanner has settled it.",
+    ask: "Is Rama's exile fate or choice, and what does science say about free will?",
+  },
+  {
+    id: "meditation",
+    title: "Can the mind be trained?",
+    scripture: "Arjuna complains that the mind is as hard to hold as the wind. Krishna agrees, and says that practice can do it.",
+    scriptureCite: "Bhagavad Gita, Telang, p. 84",
+    finding: "A review of 47 trials with 3,515 people found moderate evidence that mindfulness programmes ease anxiety. The effect was real and modest, and smaller after a few months.",
+    source: "Goyal and others, JAMA Internal Medicine, 2014", url: "https://pubmed.ncbi.nlm.nih.gov/24395196/",
+    between: "They agree that attention can be trained. They want different things from it: the trials measure relief, and the Gita is after freedom. Neither replaces a doctor.",
+    ask: "What does the Gita say about controlling a restless mind, and does research support it?",
+  },
+  {
+    id: "moral-injury",
+    title: "What killing does to the one who kills",
+    scripture: "Dasharatha tells nobody about the boy he shot by the river until the night grief kills him. Sugriva wins his war and can't enjoy it.",
+    scriptureCite: "Valmiki Ramayana, Griffith, pp. 611 and 1274",
+    finding: "In 2009 clinicians working with veterans proposed the term moral injury: lasting harm from doing, or failing to stop, something that breaks your own deepest beliefs. Researchers are still refining how to define and measure it.",
+    source: "Litz and others, Clinical Psychology Review, 2009", url: "https://doi.org/10.1016/j.cpr.2009.07.003",
+    between: "The poem calls it a curse and the clinic calls it an injury. Both say the wound is real, that it can come from an accident, and that silence makes it worse.",
+    ask: "How does Dasharatha's guilt compare with what psychologists call moral injury?",
+  },
+  {
+    id: "setu",
+    title: "Did someone build the bridge?",
+    scripture: "Nala directs, the Vanaras haul rocks and trees, and in five days a bridge a hundred leagues long stands across the sea.",
+    scriptureCite: "Valmiki Ramayana, Griffith, pp. 1587–1588",
+    finding: "Satellite laser mapping in 2024 traced a shallow ridge from Dhanushkodi to Talaimannar, 99.98 percent of it under water, and describes it as a submarine continuation of the land on either side.",
+    source: "Scientific Reports, 2024", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC11213924/",
+    between: "The ridge is real, and so is its place in people's hearts. The study mapped its shape. It didn't ask who made it, and it offers no evidence of construction.",
+    ask: "How does the Ramayana describe the building of the bridge, and what have satellites found at Ram Setu?",
+  },
+];

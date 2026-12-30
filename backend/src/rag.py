@@ -1,20 +1,30 @@
-import os
 import re
-from typing import Any, Dict, List, Tuple
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from langchain_openai import ChatOpenAI
-
-from src.moderation import is_flagged
+from src import science
+from src.agents import Agent, convene, convene_all, get_agent, route
+from src.corpus import may_show_passage
+from src.llm import get_llm
+from src.moderation import DISTRESS, check
+from src.personas import get_persona, voice_for
 from src.prompts import (
+    AGENT_GUIDANCE_TEMPLATE,
     BASE_SYSTEM_PROMPT,
     CONTEXTUALIZE_PROMPT,
     COSMOLOGY_GUIDANCE,
+    COUNCIL_SYNTHESIS_TEMPLATE,
+    COUNCIL_VIEW_TEMPLATE,
+    DISTRESS_RESPONSE,
+    FINAL_CHECK,
     INTENT_CLASSIFIER_PROMPT,
     MODERATION_BLOCKED_RESPONSE,
     OFF_TOPIC_RESPONSE,
     SMALLTALK_SYSTEM_PROMPT,
     USER_PROMPT_TEMPLATE,
 )
+from src.quotes import verify
+from src.vocabulary import bridge
 
 
 # Questions about "multiverse" / other worlds / cosmic structure. The Valmiki
@@ -41,6 +51,10 @@ def expand_cosmology_query(search_query: str) -> str:
     return f"{search_query} {_COSMOLOGY_SEARCH_TERMS}"
 
 
+LANDMARK_SCORE = 1.0
+MAX_LANDMARKS = 6  # pages, of about two chunks each: enough to be sure, not enough to drown the rest
+
+
 def _display_page(meta: dict):
     # PyPDFLoader's "page" metadata is 0-indexed; show the human page number.
     page = meta.get("page")
@@ -60,6 +74,16 @@ def _build_context(scored_docs) -> str:
     return "\n\n".join(parts)
 
 
+def _join_overlapping(a: str, b: str) -> str:
+    """Joins neighbouring chunks, dropping the overlap the text splitter leaves between them."""
+    if b in a:
+        return a
+    for n in range(min(len(a), len(b)), 20, -1):
+        if a.endswith(b[:n]):
+            return a + b[n:]
+    return a + "\n…\n" + b
+
+
 def _sources_from_scored_docs(scored_docs) -> List[Dict[str, Any]]:
     sources = []
     for d, score in scored_docs:
@@ -68,13 +92,18 @@ def _sources_from_scored_docs(scored_docs) -> List[Dict[str, Any]]:
             "source_file": meta.get("source_file"),
             "page": _display_page(meta),
             "relevance": round(float(score), 3),
+            # The passage itself, for manuscript mode — public-domain corpus texts only.
+            "passage": d.page_content.strip() if may_show_passage(meta.get("source_file")) else None,
         })
     # de-duplicate, keep the highest-relevance occurrence of each (file, page)
     best_by_key = {}
     for s in sources:
         key = (s.get("source_file"), s.get("page"))
-        if key not in best_by_key or s["relevance"] > best_by_key[key]["relevance"]:
+        best = best_by_key.get(key)
+        if best is None or s["relevance"] > best["relevance"]:
             best_by_key[key] = s
+        elif s["relevance"] == best["relevance"] and s["passage"] and best["passage"]:
+            best["passage"] = _join_overlapping(best["passage"], s["passage"])
     return sorted(best_by_key.values(), key=lambda s: s["relevance"], reverse=True)
 
 
@@ -91,12 +120,29 @@ def _usage_from(resp) -> Dict[str, int]:
     }
 
 
-def _make_llm() -> ChatOpenAI:
-    return ChatOpenAI(
-        model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        temperature=0,
-        api_key=os.getenv("OPENAI_API_KEY", ""),
-    )
+def _make_llm():
+    return get_llm()
+
+
+Emit = Callable[[Dict[str, Any]], None]
+
+
+def _silent(event: Dict[str, Any]) -> None:
+    pass
+
+
+def _write(llm, prompt: str, emit: Emit):
+    """The answer the reader is waiting for: streamed as `token` events when someone is listening."""
+    if emit is _silent or not hasattr(llm, "stream"):
+        return llm.invoke(prompt)
+    text, last = "", None
+    for last in llm.stream(prompt):
+        if last.content:
+            text += last.content
+            emit({"type": "token", "text": last.content})
+    if last is not None:
+        last.content = text
+    return last
 
 
 def classify_intent(question: str, llm=None) -> str:
@@ -133,6 +179,85 @@ def contextualize_question(question: str, history: List[Dict[str, str]], llm=Non
     return rewritten or question
 
 
+def _add_usage(*usages: Dict[str, int]) -> Dict[str, int]:
+    return {k: sum(u[k] for u in usages) for k in ("input_tokens", "output_tokens", "total_tokens")}
+
+
+def _retrieve_for(agent: Optional[Agent], search_query: str, hybrid_index, k, fetch_k, score_threshold):
+    meaning, topic_terms, landmarks = bridge(search_query)
+    if agent is None and not topic_terms and not landmarks:
+        return hybrid_index.retrieve(search_query, k=k, fetch_k=fetch_k, score_threshold=score_threshold)
+    # Topic vocabulary is specific; the agent's own terms are a fallback for when there is none.
+    extra = topic_terms or (agent.search_terms if agent else "")
+    hint = meaning or (agent.rerank_hint if agent else "")
+    found = hybrid_index.retrieve(
+        f"{search_query} {extra}".strip(),
+        k=k,
+        fetch_k=fetch_k,
+        score_threshold=score_threshold,
+        prefer_sources=agent.sources if agent else (),
+        rerank_query=hint or search_query,
+    )
+    # Hand-verified passages come first at full relevance; ranking fills in around them.
+    own = [mark for mark in (agent.landmarks if agent else ()) if mark not in landmarks]
+    key_docs = hybrid_index.passages([*own, *landmarks][:MAX_LANDMARKS])
+    key_texts = {d.page_content for d in key_docs}
+    return [(d, LANDMARK_SCORE) for d in key_docs] + [p for p in found if p[0].page_content not in key_texts]
+
+
+def _guidance_for(agent: Agent, question: str) -> str:
+    if agent.id != "vijnana":
+        return agent.guidance
+    return agent.guidance + "\n\n" + science.as_context(science.notes_for(question))
+
+
+def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit):
+    """Every sub-agent reads its own books and writes its own view at the same time, then one voice
+    draws them together. One that fails is left out; the council only fails if nobody can speak.
+    """
+    def consult(agent: Agent):
+        try:
+            emit({"type": "agent", "id": agent.id, "state": "reading"})
+            scored = retrieve(agent, search_query)
+            emit({"type": "agent", "id": agent.id, "state": "writing", "passages": len(scored)})
+            reply = llm.invoke(BASE_SYSTEM_PROMPT + "\n\n" + COUNCIL_VIEW_TEMPLATE.format(
+                context=_build_context(scored), question=question, guidance=_guidance_for(agent, question)
+            ))
+            emit({"type": "agent", "id": agent.id, "state": "done", "view": reply.content})
+            return agent, scored, reply, None
+        except Exception as error:
+            emit({"type": "agent", "id": agent.id, "state": "failed"})
+            return agent, [], None, error
+
+    with ThreadPoolExecutor(max_workers=len(agents), thread_name_prefix="sabha") as pool:
+        results = list(pool.map(consult, agents))
+    spoke = [(a, scored, reply) for a, scored, reply, error in results if error is None]
+    if not spoke:
+        raise results[0][3]
+
+    council = [{"agent": a.id, "view": reply.content} for a, _, reply in spoke]
+    views = "\n\n".join(f"### {a.name}\n{reply.content}" for a, _, reply in spoke)
+    emit({"type": "stage", "stage": "weaving"})
+    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views), emit)
+
+    all_scored = [pair for _, scored, _ in spoke for pair in scored]
+    usage = _add_usage(*(_usage_from(r) for r in [*(reply for _, _, reply in spoke), closing]))
+    return closing.content, all_scored, council, usage
+
+
+def _prepare(question: str, history, llm):
+    """Safety check, topic and follow-up rewriting, all at once: none depends on another, and the
+    reader waits for the slowest instead of the sum."""
+    with ThreadPoolExecutor(max_workers=3, thread_name_prefix="prepare") as pool:
+        verdict = pool.submit(check, question)
+        intent = pool.submit(classify_intent, question, llm)
+        search_query = pool.submit(contextualize_question, question, history or [], llm)
+        # Safety decides first, even if one of the others failed.
+        if verdict.result():
+            return verdict.result(), None, question
+        return None, intent.result(), search_query.result()
+
+
 def answer_question(
     question: str,
     hybrid_index,
@@ -140,48 +265,86 @@ def answer_question(
     fetch_k: int = 20,
     score_threshold: float = 0.25,
     history: List[Dict[str, str]] = None,
+    agent_id: str = None,
+    council: bool = False,
+    persona_id: str = None,
+    full_sabha: bool = False,
+    emit: Emit = _silent,
 ) -> Tuple[str, List[Dict[str, Any]], Dict[str, Any]]:
-    if is_flagged(question):
+    """`agent_id` picks a specialist from src/agents.py; None (or an unknown id) routes
+    automatically. `persona_id` has a character answer in the first person (src/personas.py).
+    `council` asks three specialists at once; `full_sabha` asks five: the best guide, a devotee, a
+    sceptic, a scientist and a character's own voice.
+
+    `emit` receives progress events, from several threads: {"type": "stage" | "agent" | "token", ...}.
+    """
+    llm = _make_llm()
+    emit({"type": "stage", "stage": "listening"})
+    verdict, intent, search_query = _prepare(question, history, llm)
+    if verdict == DISTRESS:
+        return DISTRESS_RESPONSE, [], {"intent": "distress"}
+    if verdict:
         return MODERATION_BLOCKED_RESPONSE, [], {"intent": "blocked"}
 
-    llm = _make_llm()
-
-    intent = classify_intent(question, llm=llm)
-
-    if intent == "OFF_TOPIC":
+    persona = get_persona(persona_id)
+    # Choosing a voice or a council is itself a statement of topic: "Were you afraid?" is on topic for Ravana.
+    if intent == "OFF_TOPIC" and not persona:
         return OFF_TOPIC_RESPONSE, [], {"intent": "off_topic"}
 
-    if intent == "SMALLTALK":
-        resp = llm.invoke(SMALLTALK_SYSTEM_PROMPT.format(question=question))
+    if intent == "SMALLTALK" and not persona:
+        resp = _write(llm, SMALLTALK_SYSTEM_PROMPT.format(question=question), emit)
         return resp.content, [], {"intent": "smalltalk", "tokens": _usage_from(resp)}
 
-    search_query = contextualize_question(question, history or [], llm=llm)
+    if persona:
+        search_query = f"{persona.name}: {search_query}"
     cosmology = is_cosmology_question(question) or is_cosmology_question(search_query)
     if cosmology:
         search_query = expand_cosmology_query(search_query)
-    scored_docs = hybrid_index.retrieve(
-        search_query, k=k, fetch_k=fetch_k, score_threshold=score_threshold
-    )
-    print(
-        f"Retrieved {len(scored_docs)} relevant chunks (threshold={score_threshold}) "
-        f"for question: {question!r} (searched as: {search_query!r})"
-    )
-    context = _build_context(scored_docs)
 
-    prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(context=context, question=question)
-    if cosmology:
-        prompt += "\n\n" + COSMOLOGY_GUIDANCE
-    resp = llm.invoke(prompt)
-
-    sources = _sources_from_scored_docs(scored_docs)
-    meta = {
-        "intent": "ramayana",
-        "model": getattr(llm, "model_name", None) or os.getenv("OPENAI_MODEL", "gpt-4o-mini"),
-        "search_query": search_query,
-        "chunk_count": len(scored_docs),
-        "top_relevance": round(max((s for _, s in scored_docs), default=0.0), 3),
-        "tokens": _usage_from(resp),
-    }
+    meta = {"intent": "ramayana", "model": getattr(llm, "model_name", None), "search_query": search_query}
     if cosmology:
         meta["cosmology"] = True
-    return resp.content, sources, meta
+
+    def retrieve(agent, query):
+        return _retrieve_for(agent, query, hybrid_index, k, fetch_k, score_threshold)
+
+    if council or full_sabha:
+        agents = [*convene_all(question), voice_for(question)] if full_sabha else convene(question)
+        emit({"type": "stage", "stage": "council", "agents": [a.id for a in agents]})
+        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, llm, emit)
+        meta["council"] = views
+        spoken = [answer, *(v["view"] for v in views)]
+    else:
+        agent = persona or get_agent(agent_id) or route(question) or route(search_query)
+        emit({"type": "stage", "stage": "reading", "agent": agent.id if agent else None})
+        scored_docs = retrieve(agent, search_query)
+        prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(
+            context=_build_context(scored_docs), question=question
+        )
+        if agent:
+            prompt += "\n\n" + AGENT_GUIDANCE_TEMPLATE.format(guidance=_guidance_for(agent, question))
+            meta["persona" if persona else "agent"] = agent.id
+        if cosmology:
+            prompt += "\n\n" + COSMOLOGY_GUIDANCE
+        prompt += "\n\n" + FINAL_CHECK
+        emit({"type": "stage", "stage": "writing", "passages": len(scored_docs)})
+        resp = _write(llm, prompt, emit)
+        answer, usage = resp.content, _usage_from(resp)
+        agents, spoken = [agent] if agent else [], [answer]
+
+    if any(a.id == "vijnana" for a in agents):
+        meta["science"] = [{"id": n.id, "source": n.source, "url": n.url} for n in science.notes_for(question)]
+
+    passages = [d.page_content for d, _ in scored_docs]
+    meta["quotes"] = verify("\n\n".join(spoken), [*passages, question])
+    print(
+        f"Retrieved {len(scored_docs)} chunks for {question!r} (searched as {search_query!r}, "
+        f"by {', '.join(a.id for a in agents) or 'general'}; quotes {meta['quotes']['checked']} checked, "
+        f"{len(meta['quotes']['missing'])} not found)"
+    )
+    meta.update(
+        chunk_count=len(scored_docs),
+        top_relevance=round(max((s for _, s in scored_docs), default=0.0), 3),
+        tokens=usage,
+    )
+    return answer, _sources_from_scored_docs(scored_docs), meta

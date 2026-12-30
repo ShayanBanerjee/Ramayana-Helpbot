@@ -1,8 +1,11 @@
 import os
+import sqlite3
+import threading
 
 from dotenv import load_dotenv
 from flask import Flask
 from flask_cors import CORS
+from sqlalchemy import event, inspect, text
 
 from src.config import DevConfig
 from src.extensions import db, login_manager, oauth
@@ -31,8 +34,12 @@ def create_app(config_object=None):
         from flask import jsonify
         return jsonify({"error": "Authentication required"}), 401
 
+    app.extensions["chat_slots"] = threading.BoundedSemaphore(app.config["CHAT_MAX_CONCURRENT"])
+
     with app.app_context():
+        _tune_sqlite()
         db.create_all()
+        _add_missing_columns()
 
     if not app.config.get("SKIP_RAG_INIT"):
         _init_rag(app)
@@ -46,6 +53,26 @@ def create_app(config_object=None):
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
 
     return app
+
+
+def _tune_sqlite():
+    """Lets readers and a writer work at the same time, and has a second writer wait its turn
+    instead of failing with "database is locked"."""
+    @event.listens_for(db.engine, "connect")
+    def on_connect(connection, _record):
+        if isinstance(connection, sqlite3.Connection):
+            connection.execute("PRAGMA journal_mode=WAL")
+            connection.execute("PRAGMA busy_timeout=10000")
+
+
+def _add_missing_columns():
+    """create_all() never alters a table that exists, and this project has no migration tool. Adding
+    a nullable column is safe to do in place, and is all that has been needed so far."""
+    columns = {c["name"] for c in inspect(db.engine).get_columns("messages")}
+    if "conversation_id" not in columns:
+        db.session.execute(text("ALTER TABLE messages ADD COLUMN conversation_id VARCHAR(36)"))
+        db.session.execute(text("CREATE INDEX IF NOT EXISTS ix_messages_conversation_id ON messages (conversation_id)"))
+        db.session.commit()
 
 
 def _register_oauth_providers(app):
@@ -90,4 +117,4 @@ def _init_rag(app):
 if __name__ == "__main__":
     app = create_app()
     port = int(os.getenv("PORT", "8080"))
-    app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False))
+    app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False), threaded=True)

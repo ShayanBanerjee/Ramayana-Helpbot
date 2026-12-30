@@ -46,9 +46,12 @@ class FakeHybridIndex:
         ]
         self.queries_seen = []
 
-    def retrieve(self, query, k=6, fetch_k=20, score_threshold=0.25):
+    def retrieve(self, query, k=6, fetch_k=20, score_threshold=0.25, prefer_sources=(), rerank_query=None):
         self.queries_seen.append(query)
         return self.scored_docs[:k]
+
+    def passages(self, landmarks):
+        return []
 
     def refresh(self):
         pass
@@ -56,11 +59,11 @@ class FakeHybridIndex:
 
 @pytest.fixture(autouse=True)
 def _default_moderation_passthrough(monkeypatch):
-    # Without this, is_flagged() would attempt a real network call to
+    # Without this, moderation.check() would attempt a real network call to
     # OpenAI's moderation endpoint on every RAG test (failing open, but
     # slowly). Tests that exercise the blocked path monkeypatch this back
     # to raise/True themselves.
-    monkeypatch.setattr("src.rag.is_flagged", lambda text: False)
+    monkeypatch.setattr("src.rag.check", lambda text: None)
 
 
 @pytest.fixture(autouse=True)

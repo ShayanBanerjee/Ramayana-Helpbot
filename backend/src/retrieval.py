@@ -11,7 +11,9 @@ both recall and precision over naive top-k vector search.
 """
 import math
 import re
-from typing import List, Tuple
+import threading
+import unicodedata
+from typing import List, Optional, Sequence, Tuple
 
 from langchain_core.documents import Document
 from rank_bm25 import BM25Okapi
@@ -21,8 +23,14 @@ from rank_bm25 import BM25Okapi
 _TOKEN_RE = re.compile(r"[\wऀ-ॿ]+")
 
 
+# Combining accents only — NOT the Devanagari vowel signs, which carry meaning.
+_ACCENTS_RE = re.compile(r"[\u0300-\u036f]")
+
+
 def _tokenize(text: str) -> List[str]:
-    return _TOKEN_RE.findall(text.lower())
+    # Griffith prints "Báli", readers type "Bali": fold accents so they are one word.
+    folded = _ACCENTS_RE.sub("", unicodedata.normalize("NFD", text.lower()))
+    return _TOKEN_RE.findall(unicodedata.normalize("NFC", folded))
 
 
 def _fetch_all_documents(vectorstore, page_size: int = 1000) -> List[Document]:
@@ -59,14 +67,24 @@ class HybridIndex:
         self.vectorstore = vectorstore
         self._reranker_model_name = reranker_model
         self._reranker = None
-        self._bm25 = None
+        self._keyword_index = (None, [])
         self._corpus_docs: List[Document] = []
+        # Sub-agents and readers retrieve concurrently, but the embedder and cross-encoder are not
+        # thread-safe (their fast tokenizers raise "Already borrowed"), and torch already spreads one
+        # batch over every core. One at a time is both the safe and the fast way.
+        self._model_lock = threading.Lock()
         self.refresh()
 
     def refresh(self) -> None:
-        self._corpus_docs = _fetch_all_documents(self.vectorstore)
-        tokenized = [_tokenize(d.page_content) for d in self._corpus_docs]
-        self._bm25 = BM25Okapi(tokenized) if tokenized else None
+        docs = _fetch_all_documents(self.vectorstore)
+        tokenized = [_tokenize(d.page_content) for d in docs]
+        # Built aside and swapped in together, so a question asked mid-upload never sees half an index.
+        self._keyword_index = (BM25Okapi(tokenized) if tokenized else None, docs)
+        self._corpus_docs = docs
+
+    @property
+    def _bm25(self):
+        return self._keyword_index[0]
 
     def _reranker_instance(self):
         if self._reranker is None:
@@ -74,15 +92,39 @@ class HybridIndex:
             self._reranker = CrossEncoder(self._reranker_model_name)
         return self._reranker
 
-    def _bm25_candidates(self, query: str, n: int) -> List[Document]:
-        if not self._bm25 or not self._corpus_docs:
+    def _bm25_candidates(self, query: str, n: int, prefer_sources: Sequence[str] = ()) -> List[Document]:
+        bm25, docs = self._keyword_index
+        if not bm25 or not docs:
             return []
-        scores = self._bm25.get_scores(_tokenize(query))
-        ranked_idx = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)[:n]
-        return [self._corpus_docs[i] for i in ranked_idx if scores[i] > 0]
+        scores = bm25.get_scores(_tokenize(query))
+        ranked_idx = [i for i in sorted(range(len(scores)), key=lambda i: scores[i], reverse=True) if scores[i] > 0]
+        picked = ranked_idx[:n]
+        if prefer_sources:
+            preferred = set(prefer_sources)
+            picked += [
+                i for i in ranked_idx if docs[i].metadata.get("source_file") in preferred
+            ][:n]
+        return [docs[i] for i in dict.fromkeys(picked)]
 
-    def _vector_candidates_with_scores(self, query: str, n: int) -> List[Tuple[Document, float]]:
-        return self.vectorstore.similarity_search_with_relevance_scores(query, k=n)
+    def _vector_candidates_with_scores(
+        self, query: str, n: int, prefer_sources: Sequence[str] = ()
+    ) -> List[Tuple[Document, float]]:
+        scored = self.vectorstore.similarity_search_with_relevance_scores(query, k=n)
+        if prefer_sources:
+            scored += self.vectorstore.similarity_search_with_relevance_scores(
+                query, k=n, filter={"source_file": {"$in": list(prefer_sources)}}
+            )
+        return scored
+
+    def passages(self, landmarks: Sequence[Tuple[str, int]]) -> List[Document]:
+        """Every chunk of the given (source_file, printed page) pairs, in the order given."""
+        by_page: dict = {tuple(mark): [] for mark in landmarks}
+        for d in self._corpus_docs if by_page else ():
+            page = d.metadata.get("page")
+            key = (d.metadata.get("source_file"), page + 1 if isinstance(page, int) else page)
+            if key in by_page:
+                by_page[key].append(d)
+        return [d for docs in by_page.values() for d in docs]
 
     def retrieve(
         self,
@@ -90,10 +132,19 @@ class HybridIndex:
         k: int = 6,
         fetch_k: int = 20,
         score_threshold: float = 0.25,
+        prefer_sources: Sequence[str] = (),
+        rerank_query: Optional[str] = None,
     ) -> List[Tuple[Document, float]]:
-        vector_scored = self._vector_candidates_with_scores(query, fetch_k)
+        """`prefer_sources` widens the candidate pool with the best passages from those books and
+        gives them up to two thirds of the `k` places — but only for passages that clear
+        `score_threshold`, so an irrelevant favourite never displaces a relevant outsider.
+        `rerank_query` is what the cross-encoder scores against, for when `query` has been
+        padded with search vocabulary that would only confuse it.
+        """
+        with self._model_lock:
+            vector_scored = self._vector_candidates_with_scores(query, fetch_k, prefer_sources)
         vector_docs = [d for d, _ in vector_scored]
-        bm25_docs = self._bm25_candidates(query, fetch_k)
+        bm25_docs = self._bm25_candidates(query, fetch_k, prefer_sources)
 
         merged: dict = {}
         for d in vector_docs + bm25_docs:
@@ -104,9 +155,9 @@ class HybridIndex:
             return []
 
         try:
-            reranker = self._reranker_instance()
-            pairs = [[query, d.page_content] for d in candidates]
-            raw_scores = reranker.predict(pairs)
+            pairs = [[rerank_query or query, d.page_content] for d in candidates]
+            with self._model_lock:
+                raw_scores = self._reranker_instance().predict(pairs)
             scored = list(zip(candidates, (1.0 / (1.0 + math.exp(-float(s))) for s in raw_scores)))
         except Exception:
             # Cross-encoder unavailable (offline / model not cached yet) —
@@ -118,4 +169,8 @@ class HybridIndex:
         if not filtered:
             filtered = sorted(scored, key=lambda p: p[1], reverse=True)[: min(3, len(scored))]
         filtered.sort(key=lambda p: p[1], reverse=True)
+        if prefer_sources:
+            reserved = [p for p in filtered if p[0].metadata.get("source_file") in prefer_sources][: -(-2 * k // 3)]
+            rest = [p for p in filtered if not any(p is r for r in reserved)]
+            filtered = sorted(reserved + rest[: k - len(reserved)], key=lambda p: p[1], reverse=True)
         return filtered[:k]

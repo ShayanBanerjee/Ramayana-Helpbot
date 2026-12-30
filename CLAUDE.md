@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project overview
 
-Grantha (askgrantha.com; formerly "Ramayana HelpBot" / "AyodhyaAI" — the repo/folder name is unchanged): a RAG chatbot over the real Valmiki Ramayana plus ten more public-domain Hindu texts (the
+Grantha (askgrantha.com; formerly "Ramayana HelpBot" / "AyodhyaAI" — the repo/folder name is unchanged): a RAG chatbot over 26 indexed volumes: the Valmiki Ramayana plus related Hindu texts (the
 Gita, several Puranas, the Upanishads, Ramcharitmanas — see `backend/data/` and README's "Index PDFs"
 section). Flask backend does PDF ingestion → chunking → Chroma vector store → hybrid (BM25 + vector)
 retrieval → cross-encoder rerank → OpenAI-generated grounded answers with citations, persisted per-user (or
@@ -103,7 +103,7 @@ Signing in (any of the four paths in `auth.py`) calls `_claim_guest_session_for(
 `Message` row from `guest_session_id=<gs.id>` to `user_id=<user.id>` (one at a time, not a bulk UPDATE — see
 the docstring for why), stamps `GuestSession.claimed_by_user_id`/`claimed_at` (kept as an audit row, not
 deleted), and clears the `guest_id` cookie on the response so it can't be reused. The frontend does nothing
-special here beyond re-fetching `/api/chat/history` after login — the claimed messages just appear.
+special here: the transcript stays on screen, and its conversation id now belongs to the account.
 - `src/retrieval.py` — `HybridIndex`: merges BM25 keyword search (`rank_bm25`, in-memory index rebuilt from the
   full Chroma corpus via `.get()`) with Chroma vector search, then **re-ranks the merged candidates with a
   cross-encoder** (`sentence-transformers.CrossEncoder`, model configurable via `RERANKER_MODEL`) before
@@ -112,12 +112,12 @@ special here beyond re-fetching `/api/chat/history` after login — the claimed 
   nothing clears `score_threshold` (better a weak answer than a hard "no context" on a borderline question).
   Tokenization (`_tokenize`) includes the Devanagari Unicode block so Sanskrit/Hindi terms aren't dropped by a
   latin-only word regex.
-- `src/moderation.py` — `is_flagged()` calls OpenAI's moderation endpoint (`omni-moderation-latest`, a
+- `src/moderation.py` — `check()` returns `None`, `BLOCKED` or `DISTRESS`, and calls OpenAI's moderation endpoint (`omni-moderation-latest`, a
   separate free classifier from the chat model) and is the very first check in `answer_question()`, ahead of
   intent classification — a hateful/abusive message short-circuits to `MODERATION_BLOCKED_RESPONSE` with
   `meta["intent"] = "blocked"` before any other LLM call runs. **Fails open** (treats the message as clean) on
   any API error, so a moderation-endpoint outage degrades to "no extra filter" rather than breaking chat
-  entirely. Tests monkeypatch `src.rag.is_flagged` (see `conftest.py`'s autouse
+  entirely. Tests monkeypatch `src.rag.check` (see `conftest.py`'s autouse
   `_default_moderation_passthrough`) rather than hitting the real endpoint.
 - `src/rag.py` — `answer_question()` first calls `classify_intent()` (one cheap LLM call, `INTENT_CLASSIFIER_PROMPT`)
   to route the message into `SMALLTALK` / `RAMAYANA` / `OFF_TOPIC` *before* any retrieval happens — this is what
@@ -155,9 +155,44 @@ special here beyond re-fetching `/api/chat/history` after login — the claimed 
 - `src/vectorstore.py` — Chroma pinned to `hnsw:space: cosine` so relevance scores are bounded/comparable.
   Only affects newly-created collections — delete `backend/chroma_store/` and re-ingest to pick this up on an
   older store.
-- `src/ingestion.py` — unchanged pattern: `PyPDFLoader` + `RecursiveCharacterTextSplitter` (chunk_size=800,
+- `src/ingestion.py` — `PyPDFium2Loader` (pypdf dropped every space in several books; don't go back) + `RecursiveCharacterTextSplitter` (chunk_size=800,
   overlap=200, `।` danda included as a separator for Indic text), shared between `ingest.py` (CLI) and
   `POST /api/ingest` via `ingest_pdfs_into_vectorstore()`.
+
+### Model, concurrency and streaming
+- `src/llm.py` is the only door to the model: `get_llm()` returns a client for `LLM_PROVIDER` (openai, ollama, lmstudio,
+  llamacpp, vllm) behind one process-wide semaphore. Never construct `ChatOpenAI` elsewhere, and never send
+  `OPENAI_API_KEY` to a local provider.
+- `rag.answer_question(..., emit=)` reports `stage` / `agent` / `token` events from several threads. `chat.py` runs it on a
+  worker thread, streams the events as NDJSON, and saves the answer even if the reader leaves. `chat_slots` sheds load.
+- Things shared between threads are locked for a reason: the embedder and cross-encoder (`retrieval.py`), pdfium
+  (`ingestion.py`, which crashes the process if used from two threads), and guest quota (one conditional UPDATE).
+- `src/quotes.py` checks quotations in an answer against its passages; the UI shows the result.
+- Conversations: `Message.conversation_id` comes from the browser and lives only in memory there, so **a reload starts a
+  clean page** and old conversations are under "Recent". Null means "from before conversations". `app.py` adds the
+  column to existing databases.
+
+### Points of view and science
+- `src/personas.py` (16 characters, including `ishvara`, the divine view) mirrors `frontend/src/personasData.js`;
+  `src/science.py` mirrors `scienceData.js`. Tests fail if ids drift. Check every quotation against its cited PDF page.
+  God's voice is always labelled as composed from scripture. Science notes need a source link, and must claim neither
+  that the ancients knew it nor that scripture is debunked.
+
+### Guides, landmarks and the library
+- `src/agents.py`: ten guides (Nyaya, Maithili, Atman, Katha, Loka, Tulana, Sarathi, Vijnana, Bhakta, Tarka). They are lenses on the one
+  grounded pipeline (prompt guidance, preferred books, search terms), routed by regex. `council=True` asks three
+  guides and then synthesises. Ids are mirrored in `frontend/src/agentsData.js`; keep both in sync.
+- `src/vocabulary.py`: `bridge()` maps readers' words to the books' words ("agni pariksha" appears in none of them)
+  and pins **landmarks**, hand-checked (file, printed page) pairs that always lead the context with relevance 1.
+  Replacing a PDF can shift its pages, so re-check its landmarks and the citations in `libraryData.js`.
+- `src/corpus.py`: `may_show_passage()` is an allowlist. Uploads and books of unconfirmed copyright get
+  `passage: null`. Never widen it without checking the licence.
+- Moderation must let violence through as a topic: the epic is a war story, and "Why did Rama kill Bali?" was once
+  blocked. Self-harm intent returns `DISTRESS_RESPONSE` with helplines.
+- Frontend: `Granthalaya.jsx` + `libraryData.js` (essays, every quotation checked against its cited page),
+  `AtmaVichara.jsx` (Who am I?), `Sabha.jsx` (guide picker), `Drishti.jsx` (points of view), `Vijnana.jsx` (science),
+  `StoryScroll.jsx` (stacking story cards), `LiveAnswer.jsx` + `live.js` (progress and streamed text, outside React state), `Manuscript.jsx` (cited passages), `DivineAmbience.jsx`
+  (embers, mandala; respect reduced motion). Manuscript mode is `data-manuscript` on `<html>`.
 
 ### Backend tests (`backend/tests/`)
 - `conftest.py` — `app`/`client` fixtures build a fresh `TestConfig` app per test (in-memory SQLite, dropped
@@ -177,11 +212,11 @@ special here beyond re-fetching `/api/chat/history` after login — the claimed 
   forced login wall (see "Guest sessions" in the backend section). `authGate` state (`null | "forced" |
   "voluntary"`) is what actually swaps in `<AuthScreen>`: `"forced"` when the backend 403s with
   `guest_limit_reached`, `"voluntary"` when a guest clicks "Log in / Sign up" themselves (and can cancel back
-  via `onCancel`). `guestInfo` (`{remaining, limit}`, from `/api/chat/history`'s and `/api/chat`'s `guest` field)
+  via `onCancel`). `guestInfo` (`{remaining, limit}`, from `/api/chat/conversations`'s and `/api/chat`'s `guest` field)
   drives the counter pills in the sidebar and topbar. On `send()`, a `403 guest_limit_reached` response pops the
   just-added optimistic user message back off (the backend never persisted it either) before opening the gate.
-  Chat is **not** stored in `localStorage` — it's server-side, fetched via `/api/chat/history` whenever `user`
-  changes (including from `null`, so guests get their existing guest-session history too).
+  Chat is **not** stored in `localStorage` — it's server-side, listed via `/api/chat/conversations` whenever
+  `user` changes; a conversation loads only when opened from "Recent".
   `localStorage` is only used for two device-level UI prefs: `ramayana_helpbot_theme` and `ramayana_helpbot_veil`.
   `PROMPT_CARDS` defines the landing screen's 4 suggestion chips (a teaser — `promptsOpen` opens the full
   `<PromptLibrary>`). `shlokasOpen`/`promptsOpen` state render `<ShlokaLibrary>`/`<PromptLibrary>` as full
@@ -254,8 +289,8 @@ special here beyond re-fetching `/api/chat/history` after login — the claimed 
   `ShlokaLibrary`/`PromptLibrary`. When placing a new marker or moving an existing one, leave enough `x`/`y`
   gap from its neighbors — the place-name label sits directly under the pin and the distance pill sits beside
   the connecting line, and both will visually collide if two markers are too close together.
-- `AnimatedMarkdown` (in `App.jsx`) fakes a word-by-word "generating" reveal for freshly-arrived assistant
-  answers only (messages loaded from history render instantly, `animate=false`) by growing a visible-character
+- `AnimatedMarkdown` (in `App.jsx`) fakes a word-by-word reveal for answers that arrived whole, such as small talk
+  (streamed answers and history use `animate=false`) by growing a visible-character
   count on a `setInterval` and re-rendering the growing substring through `ReactMarkdown` each tick. **Must
   stay idempotent** — schedule fresh and always clear on cleanup — rather than guard itself with a "did this
   already start" ref: this app renders through `<React.StrictMode>` (`main.jsx`), whose dev-mode
@@ -296,7 +331,7 @@ special here beyond re-fetching `/api/chat/history` after login — the claimed 
   and use that instead. This happened for 4 of the 10 non-Ramayana texts in this corpus.
 - Don't hardcode `http://localhost:8080` for OAuth redirect URIs — they're built with `url_for(_external=True)`,
   which depends on the `changeOrigin: true` Vite proxy setting to resolve to the backend's real address.
-- `backend/data/*.pdf` (11 public-domain texts — Griffith's Ramayana plus the Gita, several Puranas, the
+- `backend/data/*.pdf` (the indexed texts — Griffith's Ramayana plus the Gita, several Puranas, the
   Upanishads, Ramcharitmanas; see README's "Index PDFs" table for sources) is the real corpus this app ships
   ingested against — gitignored, so a fresh clone needs to re-download and `python ingest.py` before chat has
   anything to retrieve. `frontend/src/App.jsx`'s `SOURCE_DISPLAY_NAMES` should get a new entry alongside any
