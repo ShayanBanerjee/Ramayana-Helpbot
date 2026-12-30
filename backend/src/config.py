@@ -1,5 +1,7 @@
 import os
 
+BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 
 class BaseConfig:
     SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-change-me")
@@ -23,6 +25,12 @@ class BaseConfig:
     # revoking access is a config change, not a migration. Empty by default
     # — nobody is an admin until this is explicitly set.
     ADMIN_EMAILS = [e.strip().lower() for e in os.getenv("ADMIN_EMAILS", "").split(",") if e.strip()]
+
+    # The superuser, who sees the dashboard. Read through src/superuser.py, which re-reads ENV_FILE
+    # when it changes, so that editing .env is enough.
+    SUPERUSER_EMAIL = os.getenv("SUPERUSER_EMAIL", "")
+    SUPERUSER_PASSWORD = os.getenv("SUPERUSER_PASSWORD", "")
+    ENV_FILE = os.path.join(BACKEND_DIR, ".env")
 
     EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "sentence-transformers/all-MiniLM-L6-v2")
     RERANKER_MODEL = os.getenv("RERANKER_MODEL", "cross-encoder/ms-marco-MiniLM-L-6-v2")
@@ -70,3 +78,6 @@ class TestConfig(BaseConfig):
     SECRET_KEY = "test-secret"
     WTF_CSRF_ENABLED = False
     SKIP_RAG_INIT = True
+    ADMIN_EMAILS = []
+    SUPERUSER_EMAIL = SUPERUSER_PASSWORD = ""
+    ENV_FILE = None  # never the developer's own .env

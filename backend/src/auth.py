@@ -7,6 +7,8 @@ from flask_login import current_user, login_required, login_user, logout_user
 from src.chat import GUEST_COOKIE_NAME, load_guest_session
 from src.extensions import db, oauth
 from src.models import Message, User
+from src.superuser import superuser_email
+from src.superuser import sync as sync_superuser
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -70,8 +72,8 @@ def signup():
     if User.query.filter_by(email=email).first():
         return jsonify({"error": "An account with this email already exists"}), 409
     # Nothing here proves who owns an address, and an admin reads every conversation.
-    if email in current_app.config["ADMIN_EMAILS"]:
-        return jsonify({"error": "This address is reserved. Create it on the server with scripts/create_superuser.py"}), 403
+    if email == superuser_email() or email in current_app.config["ADMIN_EMAILS"]:
+        return jsonify({"error": "This address is reserved for the site's administrators"}), 403
 
     user = User(email=email, name=name, provider="local")
     user.set_password(password)
@@ -91,6 +93,9 @@ def login():
     payload = request.get_json(force=True) or {}
     email = (payload.get("email") or "").strip().lower()
     password = payload.get("password") or ""
+
+    if email and email == superuser_email():
+        sync_superuser()  # picks up a password changed in .env since the last login
 
     user = User.query.filter_by(email=email).first()
     if not user or user.provider != "local" or not user.check_password(password):

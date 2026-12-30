@@ -17,7 +17,7 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |
 | **Who am I?** | A guided inquiry through the five sheaths of Vedanta. |
 | **Manuscript mode** | Read the cited passages as palm leaves. |
-| **Also** | A shloka library, a map of the journey, a prompt library, and chanting sessions. |
+| **Also** | A shloka library, a map of Rama's road with photographs of 31 real places, a prompt library, and chanting sessions. |
 
 Visitors can ask 5 questions without an account. A reload always opens a clean page, with earlier conversations under
 "Recent".
@@ -113,12 +113,26 @@ the full list (embeddings/reranker model, retrieval tuning, accounts/session con
 A superuser sees **Dashboard** in the sidebar: questions, sessions and readers against the period before, busiest hours,
 the guides, characters and books in use, answer times, quotation checks, feedback, and guests who became members.
 **Sessions** lists every visit and opens it from the first question to the last, with the reader's feedback beside each
-answer. **Spreadsheet** exports it all as CSV. Create the account in a terminal; it asks for the password there:
+answer. **Spreadsheet** exports it all as CSV.
+
+Name the superuser in `backend/.env`, then log in on the site with the same two values:
+```bash
+SUPERUSER_EMAIL=you@example.com
+SUPERUSER_PASSWORD=at least 12 characters
+```
+The file is read again whenever it changes, so a new password or address works without a restart and signs out old
+sessions. Emptying the address takes the power away. `.env` is never committed and only a hash of the password is stored.
+To keep the password out of files altogether, create the account in a terminal instead, which asks for it:
 ```bash
 cd backend && python scripts/create_superuser.py --email you@example.com
 ```
 Readers are told under the question box and on the Contact page that questions are saved and read. When a reader deletes
 a conversation it is gone from the dashboard too.
+
+### Adding a photograph of a place
+`python scripts/add_place_photo.py --help` takes an openly licensed photograph from Wikimedia Commons, resizes it and
+records its author and licence in `frontend/src/placePhotos.json`; the site prints that credit beside the picture. Places
+themselves are in `frontend/src/sacredGeography.js`. `scripts/make_map.py` redraws the map from Natural Earth data.
 
 ### Adding a painting
 `python scripts/add_art.py --help` imports a public-domain work from the Cleveland Museum of Art's open collection,

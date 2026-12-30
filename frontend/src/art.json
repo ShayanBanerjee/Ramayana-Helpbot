@@ -707,5 +707,29 @@
   ],
   "w": 1500,
   "h": 1008
+ },
+ "tara": {
+  "title": "Tara mourns Vali",
+  "alt": "Vali lies dead outside his cave with his head in Tara's lap, as Rama, Lakshmana and Sugriva look on",
+  "credit": "Punjab Hills, c. 1720. Philadelphia Museum of Art, public domain",
+  "keys": [
+   "tara",
+   "death of vali",
+   "vali killed"
+  ],
+  "w": 1280,
+  "h": 824
+ },
+ "ravana-death": {
+  "title": "The death of Ravana",
+  "alt": "Ravana lies on the pyre with his heads and arms about him, women holding lamps beside him, and the gods above",
+  "credit": "Malwa, mid-17th century. National Museum, New Delhi, public domain",
+  "keys": [
+   "mandodari",
+   "death of ravana",
+   "ravana killed"
+  ],
+  "w": 1280,
+  "h": 868
  }
 }

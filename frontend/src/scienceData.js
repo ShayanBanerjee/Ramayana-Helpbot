@@ -5,6 +5,7 @@
 export const SCIENCE = [
   {
     id: "time",
+    image: "madhu-kaitabha",
     title: "How old is the world?",
     scripture: "A thousand rounds of the four ages make one day of Brahma, called a kalpa. By the Puranas' own arithmetic that is 4.32 billion years.",
     scriptureCite: "Vishnu Purana, Dutt, p. 530",
@@ -15,6 +16,7 @@ export const SCIENCE = [
   },
   {
     id: "consciousness",
+    image: "shankara",
     title: "Who is watching?",
     scripture: "“Thou couldst not see the (true) seer of sight.” Yajnavalkya says the knower can never become one more thing that is known.",
     scriptureCite: "Brihadaranyaka Upanishad, Müller Vol. 2, p. 187",
@@ -25,6 +27,7 @@ export const SCIENCE = [
   },
   {
     id: "free-will",
+    image: "forest",
     title: "Fate, or choice?",
     scripture: "Rama tells Lakshmana that fate has sent him to the forest. Lakshmana answers that only the weak bow to it. The poem lets both speak.",
     scriptureCite: "Valmiki Ramayana, Griffith, pp. 435–439",
@@ -35,6 +38,7 @@ export const SCIENCE = [
   },
   {
     id: "meditation",
+    image: "shiva-devi",
     title: "Can the mind be trained?",
     scripture: "Arjuna complains that the mind is as hard to hold as the wind. Krishna agrees, and says that practice can do it.",
     scriptureCite: "Bhagavad Gita, Telang, p. 84",
@@ -45,6 +49,7 @@ export const SCIENCE = [
   },
   {
     id: "moral-injury",
+    image: "jatayu-battle",
     title: "What killing does to the one who kills",
     scripture: "Dasharatha tells nobody about the boy he shot by the river until the night grief kills him. Sugriva wins his war and can't enjoy it.",
     scriptureCite: "Valmiki Ramayana, Griffith, pp. 611 and 1274",
@@ -55,6 +60,7 @@ export const SCIENCE = [
   },
   {
     id: "setu",
+    image: "place:setu",
     title: "Did someone build the bridge?",
     scripture: "Nala directs, the Vanaras haul rocks and trees, and in five days a bridge a hundred leagues long stands across the sea.",
     scriptureCite: "Valmiki Ramayana, Griffith, pp. 1587–1588",

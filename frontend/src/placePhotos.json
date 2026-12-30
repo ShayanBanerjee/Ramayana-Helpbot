@@ -1,0 +1,306 @@
+{
+ "ayodhya": {
+  "w": 720,
+  "h": 1280,
+  "by": "Gamerzer",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Illuminated_gateway_inside_Shri_Ram_Janmabhoomi_Mandir_complex,_Ayodhya.png"
+ },
+ "badrinath": {
+  "w": 1280,
+  "h": 763,
+  "by": "Vishwanath Negi",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Badrinath_Temple,_Uttarakhand_(Photo-_Vishwanath_Negi).jpg"
+ },
+ "bhadrachalam": {
+  "w": 1200,
+  "h": 900,
+  "by": "Adityamadhav83",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Far_view_of_Bhadrachalam_temple_from_river_Godavari.jpg"
+ },
+ "bithoor": {
+  "w": 1134,
+  "h": 682,
+  "by": "Originally uploaded by Mukerjee (Transferred by Cloudbound )",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:1167_main-ghat-at-bithoor.jpg"
+ },
+ "chitrakoot": {
+  "w": 1280,
+  "h": 804,
+  "by": "vaticanus",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Chitrakoot_(4750024971).jpg"
+ },
+ "dhanushkodi": {
+  "w": 960,
+  "h": 1280,
+  "by": "Thachan.makan",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dhanushkodi_church_ruin.jpg"
+ },
+ "dwarka": {
+  "w": 1280,
+  "h": 720,
+  "by": "Kridha20",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Dwarkadhish_Temple_20.jpg"
+ },
+ "gangotri": {
+  "w": 853,
+  "h": 1280,
+  "by": "envybalki",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Gangotri_temple_2007.jpg"
+ },
+ "gaya": {
+  "w": 1280,
+  "h": 804,
+  "by": "Surajkumar12111",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Vishnupad_temple_gaya_bihar.jpg"
+ },
+ "govardhan": {
+  "w": 1280,
+  "h": 853,
+  "by": "Arjunfotografer",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Grandeur_of_kusum_sarovar.jpg"
+ },
+ "guptar-ghat": {
+  "w": 1280,
+  "h": 1279,
+  "by": "Kripansh01",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:A_boat_in_the_Sarayu_River,_Ayodhya.jpg"
+ },
+ "hanuman-garhi": {
+  "w": 1280,
+  "h": 778,
+  "by": "Prashant Kharote",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hanuman_Garhi_Temple,_a_major_religious_site_in_Ayodhya_utter_pradesh.jpg"
+ },
+ "haridwar": {
+  "w": 1280,
+  "h": 957,
+  "by": "Ramesh Lalwani",
+  "licence": "CC BY 2.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Aarti_at_Har_ki_Pauri_on_Explore.jpg"
+ },
+ "janakpur": {
+  "w": 1280,
+  "h": 959,
+  "by": "Suyash.dwivedi",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Janaki_Mandir,_Janakpur_Nepal_01.jpg"
+ },
+ "kailash": {
+  "w": 1280,
+  "h": 853,
+  "by": "Ondřej Žváček",
+  "licence": "CC BY 2.5",
+  "licenceUrl": "https://creativecommons.org/licenses/by/2.5",
+  "page": "https://commons.wikimedia.org/wiki/File:Kailash_north.JPG"
+ },
+ "kanak-bhavan": {
+  "w": 1280,
+  "h": 963,
+  "by": "Aliva Sahoo",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kanak_Bhawan_temple.jpg"
+ },
+ "kanchipuram": {
+  "w": 1280,
+  "h": 612,
+  "by": "Sai Subramanian",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kailasanathar_Temple._Kanchipuram,_TamilNadu.jpg"
+ },
+ "kedarnath": {
+  "w": 1280,
+  "h": 995,
+  "by": "Shivam Kumar 766",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kedarnath_Temple_in_Rainy_season.jpg"
+ },
+ "kishkindha": {
+  "w": 1280,
+  "h": 853,
+  "by": "iMahesh",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Hanuman_temple_on_Anjanadri_(01).jpg"
+ },
+ "kurukshetra": {
+  "w": 1280,
+  "h": 721,
+  "by": "आशीष_भटनागर",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Brahma_Sarovar,_Kurukshetra.jpg"
+ },
+ "lanka": {
+  "w": 1280,
+  "h": 848,
+  "by": "Balou46",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:LK-seetha-amman-kovil-01.jpg"
+ },
+ "lepakshi": {
+  "w": 1000,
+  "h": 665,
+  "by": "Anupam Chatterjee",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Yet_another_side_view_of_Nandi_with_Jatayu_at_the_background.jpg"
+ },
+ "naimisharanya": {
+  "w": 1280,
+  "h": 956,
+  "by": "T.sujatha",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Cakratirtham.jpg"
+ },
+ "pampa": {
+  "w": 1024,
+  "h": 768,
+  "by": "Indiancorrector",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Pampa_Sarover.jpg"
+ },
+ "panchavati": {
+  "w": 1280,
+  "h": 960,
+  "by": "Rohit R Nashik via Temple City Nashik",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ramkund_Nashik_Simhastha_Kumbh_Mela_Works_5.jpg"
+ },
+ "prayag": {
+  "w": 1280,
+  "h": 951,
+  "by": "Clickmaster21",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:The_Triveni_Sangam,Prayagraj.jpg"
+ },
+ "puri": {
+  "w": 1280,
+  "h": 890,
+  "by": "Omkar Avirup Mishra",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Jagannath_Temple,Puri.jpg"
+ },
+ "rameswaram": {
+  "w": 960,
+  "h": 1280,
+  "by": "Vensatry",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ramanathaswamy_temple_corridor.JPG"
+ },
+ "ramtek": {
+  "w": 1280,
+  "h": 960,
+  "by": "Ms Sarah Welch",
+  "licence": "CC0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "page": "https://commons.wikimedia.org/wiki/File:0101821_Trivikrama_Temple,_Pipriyapeth,_Ramtek_Maharashtra_114.jpg"
+ },
+ "sarayu": {
+  "w": 1280,
+  "h": 661,
+  "by": "Prashant Kharote",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Ayodhya_utter_pradesh.jpg"
+ },
+ "sarayu-ghats": {
+  "w": 1280,
+  "h": 720,
+  "by": "रूही",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Sarayu_River_night_view,_Ayodhya_001.jpg"
+ },
+ "setu": {
+  "w": 1280,
+  "h": 821,
+  "by": "JPL",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "page": "https://commons.wikimedia.org/wiki/File:Adam%27s_Bridge,_India-Sri_Lanka_(PIA24949).jpg"
+ },
+ "shringverpur": {
+  "w": 1280,
+  "h": 720,
+  "by": "Aj.abhishek1998",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Shringverpur_ganga_ghat.jpg"
+ },
+ "somnath": {
+  "w": 1280,
+  "h": 1008,
+  "by": "B. SurajPatro1997",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Somanath_mandir_(cropped).jpg"
+ },
+ "tirumala": {
+  "w": 1280,
+  "h": 853,
+  "by": "Nikhilb239",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Tirumala_090615.jpg"
+ },
+ "ujjain": {
+  "w": 1280,
+  "h": 885,
+  "by": "Bernard Gagnon",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Shri_Ram_Ghat_03.jpg"
+ },
+ "varanasi": {
+  "w": 1280,
+  "h": 892,
+  "by": "Marcin Białek",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Varanasi_Munshi_Ghat3.jpg"
+ },
+ "vrindavan": {
+  "w": 1280,
+  "h": 853,
+  "by": "Alexey Komarov",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "page": "https://commons.wikimedia.org/wiki/File:Kesi_Ghat_-_panoramio.jpg"
+ }
+}

@@ -1,14 +1,6 @@
-/**
- * Curated, text-only guide to present-day Ayodhya — no photos of our own to
- * license for these specific sites (unlike shlokas.js/sacredGeography.js,
- * which do have sourced images), so this is deliberately a reading guide
- * rather than a photo gallery. Facts about temples/sites are phrased as
- * local tradition/belief, not asserted history, matching the assistant's
- * own "respectful, neutral tone; avoid sectarian claims" rule (see
- * backend/src/prompts.py) — the same convention sacredGeography.js already
- * follows. Modern infrastructure facts (airport/station names and dates)
- * are checked against current news reporting, not generated from memory.
- */
+// A guide to Ayodhya today. Claims about temples are phrased as tradition; facts about airports,
+// stations and dates were checked against news reports. `image` is a photograph in placePhotos.json,
+// and is left out where no openly licensed one of that very place was found.
 export const AYODHYA_OVERVIEW =
   "Ayodhya, on the Sarayu river in Uttar Pradesh, is where the Ramayana begins and ends — Rama's birthplace " +
   "and the throne he returned to. It's counted among Hinduism's Sapta Puri, the seven cities held to grant " +
@@ -17,6 +9,7 @@ export const AYODHYA_OVERVIEW =
 export const AYODHYA_PLACES = [
   {
     id: "ram-mandir",
+    image: "ayodhya",
     name: "Shri Ram Janmabhoomi Mandir",
     tag: "The centerpiece",
     summary:
@@ -30,6 +23,7 @@ export const AYODHYA_PLACES = [
   },
   {
     id: "hanuman-garhi",
+    image: "hanuman-garhi",
     name: "Hanuman Garhi",
     tag: "Visit first, by custom",
     summary:
@@ -42,6 +36,7 @@ export const AYODHYA_PLACES = [
   },
   {
     id: "kanak-bhavan",
+    image: "kanak-bhavan",
     name: "Kanak Bhavan",
     tag: "Sita's palace, by tradition",
     summary:
@@ -52,6 +47,7 @@ export const AYODHYA_PLACES = [
   },
   {
     id: "sarayu-ghats",
+    image: "sarayu-ghats",
     name: "Ram ki Paidi & the Sarayu Ghats",
     tag: "The evening aarti",
     summary:
@@ -87,6 +83,7 @@ export const AYODHYA_PLACES = [
   },
   {
     id: "guptar-ghat",
+    image: "guptar-ghat",
     name: "Guptar Ghat",
     tag: "Where the story ends",
     summary:

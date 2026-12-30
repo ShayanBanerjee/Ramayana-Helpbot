@@ -4,14 +4,14 @@
 // matching the landing chip style.
 
 export const PROMPT_CATEGORIES = [
-  { id: "characters", label: "Characters" },
-  { id: "events", label: "Key Events" },
-  { id: "teachings", label: "Teachings & Dharma" },
-  { id: "questions", label: "Hard Questions" },
-  { id: "self", label: "Who Am I?" },
-  { id: "origins", label: "Origins" },
-  { id: "cosmos", label: "Worlds & Cosmology" },
-  { id: "puranas", label: "Related Puranas" },
+  { id: "characters", label: "Characters", image: "coronation" },
+  { id: "events", label: "Key Events", image: "ravana-duel" },
+  { id: "teachings", label: "Teachings & Dharma", image: "paduka" },
+  { id: "questions", label: "Hard Questions", image: "vali" },
+  { id: "self", label: "Who Am I?", image: "shankara" },
+  { id: "origins", label: "Origins", image: "varaha" },
+  { id: "cosmos", label: "Worlds & Cosmology", image: "ananta" },
+  { id: "puranas", label: "Related Puranas", image: "gajendra" },
 ];
 
 export const PROMPT_LIBRARY = [

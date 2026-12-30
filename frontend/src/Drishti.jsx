@@ -1,13 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
-import { X, ArrowLeft, Drama, MessageCircle, Network } from "lucide-react";
+import React, { useState } from "react";
+import { MessageCircle, Network } from "lucide-react";
 import { ART, artUrl } from "./libraryData";
 import { CIRCLES, PERSONAS, personaById } from "./personasData";
 import { Mandala } from "./DivineAmbience";
-import useDismiss from "./useDismiss";
+import Room from "./Room";
 
 /** A painting where there is one; otherwise the first letter of their name, on a mandala. */
 export function Portrait({ persona, className = "", small = false }) {
-  if (persona.image) return <img className={className} src={artUrl(persona.image, small)} alt="" loading="lazy" />;
+  if (persona.image) return <img className={className} src={artUrl(persona.image, small)} alt="" loading="lazy" style={{ objectPosition: persona.focus }} />;
   return (
     <span className={"portraitGlyph " + className} aria-hidden="true">
       <Mandala />
@@ -116,69 +116,39 @@ function Testimony({ persona: p, onAsk }) {
 export default function Drishti({ onClose, onAsk, initial = null }) {
   const [openId, setOpenId] = useState(initial);
   const persona = personaById(openId);
-  const panelRef = useDismiss(onClose);
-  const bodyRef = useRef(null);
-
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-  }, [openId]);
 
   return (
-    <div className="shlokaOverlay" onClick={onClose}>
-      <div
-        className="shlokaPanel libraryPanel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Drishti: points of view"
-        tabIndex={-1}
-        ref={panelRef}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shlokaHeader">
-          <div className="shlokaHeaderTitle">
-            {persona ? (
-              <button type="button" className="libraryBack" onClick={() => setOpenId(null)}>
-                <ArrowLeft size={16} /> All voices
-              </button>
-            ) : (
-              <>
-                <span className="shlokaHeaderIcon">
-                  <Drama size={17} />
-                </span>
-                <div>
-                  <h2>Drishti</h2>
-                  <p>Nobody in this story thinks they are the villain. Hear each one out, then ask them yourself.</p>
-                </div>
-              </>
-            )}
-          </div>
-          <button className="shlokaCloseBtn" onClick={onClose} title="Close">
-            <X size={18} />
-          </button>
-        </div>
-        <div className="libraryBody" ref={bodyRef}>
-          {persona ? (
-            <Testimony
-              persona={persona}
-              onAsk={(text, opts) => {
-                onAsk(text, opts);
-                onClose();
-              }}
-            />
-          ) : (
-            CIRCLES.map((c) => (
-              <section key={c.id} className="personaCircle">
-                <h3>{c.label}</h3>
-                <div className="personaGrid">
-                  {PERSONAS.filter((p) => p.circle === c.id).map((p) => (
-                    <PersonaCard key={p.id} persona={p} onClick={() => setOpenId(p.id)} />
-                  ))}
-                </div>
-              </section>
-            ))
-          )}
-        </div>
-      </div>
-    </div>
+    <Room
+      title="Drishti"
+      sanskrit="दृष्टि"
+      subtitle="Nobody in this story thinks they are the villain. Hear each one out, then ask them yourself."
+      label="Drishti: points of view"
+      art="monkey-battle"
+      focus="50% 40%"
+      back={persona && { label: "All voices", onClick: () => setOpenId(null) }}
+      top={openId}
+      onClose={onClose}
+    >
+      {persona ? (
+        <Testimony
+          persona={persona}
+          onAsk={(text, opts) => {
+            onAsk(text, opts);
+            onClose();
+          }}
+        />
+      ) : (
+        CIRCLES.map((c) => (
+          <section key={c.id} className="personaCircle">
+            <h3>{c.label}</h3>
+            <div className="personaGrid">
+              {PERSONAS.filter((p) => p.circle === c.id).map((p) => (
+                <PersonaCard key={p.id} persona={p} onClick={() => setOpenId(p.id)} />
+              ))}
+            </div>
+          </section>
+        ))
+      )}
+    </Room>
   );
 }

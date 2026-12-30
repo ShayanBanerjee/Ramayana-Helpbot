@@ -1,6 +1,9 @@
 import csv
 import io
+import os
 import sqlite3
+
+import pytest
 
 from app import create_app
 from src.config import TestConfig
@@ -181,3 +184,75 @@ def test_ad_level(client):
     assert client.post("/api/admin/ad-level", json={"level": 2}).get_json() == {"level": 2}
     assert client.get("/api/admin/ad-level").get_json() == {"level": 2}
     assert client.post("/api/admin/ad-level", json={"level": 5}).status_code == 400
+
+
+# ---------- the superuser in .env ----------
+
+
+@pytest.fixture()
+def env_app(tmp_path):
+    """An app whose superuser comes from a .env that the test can rewrite."""
+    env = tmp_path / ".env"
+
+    def write(email, password):
+        env.write_text(f"SUPERUSER_EMAIL={email}\nSUPERUSER_PASSWORD='{password}'\n")
+        os.utime(env, ns=(write.clock, write.clock))
+        write.clock += 1_000_000_000
+
+    write.clock = 1_700_000_000_000_000_000
+    write("Boss@Example.com", "first-long-password")
+
+    class Config(TestConfig):
+        ENV_FILE = str(env)
+
+    # No open app context here: Flask-Login would remember the first user in it for every client.
+    return create_app(Config), write
+
+
+def _login(app, email, password):
+    c = app.test_client()
+    return c, c.post("/api/auth/login", json={"email": email, "password": password})
+
+
+def test_the_env_superuser_exists_from_startup_and_sees_the_dashboard(env_app):
+    app, _ = env_app
+    c, r = _login(app, "boss@example.com", "first-long-password")
+    assert r.status_code == 200 and r.get_json()["user"]["is_admin"] is True
+    assert c.get("/api/admin/stats").status_code == 200
+    with app.app_context():
+        assert "first-long-password" not in User.query.one().password_hash
+
+
+def test_a_password_changed_in_env_works_without_a_restart_and_signs_out_old_sessions(env_app):
+    app, write = env_app
+    old, _ = _login(app, "boss@example.com", "first-long-password")
+    write("boss@example.com", "second # long $password")
+    assert _login(app, "boss@example.com", "first-long-password")[1].status_code == 401
+    new, r = _login(app, "boss@example.com", "second # long $password")
+    assert r.status_code == 200
+    assert new.get("/api/admin/stats").status_code == 200
+    assert old.get("/api/admin/stats").status_code == 401
+
+
+def test_changing_the_env_address_moves_the_power(env_app):
+    app, write = env_app
+    old, _ = _login(app, "boss@example.com", "first-long-password")
+    write("next@example.com", "another-long-password")
+    assert _login(app, "next@example.com", "another-long-password")[1].get_json()["user"]["is_admin"] is True
+    assert old.get("/api/admin/stats").status_code == 403
+
+
+def test_someone_who_took_the_address_first_is_signed_out(env_app):
+    app, write = env_app
+    squatter = app.test_client()
+    signup(squatter, email="later@example.com")
+    write("later@example.com", "another-long-password")
+    assert squatter.get("/api/admin/stats").status_code == 401
+
+
+def test_the_env_address_is_reserved_and_a_short_password_gives_no_superuser(env_app):
+    app, write = env_app
+    write("reserved@example.com", "another-long-password")
+    assert signup(app.test_client(), email="reserved@example.com").status_code == 403
+    write("tiny@example.com", "short")
+    assert _login(app, "tiny@example.com", "short")[1].status_code == 401

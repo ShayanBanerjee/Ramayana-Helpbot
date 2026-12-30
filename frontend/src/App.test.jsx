@@ -223,8 +223,8 @@ describe("App", () => {
 
     // "Prompt Library" (and "Who is Hanuman") also appear behind the modal —
     // scope everything to the modal panel to avoid ambiguity.
-    const panel = await screen.findByText("A fuller set of questions to explore the Ramayana and its connected Puranas.");
-    const { getByText } = within(panel.closest(".promptPanel"));
+    const panel = await screen.findByText("Questions worth asking, from the first one a child asks to the ones scholars still argue over.");
+    const { getByText } = within(panel.closest(".room"));
     expect(getByText("Prompt Library")).toBeInTheDocument();
 
     await user.click(getByText(/who is hanuman/i));

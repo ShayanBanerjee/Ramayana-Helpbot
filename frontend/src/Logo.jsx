@@ -1,58 +1,62 @@
-import React from "react";
+import React, { useId } from "react";
+import MARK from "./mark.json";
 
 /**
- * The Grantha mark: an open manuscript (the "grantha" itself — the sacred
- * text, i.e. the trustworthy knowledge base) with a flame of knowledge
- * (jyoti) rising from its spine, and a four-point spark beside the flame
- * (the AI that helps you explore it). Ordered by meaning: book = grounded
- * in the text, flame = illumination/devotion (the diya of Diwali and Ram's
- * return), spark = AI.
+ * The Grantha mark: a lotus opening out of a book, with a lamp's flame for its heart. The book is
+ * the grantha, the lotus what unfolds from reading it, the flame the understanding.
  *
- * Deliberately flat filled shapes with no thin strokes, so it stays crisp
- * at sidebar sizes (13-28px). The flame's inner cut-out and the page gap
- * are negative space (evenodd), so it works on any background through
- * currentColor. The spark carries `.logoSpark` so CSS can give it a gentle
- * twinkle (disabled under prefers-reduced-motion).
- *
- * Keep `frontend/public/favicon.svg` in sync if these paths change.
+ * Always drawn whole, in gold on its own dark red tile, so it looks the same on every surface and in
+ * both themes. Under 30px it switches to a simpler cut with one pair of petals. The shapes live in
+ * mark.json; favicon.svg, icon-*.png, apple-touch-icon.png, share.jpg and the #boot splash in
+ * index.html are copies, so change them together.
  */
-export default function Logo({ size = 24, className }) {
+const GOLD = "#f3c974";
+const DEEP = "#d99a3f";
+const PALE = "#fff0cc";
+
+export default function Logo({ size = 40, className = "", tile = true }) {
+  const id = useId().replace(/:/g, "");
+  const m = size < 30 ? MARK.small : MARK.full;
+  const cut = (d) => <path key={d} d={d} stroke="#000" strokeWidth={m.gap * 2} strokeLinejoin="round" />;
+  const mask = (name, shapes) => (
+    <mask id={id + name} maskUnits="userSpaceOnUse" x="-4" y="-4" width="56" height="56">
+      <path d="M-4-4h56v56h-56z" fill="#fff" />
+      {shapes.map(cut)}
+    </mask>
+  );
+  const scale = !tile ? 1 : size < 30 ? 0.86 : 0.8;
   return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 24 24"
-      fill="none"
-      className={className}
-      role="img"
-      aria-label="Grantha"
-    >
-      {/* open manuscript: two curved pages meeting at a spine */}
-      <path
-        d="M2.4 13.2C5.7 12.4 9 12.9 11.3 14.4V21.8C9 20.4 5.7 20 2.4 20.8Z"
-        fill="currentColor"
-      />
-      <path
-        d="M21.6 13.2C18.3 12.4 15 12.9 12.7 14.4V21.8C15 20.4 18.3 20 21.6 20.8Z"
-        fill="currentColor"
-        opacity="0.78"
-      />
-
-      {/* flame of knowledge with an inner teardrop cut-out */}
-      <path
-        className="logoFlame"
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M12 1.6C12.2 3.4 15.4 5.2 15.4 8.4C15.4 10.6 13.9 12 12 12C10.1 12 8.6 10.6 8.6 8.4C8.6 6.9 9.4 5.9 10.2 4.9C10.4 6 10.9 6.6 11.5 6.8C11.3 5.2 11.5 3.2 12 1.6ZM12 7.4C12.9 8.2 13.4 8.9 13.4 9.5C13.4 10.2 12.8 10.7 12 10.7C11.2 10.7 10.6 10.2 10.6 9.5C10.6 8.9 11.1 8.2 12 7.4Z"
-        fill="currentColor"
-      />
-
-      {/* AI spark */}
-      <path
-        className="logoSpark"
-        d="M19.6 2.6L20.2 4.2L21.8 4.8L20.2 5.4L19.6 7L19 5.4L17.4 4.8L19 4.2Z"
-        fill="currentColor"
-      />
+    <svg width={size} height={size} viewBox="0 0 48 48" className={`logo ${className}`} role="img" aria-label="Grantha">
+      <defs>
+        <radialGradient id={`${id}t`} cx=".5" cy=".3" r=".85">
+          <stop offset="0" stopColor="#84301a" />
+          <stop offset="1" stopColor="#36100a" />
+        </radialGradient>
+        {mask("a", [m.heart])}
+        {mask("b", [m.heart, ...m.inner])}
+      </defs>
+      {tile && <rect width="48" height="48" rx="11.5" fill={`url(#${id}t)`} />}
+      <g transform={`translate(24 24) scale(${scale}) translate(-24 -23.4)`}>
+        <g mask={`url(#${id}b)`}>{m.outer.map((d) => <path key={d} d={d} fill={DEEP} />)}</g>
+        <g mask={`url(#${id}a)`}>{m.inner.map((d) => <path key={d} d={d} fill={GOLD} />)}</g>
+        <path className="logoFlame" d={m.heart + m.flame} fill={PALE} fillRule="evenodd" />
+        {m.book.map((d) => <path key={d} d={d} fill={GOLD} />)}
+      </g>
     </svg>
+  );
+}
+
+/** The mark with the name beside it. The one way to write the brand. */
+export function Brand({ size = 40, children }) {
+  return (
+    <span className="brandLockup">
+      <Logo size={size} />
+      <span className="brandWords">
+        <span className="brandName">
+          Grantha <span className="brandDeva" lang="sa">ग्रन्थ</span>
+        </span>
+        {children && <span className="brandLine">{children}</span>}
+      </span>
+    </span>
   );
 }

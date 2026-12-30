@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
-import { X, ArrowLeft, LibraryBig } from "lucide-react";
+import React, { useState } from "react";
 import { ART, LIBRARY, LIBRARY_SECTIONS, artUrl, libraryFor } from "./libraryData";
 import { agentById } from "./agentsData";
 import { AgentIcon } from "./Sabha";
 import { Mandala } from "./DivineAmbience";
-import useDismiss from "./useDismiss";
+import Room from "./Room";
 
 function Plate({ id, className = "", small = false }) {
   if (!id)
@@ -84,12 +83,6 @@ export default function Granthalaya({ onClose, onAsk, initialEntry = null, initi
   const [openId, setOpenId] = useState(initialEntry);
   const entry = LIBRARY.find((e) => e.id === openId) || null;
   const [section, setSection] = useState(entry?.section || initialSection);
-  const panelRef = useDismiss(onClose);
-  const bodyRef = useRef(null);
-
-  useEffect(() => {
-    if (bodyRef.current) bodyRef.current.scrollTop = 0;
-  }, [openId, section]);
 
   const ask = (text, opts) => {
     onAsk(text, opts);
@@ -97,88 +90,49 @@ export default function Granthalaya({ onClose, onAsk, initialEntry = null, initi
   };
 
   return (
-    <div className="shlokaOverlay" onClick={onClose}>
-      <div
-        className="shlokaPanel libraryPanel"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Granthalaya"
-        tabIndex={-1}
-        ref={panelRef}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="shlokaHeader">
-          <div className="shlokaHeaderTitle">
-            {entry ? (
-              <button type="button" className="libraryBack" onClick={() => setOpenId(null)}>
-                <ArrowLeft size={16} /> {LIBRARY_SECTIONS.find((s) => s.id === entry.section).label}
-              </button>
-            ) : (
-              <>
-                <span className="shlokaHeaderIcon">
-                  <LibraryBig size={17} />
-                </span>
-                <div>
-                  <h2>Granthalaya</h2>
-                  <p>{LIBRARY_SECTIONS.find((s) => s.id === section).blurb}</p>
-                </div>
-              </>
-            )}
-          </div>
-          <button className="shlokaCloseBtn" onClick={onClose} title="Close">
-            <X size={18} />
-          </button>
+    <Room
+      title="Granthalaya"
+      sanskrit="ग्रन्थालय"
+      subtitle={LIBRARY_SECTIONS.find((s) => s.id === section).blurb}
+      art="gods-feast"
+      focus="50% 30%"
+      tabs={LIBRARY_SECTIONS}
+      tab={section}
+      onTab={setSection}
+      back={entry && { label: LIBRARY_SECTIONS.find((s) => s.id === entry.section).label, onClick: () => setOpenId(null) }}
+      top={openId}
+      onClose={onClose}
+    >
+      {entry ? (
+        <Entry entry={entry} onAsk={ask} />
+      ) : section === "paintings" ? (
+        <div className="paintingWall">
+          {Object.entries(ART).map(([id, art]) => (
+            <button key={id} type="button" onClick={() => ask(`Tell me the story in this painting: ${art.title}. ${art.alt}.`)}>
+              <img src={artUrl(id, true)} alt={art.alt} width={art.w} height={art.h} loading="lazy" />
+              <b>{art.title}</b>
+              <span>{art.credit}</span>
+            </button>
+          ))}
         </div>
-
-        {!entry && (
-          <div className="shlokaTabs">
-            {LIBRARY_SECTIONS.map((s) => (
-              <button
-                key={s.id}
-                type="button"
-                className={"shlokaTab" + (s.id === section ? " active" : "")}
-                aria-pressed={s.id === section}
-                onClick={() => setSection(s.id)}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="libraryBody" ref={bodyRef}>
-          {entry ? (
-            <Entry entry={entry} onAsk={ask} />
-          ) : section === "paintings" ? (
-            <div className="paintingWall">
-              {Object.entries(ART).map(([id, art]) => (
-                <button key={id} type="button" onClick={() => ask(`Tell me the story in this painting: ${art.title}. ${art.alt}.`)}>
-                  <img src={artUrl(id, true)} alt={art.alt} width={art.w} height={art.h} loading="lazy" />
-                  <b>{art.title}</b>
-                  <span>{art.credit}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div className="libraryGrid">
-              {libraryFor(section).map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  className={"libraryCard" + (e.featured ? " featured" : "")}
-                  onClick={() => setOpenId(e.id)}
-                >
-                  <Plate id={e.image} className="libraryCardArt" small={!e.featured} />
-                  <span className="libraryCardText">
-                    <b>{e.title}</b>
-                    <span>{e.question}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
+      ) : (
+        <div className="libraryGrid">
+          {libraryFor(section).map((e) => (
+            <button
+              key={e.id}
+              type="button"
+              className={"libraryCard" + (e.featured ? " featured" : "")}
+              onClick={() => setOpenId(e.id)}
+            >
+              <Plate id={e.image} className="libraryCardArt" small={!e.featured} />
+              <span className="libraryCardText">
+                <b>{e.title}</b>
+                <span>{e.question}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+    </Room>
   );
 }

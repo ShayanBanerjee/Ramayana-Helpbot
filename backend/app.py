@@ -10,6 +10,7 @@ from sqlalchemy import event, inspect, text
 from src.config import DevConfig
 from src.extensions import db, login_manager, oauth
 from src.models import User
+from src.superuser import sync as sync_superuser
 
 
 def create_app(config_object=None):
@@ -27,7 +28,15 @@ def create_app(config_object=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        # Before trusting any session: an address newly put in .env may belong to an account that
+        # somebody else made, and setting its password is what signs them out.
+        sync_superuser(only_if_changed=True)
+        number, _, stamp = str(user_id).partition(".")
+        user = db.session.get(User, int(number))
+        # Sessions from before stamps existed stay valid for readers, but not for an admin.
+        if user and stamp != user.session_stamp and (stamp or user.is_admin):
+            return None
+        return user
 
     @login_manager.unauthorized_handler
     def unauthorized():
@@ -40,6 +49,7 @@ def create_app(config_object=None):
         _tune_sqlite()
         db.create_all()
         _add_missing_columns()
+        sync_superuser()
 
     if not app.config.get("SKIP_RAG_INIT"):
         _init_rag(app)

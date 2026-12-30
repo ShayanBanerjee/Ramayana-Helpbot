@@ -1,83 +1,68 @@
 import React from "react";
-import { X, Landmark, Sparkles, Plane, TrainFront, MapPin, CalendarDays } from "lucide-react";
+import { CalendarDays, Lightbulb, MapPin, Plane, TrainFront } from "lucide-react";
+import Room from "./Room";
+import { Credit, Picture } from "./pictures";
 import { AYODHYA_OVERVIEW, AYODHYA_PLACES, AYODHYA_PRACTICAL } from "./ayodhyaData";
 
-const MODE_ICON = {
-  "By air": <Plane size={14} />,
-  "By rail": <TrainFront size={14} />,
-  "By road": <MapPin size={14} />,
-};
+const MODE_ICON = { "By air": Plane, "By rail": TrainFront, "By road": MapPin };
 
+/** Ayodhya today: its temples and river steps, in photographs, and how to visit. */
 export default function AyodhyaSpecial({ onClose, onAsk }) {
-  const ask = (place) => {
-    onAsk(`Tell me about ${place.name} in Ayodhya and its role in the Ramayana.`);
+  const ask = (text) => {
+    onAsk(text);
     onClose();
   };
+  const visit = [
+    ...AYODHYA_PRACTICAL.gettingThere.map((g) => ({ ...g, Icon: MODE_ICON[g.mode] })),
+    { mode: "Best time to visit", detail: AYODHYA_PRACTICAL.bestTime, Icon: CalendarDays },
+  ];
 
   return (
-    <div className="shlokaOverlay" onClick={onClose}>
-      <div className="shlokaPanel ayodhyaPanel" onClick={(e) => e.stopPropagation()}>
-        <div className="shlokaHeader">
-          <div className="shlokaHeaderTitle">
-            <span className="shlokaHeaderIcon">
-              <Landmark size={17} />
-            </span>
+    <Room
+      title="Ayodhya Special"
+      sanskrit="अयोध्या"
+      subtitle="Rama's city today: what to see there, and why each place matters."
+      art="place:sarayu"
+      focus="50% 50%"
+      onClose={onClose}
+    >
+      <p className="roomLede">{AYODHYA_OVERVIEW}</p>
+      <div className="cityPlaces">
+        {AYODHYA_PLACES.map((p) => (
+          <article key={p.id} className={"cityPlace" + (p.image ? "" : " plain")}>
+            {p.image && (
+              <figure>
+                <Picture id={`place:${p.image}`} />
+                <figcaption><Credit id={`place:${p.image}`} /></figcaption>
+              </figure>
+            )}
             <div>
-              <h2>Ayodhya Special</h2>
-              <p>Rama's city today — what to see there, and why each place matters.</p>
+              <p className="placeEra">{p.tag}</p>
+              <h3>{p.name}</h3>
+              <p>{p.summary}</p>
+              <p>{p.importance}</p>
+              <p className="cityTip"><Lightbulb size={18} /> {p.tip}</p>
+              <button
+                type="button"
+                className="quietBtn"
+                onClick={() => ask(`Tell me about ${p.name} in Ayodhya and its role in the Ramayana.`)}
+              >
+                Ask about {p.name}
+              </button>
             </div>
-          </div>
-          <button className="shlokaCloseBtn" onClick={onClose} title="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="ayodhyaBody">
-          <p className="ayodhyaOverview">{AYODHYA_OVERVIEW}</p>
-
-          <div className="ayodhyaPlaces">
-            {AYODHYA_PLACES.map((p) => (
-              <div key={p.id} className="ayodhyaPlace">
-                <div className="ayodhyaPlaceHead">
-                  <h3>{p.name}</h3>
-                  <span className="ayodhyaPlaceTag">{p.tag}</span>
-                </div>
-                <p className="ayodhyaPlaceSummary">{p.summary}</p>
-                <p className="ayodhyaPlaceImportance">
-                  <b>Why it matters —</b> {p.importance}
-                </p>
-                <p className="ayodhyaPlaceTip">{p.tip}</p>
-                <button className="ayodhyaAskBtn" onClick={() => ask(p)} type="button">
-                  <Sparkles size={13} />
-                  Ask about {p.name}
-                </button>
-              </div>
-            ))}
-          </div>
-
-          <div className="ayodhyaPractical">
-            <h3>Getting there &amp; when to go</h3>
-            <div className="ayodhyaGettingThere">
-              {AYODHYA_PRACTICAL.gettingThere.map((g) => (
-                <div key={g.mode} className="ayodhyaTravelRow">
-                  <span className="ayodhyaTravelIcon">{MODE_ICON[g.mode]}</span>
-                  <span>
-                    <b>{g.mode}</b> — {g.detail}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div className="ayodhyaTravelRow">
-              <span className="ayodhyaTravelIcon">
-                <CalendarDays size={14} />
-              </span>
-              <span>
-                <b>Best time to visit</b> — {AYODHYA_PRACTICAL.bestTime}
-              </span>
-            </div>
-          </div>
-        </div>
+          </article>
+        ))}
       </div>
-    </div>
+      <h3 className="roomHeading">Getting there, and when to go</h3>
+      <dl className="visitList">
+        {visit.map(({ mode, detail, Icon }) => (
+          <div key={mode}>
+            <Icon size={20} />
+            <dt>{mode}</dt>
+            <dd>{detail}</dd>
+          </div>
+        ))}
+      </dl>
+    </Room>
   );
 }

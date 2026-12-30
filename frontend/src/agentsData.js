@@ -4,6 +4,7 @@
 export const AGENTS = [
   {
     id: "nyaya",
+    image: "vali",
     name: "Nyaya",
     devanagari: "न्याय",
     role: "Examiner of dharma",
@@ -12,6 +13,7 @@ export const AGENTS = [
   },
   {
     id: "maithili",
+    image: "ashoka",
     name: "Maithili",
     devanagari: "मैथिली",
     role: "Reader for Sita",
@@ -20,6 +22,7 @@ export const AGENTS = [
   },
   {
     id: "atman",
+    image: "shankara",
     name: "Atman",
     devanagari: "आत्मन्",
     role: "Guide to Advaita",
@@ -28,6 +31,7 @@ export const AGENTS = [
   },
   {
     id: "katha",
+    image: "hermitage",
     name: "Katha",
     devanagari: "कथा",
     role: "Teller of origins",
@@ -36,6 +40,7 @@ export const AGENTS = [
   },
   {
     id: "tulana",
+    image: "agni-mewar",
     name: "Tulana",
     devanagari: "तुलना",
     role: "Comparer of tellings",
@@ -44,6 +49,7 @@ export const AGENTS = [
   },
   {
     id: "loka",
+    image: "ananta",
     name: "Loka",
     devanagari: "लोक",
     role: "Mapper of worlds",
@@ -52,6 +58,7 @@ export const AGENTS = [
   },
   {
     id: "sarathi",
+    image: "akrura",
     name: "Sarathi",
     devanagari: "सारथि",
     role: "Companion for your own life",
@@ -60,6 +67,7 @@ export const AGENTS = [
   },
   {
     id: "vijnana",
+    image: "trivikrama",
     name: "Vijnana",
     devanagari: "विज्ञान",
     role: "Scripture beside science",
@@ -68,6 +76,7 @@ export const AGENTS = [
   },
   {
     id: "bhakta",
+    image: "gajendra",
     name: "Bhakta",
     devanagari: "भक्त",
     role: "The devoted reader",
@@ -76,6 +85,7 @@ export const AGENTS = [
   },
   {
     id: "tarka",
+    image: "sugriva-challenge",
     name: "Tarka",
     devanagari: "तर्क",
     role: "The sceptical reader",

@@ -103,9 +103,10 @@ sudo certbot renew --dry-run
 ## 10. OAuth (optional) and admin
 - Google console → OAuth client → add redirect URI `https://askgrantha.com/api/auth/google/callback`.
 - Facebook app → Valid OAuth Redirect URI `https://askgrantha.com/api/auth/facebook/callback`.
-- Superuser (dashboard, sessions, uploads): on the server, in `backend/` with the venv active, run
-  `python scripts/create_superuser.py --email you@example.com`. It asks for a password and stores only its hash. Run it
-  again to reset the password, or with `--revoke` to take the power away. Addresses in `ADMIN_EMAILS` are admins too,
+- Superuser (dashboard, sessions, uploads): set `SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD` (12 characters or more) in
+  `backend/.env` on the server and `chmod 600` the file. Edits to it take effect without a restart. Or, to keep the
+  password out of files, run `python scripts/create_superuser.py --email you@example.com` in `backend/` with the venv
+  active: it asks for a password; run it again to reset it, or with `--revoke` to take the power away. Addresses in `ADMIN_EMAILS` are admins too,
   and can't be claimed on the sign-up page.
 
 ## 11. Smoke test
@@ -136,7 +137,9 @@ tar czf ~/grantha-accounts-$(date +%F).tgz -C backend instance     # accounts an
 cp /etc/nginx/sites-available/grantha ~/nginx-grantha.before
 git pull --ff-only
 cd backend && source .venv/bin/activate && uv pip install -r requirements.txt
-nano .env                               # OPENAI_MODEL=gpt-4.1-mini, and check ADMIN_EMAILS has your email
+nano .env                               # OPENAI_MODEL=gpt-4.1-mini, check ADMIN_EMAILS has your email, and add
+                                        # SUPERUSER_EMAIL= and SUPERUSER_PASSWORD= (12 characters or more)
+chmod 600 .env
 cd ../frontend && npm ci && npm run build && cd ..
 mv backend/chroma_store backend/chroma_store_old && mv backend/chroma_store_new backend/chroma_store
 sudo cp deploy/grantha.service /etc/systemd/system/ && sudo systemctl daemon-reload
@@ -149,13 +152,11 @@ sudo cp deploy/grantha.service /etc/systemd/system/ && sudo systemctl daemon-rel
 sudo nginx -t && sudo systemctl reload nginx
 sudo systemctl start grantha
 journalctl -u grantha -f                # wait for the models to load, then Ctrl+C
-cd /opt/grantha/backend && source .venv/bin/activate
-python scripts/create_superuser.py --email you@example.com        # asks for a password
 ```
 
 **D. Check:** `curl https://askgrantha.com/api/health`, then ask "How did the Ganga come down to earth?" on the site. The
 words should arrive bit by bit, usually with a painting, and a reload should show a clean page with the conversation
-under "Recent". Log in as the superuser and open **Dashboard** in the sidebar: your question should be in it.
+under "Recent". Log in with the two superuser values from `.env` (admins already signed in must do so once more) and open **Dashboard** in the sidebar: your question should be in it.
 
 **E. Delete the old index**, only once D works. This cannot be undone:
 ```bash

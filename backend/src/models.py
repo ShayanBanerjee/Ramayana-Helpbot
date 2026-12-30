@@ -1,3 +1,4 @@
+import hashlib
 import json
 
 from flask import current_app
@@ -5,6 +6,7 @@ from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from src.extensions import db
+from src.superuser import superuser_email
 
 GUEST_MESSAGE_LIMIT = 5
 GUEST_COOKIE_NAME = "guest_id"
@@ -34,8 +36,21 @@ class User(UserMixin, db.Model):
 
     @property
     def is_admin(self) -> bool:
-        """A superuser, or anyone listed in ADMIN_EMAILS (src/config.py)."""
-        return bool(self.is_superuser) or self.email.lower() in current_app.config.get("ADMIN_EMAILS", [])
+        """The .env superuser, one made by the script, or anyone listed in ADMIN_EMAILS (src/config.py)."""
+        email = self.email.lower()
+        return (
+            bool(self.is_superuser)
+            or email == superuser_email()
+            or email in current_app.config.get("ADMIN_EMAILS", [])
+        )
+
+    @property
+    def session_stamp(self) -> str:
+        """Changes with the password, so that a new password signs out every older session."""
+        return hashlib.sha256((self.password_hash or "").encode()).hexdigest()[:16]
+
+    def get_id(self) -> str:
+        return f"{self.id}.{self.session_stamp}"
 
     def to_public_dict(self) -> dict:
         return {

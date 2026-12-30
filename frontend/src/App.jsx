@@ -38,11 +38,10 @@ import AuthScreen from "./AuthScreen";
 import ShlokaLibrary from "./ShlokaLibrary";
 import PromptLibrary from "./PromptLibrary";
 import ContactPanel from "./ContactPanel";
-import SacredMap from "./SacredMap";
 import AuraCleaning from "./AuraCleaning";
 import AdSlot from "./AdSlot";
 import AyodhyaSpecial from "./AyodhyaSpecial";
-import Logo from "./Logo";
+import Logo, { Brand } from "./Logo";
 import Sabha, { AgentIcon } from "./Sabha";
 import Granthalaya from "./Granthalaya";
 import AtmaVichara from "./AtmaVichara";
@@ -52,6 +51,7 @@ import Vijnana from "./Vijnana";
 import StoryScroll from "./StoryScroll";
 import CosmicSea from "./CosmicSea";
 import PuranaLeaves from "./PuranaLeaves";
+import PlaceMosaic from "./PlaceMosaic";
 import Prose from "./Prose";
 import Feedback from "./Feedback";
 import LiveAnswer from "./LiveAnswer";
@@ -64,6 +64,7 @@ import { PERSONAS, personaById } from "./personasData";
 import { SCIENCE } from "./scienceData";
 import { ART, LIBRARY, artUrl, questionOfTheDay } from "./libraryData";
 
+const SacredMap = lazy(() => import("./SacredMap"));
 const Dashboard = lazy(() => import("./Dashboard")); // readers never need to download it
 
 const THEME_KEY = "ramayana_helpbot_theme";
@@ -295,7 +296,7 @@ export default function App() {
   const [shlokasOpen, setShlokasOpen] = useState(false);
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(null);
   const [ayodhyaOpen, setAyodhyaOpen] = useState(false);
   const [auraOpen, setAuraOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -520,9 +521,7 @@ export default function App() {
         <div className="bgArt" />
         <div className="bgVeil" style={{ opacity: veilOpacity }} />
         <div className="loadingSplash">
-          <div className="emblem">
-            <Logo size={38} />
-          </div>
+          <Logo size={88} />
         </div>
       </>
     );
@@ -627,10 +626,7 @@ export default function App() {
         <aside className={"sidebar" + (sidebarOpen ? " open" : "")}>
           <div className="brand">
             <div className="brandTitle">
-              <span className="brandIcon">
-                <Logo size={20} />
-              </span>
-              Grantha
+              <Brand size={42} />
               <button className="sidebarCloseBtn" onClick={() => setSidebarOpen(false)} title="Close">
                 <X size={15} />
               </button>
@@ -689,49 +685,52 @@ export default function App() {
                 </div>
               </>
             )}
-            <div className="navSectionLabel">Explore</div>
+            <div className="navSectionLabel">The story</div>
             <button className="navItem" onClick={() => setVoices({})}>
-              <Drama size={16} />
+              <Drama size={18} />
               Drishti: every side
             </button>
             <button className="navItem" onClick={() => setLibrary({})}>
-              <LibraryBig size={16} />
+              <LibraryBig size={18} />
               Granthalaya
             </button>
-            <button className="navItem" onClick={() => setAtmaOpen(true)}>
-              <Eye size={16} />
-              Who am I?
-            </button>
-            <button className="navItem" onClick={() => setSabhaOpen(true)}>
-              <Users size={16} />
-              Sabha of guides
-            </button>
-            <button className="navItem" onClick={() => setScienceOpen({})}>
-              <Atom size={16} />
-              Scripture and science
-            </button>
-            <button className="navItem" onClick={() => setPromptsOpen(true)}>
-              <Sparkles size={16} />
-              Prompt Library
-            </button>
-            <button className="navItem" onClick={() => setShlokasOpen(true)}>
-              <BookMarked size={16} />
-              Sanskrit Shlokas
-            </button>
-            <button className="navItem" onClick={() => setMapOpen(true)}>
-              <MapIcon size={16} />
+            <button className="navItem" onClick={() => setMapOpen({})}>
+              <MapIcon size={18} />
               Sacred Geography
             </button>
             <button className="navItem" onClick={() => setAyodhyaOpen(true)}>
-              <Landmark size={16} />
+              <Landmark size={18} />
               Ayodhya Special
             </button>
+            <div className="navSectionLabel">Reflect</div>
+            <button className="navItem" onClick={() => setAtmaOpen(true)}>
+              <Eye size={18} />
+              Who am I?
+            </button>
+            <button className="navItem" onClick={() => setShlokasOpen(true)}>
+              <BookMarked size={18} />
+              Sanskrit Shlokas
+            </button>
             <button className="navItem" onClick={() => setAuraOpen(true)}>
-              <Headphones size={16} />
+              <Headphones size={18} />
               Daily Aura Cleaning
             </button>
+            <div className="navSectionLabel">Ask</div>
+            <button className="navItem" onClick={() => setSabhaOpen(true)}>
+              <Users size={18} />
+              Sabha of guides
+            </button>
+            <button className="navItem" onClick={() => setPromptsOpen(true)}>
+              <Sparkles size={18} />
+              Prompt Library
+            </button>
+            <button className="navItem" onClick={() => setScienceOpen({})}>
+              <Atom size={18} />
+              Scripture and science
+            </button>
+            <div className="navSectionLabel">Grantha</div>
             <button className="navItem" onClick={() => setContactOpen(true)}>
-              <Mail size={16} />
+              <Mail size={18} />
               Contact
             </button>
             {user?.is_admin && (
@@ -789,10 +788,7 @@ export default function App() {
                 <Menu size={17} />
               </button>
               <div className="mobileBrand">
-                <span className="brandIcon" style={{ width: 28, height: 28, borderRadius: 8 }}>
-                  <Logo size={18} />
-                </span>
-                Grantha
+                <Brand size={36} />
               </div>
             </div>
 
@@ -826,9 +822,7 @@ export default function App() {
               <div className="landingWrap">
                 <div className="hero">
                   <img className="heroScene" src="/ramayana-bg.jpg" alt="" />
-                  <div className="emblem">
-                    <Logo size={42} />
-                  </div>
+                  <Logo size={104} className="heroLogo" />
                   <p className="landingEyebrow" lang="sa">ॐ श्री रामाय नमः</p>
                   <h1 className="landingTitle" data-testid="landingGreeting">
                     {todaysSalutation()}
@@ -874,6 +868,14 @@ export default function App() {
                   <h2>The Ramayana, unrolled</h2>
                 </div>
                 <StoryScroll onOpen={openStory} />
+
+                <div className="landingSectionHead">
+                  <h2>Walk where it happened</h2>
+                  <button type="button" className="quietBtn" onClick={() => setMapOpen({})}>
+                    Open the map
+                  </button>
+                </div>
+                <PlaceMosaic onOpen={(place) => setMapOpen({ place })} onAyodhya={() => setAyodhyaOpen(true)} />
 
                 <div className="landingSectionHead">
                   <h2>Hear their side</h2>
@@ -983,7 +985,7 @@ export default function App() {
                   return (
                   <div key={idx} className={"row " + (m.role === "user" ? "user" : "assistant")}>
                     <div className={"avatar " + (m.role === "user" ? "user" : "assistant")}>
-                      {m.role === "user" ? <UserIcon size={15} /> : <Logo size={20} />}
+                      {m.role === "user" ? <UserIcon size={15} /> : <Logo size={34} />}
                     </div>
                     <div className={"bubble " + (m.role === "user" ? "user" : "assistant")}>
                       <div className="meta">
@@ -1100,7 +1102,7 @@ export default function App() {
                 {busy && (
                   <div className="row assistant">
                     <div className="avatar assistant">
-                      <Logo size={20} />
+                      <Logo size={34} />
                     </div>
                     <div className="bubble assistant">
                       <LiveAnswer scrollRef={chatRef} />
@@ -1153,7 +1155,11 @@ export default function App() {
         />
       )}
       {contactOpen && <ContactPanel onClose={() => setContactOpen(false)} />}
-      {mapOpen && <SacredMap onClose={() => setMapOpen(false)} onAsk={(text) => send(text)} />}
+      {mapOpen && (
+        <Suspense fallback={null}>
+          <SacredMap initial={mapOpen.place} onClose={() => setMapOpen(null)} onAsk={(text) => send(text)} />
+        </Suspense>
+      )}
       {ayodhyaOpen && (
         <AyodhyaSpecial onClose={() => setAyodhyaOpen(false)} onAsk={(text) => send(text)} />
       )}

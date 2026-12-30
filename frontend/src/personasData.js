@@ -72,7 +72,7 @@ export const PERSONAS = [
     asks: ["What were you afraid would happen to you if Rama became king?", "Would you ask for the boons again?"],
   },
   {
-    id: "dasharatha", circle: "ayodhya", name: "Dasharatha", devanagari: "दशरथ", image: "kaikeyi",
+    id: "dasharatha", circle: "ayodhya", name: "Dasharatha", devanagari: "दशरथ", image: "dasharatha",
     epithet: "The father caught between his word and his son",
     charge: "You let your son be banished to protect your own honour.",
     plea: "Long ago I loosed an arrow at a sound in the dark and killed a boy fetching water for his blind parents. I knew that debt would come. When it did, it wore my wife's face.",
@@ -94,7 +94,7 @@ export const PERSONAS = [
     asks: ["Did Rama's answer satisfy you?", "Why did you ask Rama to protect your son?"],
   },
   {
-    id: "tara", circle: "kishkindha", name: "Tara", devanagari: "तारा", image: null,
+    id: "tara", circle: "kishkindha", name: "Tara", devanagari: "तारा", image: "tara", focus: "74% 50%",
     epithet: "The counsel nobody took",
     charge: "You mourned one king and lived on beside the next.",
     plea: "I read the signs and I told him: do not go out to this fight. He went. They praise my wisdom now, beside his body.",
@@ -171,7 +171,7 @@ export const PERSONAS = [
     asks: ["Why fight for a cause you called a sin?", "Who was right, you or Vibhishana?"],
   },
   {
-    id: "mandodari", circle: "lanka", name: "Mandodari", devanagari: "मन्दोदरी", image: null,
+    id: "mandodari", circle: "lanka", name: "Mandodari", devanagari: "मन्दोदरी", image: "ravana-death", focus: "42% 50%",
     epithet: "The queen who saw it coming",
     charge: "You knew, and you stayed beside him.",
     plea: "I counselled peace while there was still a city to save. I lost a husband who had frightened the gods, and he was brought down by the one thing I had begged him to give back.",

@@ -202,8 +202,10 @@ special here: the transcript stays on screen, and its conversation id now belong
   not offered. Render model text only through `Prose.jsx`, which draws nothing but our own ids. Small models obey the
   picture instruction only when it comes last in the prompt, after `FINAL_CHECK`.
 - `Feedback` is keyed by message id. SQLite reuses ids, so whatever deletes messages must delete their feedback first.
-- `User.is_superuser` is set only by `backend/scripts/create_superuser.py` (asks for the password; never pass, print or
-  store one). `is_admin` = superuser or in `ADMIN_EMAILS`; those addresses can't be signed up, since emails aren't verified.
+- Superusers come from `backend/scripts/create_superuser.py` (`User.is_superuser`) or from `SUPERUSER_EMAIL` /
+  `SUPERUSER_PASSWORD` in `.env` (`src/superuser.py`, re-read when the file changes). Never print, log or commit a password.
+  Session ids are `"<id>.<stamp of the password hash>"`, so changing a password signs out old sessions. `is_admin` = either
+  kind of superuser, or in `ADMIN_EMAILS`; those addresses can't be signed up, since emails aren't verified.
 - `src/admin.py` / `Dashboard.jsx` (lazy-loaded): a session is `(user_id, guest_session_id, conversation_id)`, addressed by
   its first message id. CSV cells go through `_cell()`, because readers write them and spreadsheets run formulas.
 - The landing scenes use CSS scroll timelines inside `@supports` + `prefers-reduced-motion: no-preference`; outside it
@@ -254,11 +256,10 @@ special here: the transcript stays on screen, and its conversation id now belong
   case-insensitive filesystem will silently resolve an import to the wrong file if a data module and a
   same-named component only differ by case (this actually happened once — `promptLibrary.js` collided with
   `PromptLibrary.jsx` and broke the build with a confusing "no default export" error).
-- `src/Logo.jsx` — the app's mark: a flame of knowledge (teardrop cut-out) rising over an open manuscript, plus a small
-  AI spark (`.logoSpark` twinkles, `.logoFlame` flickers; both disabled under reduced motion). Filled SVG via
-  `currentColor`, `size` prop in px; use `<Logo>` for any brand spot rather than a raw glyph. `frontend/public/favicon.svg`
-  and the inline `#boot` splash in `index.html` are fixed-color copies of the same paths — keep all three in sync.
-  `main.jsx` fades the `#boot` splash out after React's first paint so reloads transition smoothly.
+- `src/Logo.jsx`: the mark, a lotus whose heart is a lamp flame, opening from a book, gold on a dark red tile. Paths live in
+  `src/mark.json`; under 30px a simpler cut is drawn. `<Brand>` is the lockup with the name. `public/favicon.svg`, `icon-192.png`,
+  `icon-512.png`, `apple-touch-icon.png`, `share.jpg` and the inline `#boot` splash in `index.html` are copies of the same
+  paths: keep them in sync. `main.jsx` fades `#boot` out after React's first paint.
 - `src/AuthScreen.jsx` — login/signup form (client-side validation mirrors the backend's: email regex, 8-char
   password minimum) plus Google/Facebook OAuth buttons (plain `<a href="/api/auth/google">` — a full navigation,
   not an XHR, since OAuth requires a real browser redirect) and an Instagram button that shows an explanatory
@@ -266,7 +267,8 @@ special here: the transcript stays on screen, and its conversation id now belong
   "signup" and shows `.gateBanner` when `"forced"`) and `onCancel` (renders a "Continue as guest" link).
 - Styling is a single global stylesheet (`src/styles.css`), a CSS-custom-property design-token system: light
   values on `:root`, dark overrides under both `@media (prefers-color-scheme: dark)` (system default) and
-  `:root[data-theme="dark"]` (explicit toggle) — any new color must be added as a token in both places. Two
+  `:root[data-theme="dark"]` (explicit toggle) — any new color must be added as a token in both places. Buttons use
+  `--button`/`--button-hover`/`--button-text`; text is never under 13px and labels are not uppercase. Two
   accent roles are used consistently — `--accent` (antique temple gold) and `--accent-2` (calming sacred blue,
   echoing Rama's traditional complexion) — don't add a third. `--font-serif` (system serif stack, no network
   font) is reserved for ceremonial moments only — landing/auth titles and the devotional epigraph — body and UI
@@ -280,28 +282,16 @@ special here: the transcript stays on screen, and its conversation id now belong
   a single flattened background. `--veil-1/2/3` tokens are fully-opaque solid colors for exactly this reason;
   don't reintroduce alpha into them or the slider's range stops being meaningful.
 - Sidebar collapses to an off-canvas drawer (`.sidebar.open` + `.sidebarBackdrop`) below 980px.
-- `src/ContactPanel.jsx` — static info modal (email, repo link, scope disclaimer), same `.shlokaOverlay`/
-  `.shlokaPanel` chrome as the other modals. No backend involved.
-- `src/sacredGeography.js` / `src/SacredMap.jsx` — "Sacred Geography": a simple, hand-drawn (not
-  geographically projected) subcontinent-plus-Sri-Lanka silhouette (`<Landmass>` in `SacredMap.jsx`) with 8
-  Ramayana story-locations placed on it by hand-picked `x`/`y` percentages, connected in narrative order
-  (`MAIN_ROUTE_IDS` — Ayodhya → Prayag → Chitrakoot → Panchavati → Kishkindha → Rameswaram → Lanka; Janakpur
-  is an unconnected spur) by a dashed SVG route line. Each segment shows a real **haversine straight-line km
-  distance** between the two places' actual modern coordinates, labeled beside the line
-  (`distanceFromPrevKm`), plus an illustrative foot-travel duration (`footDays` = km ÷ ~25 km/day) — both are
-  clearly captioned as beeline/illustrative estimates, not a claim about the exact historical path. Clicking a
-  marker opens a detail card: a representative photo (`image`/`imageCaption`, downloaded from Wikimedia
-  Commons under CC/GODL licenses into `frontend/public/places/`, not hotlinked), a distance/duration stat row,
-  a longer story summary, and a "local tradition & folklore" note — deliberately hedged as tradition/belief,
-  not asserted historical fact, matching `prompts.py`'s "respectful, neutral tone; avoid sectarian claims"
-  rule. Kishkindha (`special: "hanuman"` in the data) gets an extra pulsing marker ring and a floating
-  "Hanuman ji" badge that animates in on hover/focus (`.mapMarker.special`/`.mapHanuman` in `styles.css`).
-  **Route order matters**: Prayag (Bharadwaja's ashram) comes before Chitrakoot in the actual narrative — get
-  this backwards and both the polyline and the per-segment distances silently become wrong. Purely
-  presentational plus an `onAsk` callback into the normal chat pipeline, same pattern as
-  `ShlokaLibrary`/`PromptLibrary`. When placing a new marker or moving an existing one, leave enough `x`/`y`
-  gap from its neighbors — the place-name label sits directly under the pin and the distance pill sits beside
-  the connecting line, and both will visually collide if two markers are too close together.
+- `src/ContactPanel.jsx`: contact, scope, and the credits for every picture (built from `art.json` and `placePhotos.json`).
+- `src/Room.jsx` is the shell of every sub-section (banner, Sanskrit title, tabs, back, close, Escape). Build new sections
+  in it. `src/pictures.jsx` resolves picture ids: an `art.json` id, or `place:<id>` for `placePhotos.json`. Show `<Credit>`
+  with every place photo; the CC BY and BY-SA licences require it.
+- `src/sacredGeography.js` / `src/SacredMap.jsx` (lazy-loaded): 31 places by real latitude and longitude on a Web Mercator map.
+  `backend/scripts/make_map.py` draws `public/sacred-map.jpg` and `mapRivers.json` from Natural Earth (public domain, no modern
+  borders); `at()` must keep the same projection and bounds. `placesIn("road")` is Rama's road **in narrative order**: Prayag
+  comes before Chitrakoot. `layNames()` keeps names off pins and off each other. Distances are straight lines and say so.
+  Folklore is worded as tradition. Page citations were checked against Griffith. Add photos with
+  `backend/scripts/add_place_photo.py` and look at each one: Commons titles are sometimes a different temple.
 - `AnimatedMarkdown` (in `App.jsx`) fakes a word-by-word reveal for answers that arrived whole, such as small talk
   (streamed answers and history use `animate=false`) by growing a visible-character
   count on a `setInterval` and re-rendering the growing substring through `ReactMarkdown` each tick. **Must

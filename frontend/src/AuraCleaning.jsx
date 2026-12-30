@@ -1,5 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
-import { X, Sparkles, Play, Pause, Square, Flame } from "lucide-react";
+import { Flame, Play } from "lucide-react";
+import Room from "./Room";
+import { Mandala } from "./DivineAmbience";
+import { Credit, Picture } from "./pictures";
 import { CHANTS } from "./chants";
 
 const STREAK_KEY = "ramayana_helpbot_aura_streak";
@@ -154,87 +157,65 @@ export default function AuraCleaning({ onClose }) {
 
   const chant = CHANTS[chantIdx];
   const totalSec = durationMin * 60;
-  const pctDone = running || completed ? Math.round(((totalSec - remainingSec) / totalSec) * 100) : 0;
+  const done = running || completed ? (totalSec - remainingSec) / totalSec : 0;
 
   return (
-    <div className="shlokaOverlay" onClick={onClose}>
-      <div className="shlokaPanel auraPanel" onClick={(e) => e.stopPropagation()}>
-        <div className="shlokaHeader">
-          <div className="shlokaHeaderTitle">
-            <span className="shlokaHeaderIcon">
-              <Sparkles size={17} />
-            </span>
-            <div>
-              <h2>Daily Aura Cleaning</h2>
-              <p>An uninterrupted stretch of Sanskrit chanting for a quiet home — or a quiet mind.</p>
-            </div>
-          </div>
-          <button className="shlokaCloseBtn" onClick={onClose} title="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="auraBody">
-          <div className="auraStreak">
-            <Flame size={15} />
-            <span>
-              {streak.streak > 0
-                ? `${streak.streak}-day streak — come back today to keep it going`
-                : "Start your streak — finish one session today"}
-            </span>
+    <Room
+      title="Daily Aura Cleaning"
+      sanskrit="नित्यजप"
+      subtitle="An unbroken stretch of Sanskrit chanting, for a quiet home or a quiet mind."
+      art="place:haridwar"
+      focus="50% 45%"
+      onClose={onClose}
+    >
+      <div className={"auraScene" + (running ? " running" : "")}>
+        <Picture id="place:guptar-ghat" decorative />
+        <div className="auraCentre">
+          <div
+            className="auraDial"
+            style={{ "--done": done }}
+            role="timer"
+            aria-label={running ? `${fmt(remainingSec)} left` : `${durationMin} minutes`}
+          >
+            <Mandala />
+            <span className="auraBreath" aria-hidden="true" />
+            <span className="auraTime">{running ? fmt(remainingSec) : completed ? "ॐ" : `${durationMin}:00`}</span>
           </div>
 
-          {!running && !completed && (
+          {running && (
             <>
-              <p className="auraLabel">Choose a length</p>
-              <div className="auraDurationRow">
+              <p className="auraCue" aria-hidden="true"><span>Breathe in</span><span>Breathe out</span></p>
+              <p className="auraChant"><b>{chant.title}</b><span lang="sa">{chant.devanagari}</span></p>
+              <button className="sceneBtn" onClick={stop} type="button">End the session</button>
+            </>
+          )}
+          {!running && (
+            <>
+              <p className="auraChant">
+                <b>{completed ? "Session complete. जय सीताराम" : "Sit down, soften your eyes, and listen."}</b>
+              </p>
+              <div className="auraLengths" role="group" aria-label="Length of the session">
                 {[10, 15].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={"auraDurationBtn" + (m === durationMin ? " active" : "")}
-                    onClick={() => setDurationMin(m)}
-                  >
-                    {m} min
+                  <button key={m} type="button" className="sceneBtn" aria-pressed={m === durationMin} onClick={() => setDurationMin(m)}>
+                    {m} minutes
                   </button>
                 ))}
               </div>
-              <button className="btnPrimary auraStartBtn" onClick={start} type="button">
-                <Play size={15} />
-                Begin session
+              <button className="btnPrimary" onClick={start} type="button">
+                <Play size={18} /> {completed ? "Sit again" : "Begin"}
               </button>
             </>
           )}
-
-          {running && (
-            <div className="auraActive">
-              <div className="auraRing" style={{ "--pct": `${pctDone}%` }}>
-                <span>{fmt(remainingSec)}</span>
-              </div>
-              <p className="auraNowPlaying">{chant.title}</p>
-              <p className="auraDevanagari">{chant.devanagari}</p>
-              <div className="auraControls">
-                <button className="audioPlayBtn" onClick={stop} type="button" title="Stop">
-                  <Square size={14} />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {completed && (
-            <div className="auraDone">
-              <Sparkles size={26} />
-              <p>Session complete. जय सीताराम — Jai Siya Ram.</p>
-              <button className="btnPrimary auraStartBtn" onClick={start} type="button">
-                <Play size={15} />
-                Start another session
-              </button>
-            </div>
-          )}
-
-          <audio ref={audioRef} src={chant.src} onEnded={onTrackEnded} />
         </div>
+        <Credit id="place:guptar-ghat" />
       </div>
-    </div>
+      <p className="auraStreak">
+        <Flame size={20} />
+        {streak.streak > 0
+          ? `${streak.streak} ${streak.streak === 1 ? "day" : "days"} in a row. ${streak.lastDate === todayStr() ? "Come back tomorrow" : "Sit today"} to keep the flame lit.`
+          : "Finish one session today to light the flame, and come back tomorrow to keep it lit."}
+      </p>
+      <audio ref={audioRef} src={chant.src} onEnded={onTrackEnded} />
+    </Room>
   );
 }

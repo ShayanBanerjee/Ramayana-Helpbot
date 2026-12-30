@@ -1,34 +1,58 @@
 import React, { useRef, useState } from "react";
-import { X, MessageCircleQuestion, BookMarked, Play, Pause, Download, Headphones } from "lucide-react";
+import { Download, Pause, Play } from "lucide-react";
+import Room from "./Room";
+import { Credit, Picture } from "./pictures";
 import { PERSONAS, shlokasFor } from "./shlokas";
 import { CHANTS } from "./chants";
 
-export default function ShlokaLibrary({ onClose, onAsk }) {
-  const [persona, setPersona] = useState(PERSONAS[0].id);
-  const shlokas = shlokasFor(persona);
-  const activePersona = PERSONAS.find((p) => p.id === persona);
-
-  const [chantId, setChantId] = useState(CHANTS[0].id);
+/** Plays the devotional chants. They are whole chants, not recordings of the verses below. */
+function ChantPlayer() {
+  const [chant, setChant] = useState(CHANTS[0]);
   const [playing, setPlaying] = useState(false);
   const audioRef = useRef(null);
-  const chant = CHANTS.find((c) => c.id === chantId);
 
-  const pickChant = (id) => {
-    setChantId(id);
+  const toggle = () => (playing ? audioRef.current.pause() : audioRef.current.play()?.catch(() => {}));
+  const pick = (c) => {
+    setChant(c);
     setPlaying(false);
-    // swap the <audio> source, then let the user press play again
-    requestAnimationFrame(() => audioRef.current?.load());
+    requestAnimationFrame(() => audioRef.current?.load()); // swap the source; the reader presses play again
   };
 
-  const togglePlay = () => {
-    const el = audioRef.current;
-    if (!el) return;
-    if (playing) {
-      el.pause();
-    } else {
-      el.play().catch(() => {});
-    }
-  };
+  return (
+    <section className={"chantPlayer" + (playing ? " playing" : "")} aria-label="Sanskrit chants">
+      <button className="chantPlay" onClick={toggle} type="button" title={playing ? "Pause" : "Play"}>
+        {playing ? <Pause size={24} /> : <Play size={24} />}
+      </button>
+      <div className="chantNow">
+        <b>{chant.title}</b>
+        <span>{chant.blurb}</span>
+      </div>
+      <a className="chantDownload" href={chant.src} download title={`Download ${chant.title}`}>
+        <Download size={18} />
+      </a>
+      <div className="chantList">
+        {CHANTS.map((c) => (
+          <button key={c.id} type="button" className={"shlokaTab" + (c === chant ? " active" : "")} aria-pressed={c === chant} onClick={() => pick(c)}>
+            {c.title}
+          </button>
+        ))}
+      </div>
+      <p className="credit">
+        Devotional chants, not recordings of the verses below. {chant.license}, {chant.attribution}
+      </p>
+      <audio
+        ref={audioRef}
+        src={chant.src}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => setPlaying(false)}
+      />
+    </section>
+  );
+}
+
+export default function ShlokaLibrary({ onClose, onAsk }) {
+  const [persona, setPersona] = useState(PERSONAS[0].id);
 
   const ask = (s) => {
     onAsk(
@@ -39,96 +63,38 @@ export default function ShlokaLibrary({ onClose, onAsk }) {
   };
 
   return (
-    <div className="shlokaOverlay" onClick={onClose}>
-      <div className="shlokaPanel" onClick={(e) => e.stopPropagation()}>
-        <div className="shlokaHeader">
-          <div className="shlokaHeaderTitle">
-            <span className="shlokaHeaderIcon">
-              <BookMarked size={17} />
-            </span>
+    <Room
+      title="Sanskrit Shloka Library"
+      sanskrit="श्लोकाः"
+      subtitle="Verses to keep, with their meaning and what they might ask of an ordinary day."
+      art="hermitage"
+      focus="50% 45%"
+      tabs={PERSONAS}
+      tab={persona}
+      onTab={setPersona}
+      onClose={onClose}
+    >
+      <p className="roomLede">{PERSONAS.find((p) => p.id === persona).blurb}</p>
+      <div className="verseList">
+        {shlokasFor(persona).map((s) => (
+          <article key={s.id} className="verse">
+            <figure>
+              <Picture id={s.image} />
+              <figcaption><Credit id={s.image} /></figcaption>
+            </figure>
             <div>
-              <h2>Sanskrit Shloka Library</h2>
-              <p>Verses from the Valmiki Ramayana, with translation and life application.</p>
+              <p className="verseDeva" lang="sa">{s.devanagari.replace(/ ([।॥])/g, "\u00a0$1")}</p>
+              <p className="verseRoman">{s.transliteration}</p>
+              <p className="verseMeaning">{s.translation}</p>
+              <cite>{s.source}</cite>
+              <p>{s.explanation}</p>
+              <button className="quietBtn" onClick={() => ask(s)} type="button">Ask about this</button>
             </div>
-          </div>
-          <button className="shlokaCloseBtn" onClick={onClose} title="Close">
-            <X size={18} />
-          </button>
-        </div>
-
-        <div className="audioModeBar">
-          <div className="audioModeHead">
-            <Headphones size={14} />
-            <span>Audio mode — devotional Sanskrit chants, not verse-matched recordings</span>
-          </div>
-          <div className="audioModeRow">
-            <button className="audioPlayBtn" onClick={togglePlay} type="button" title={playing ? "Pause" : "Play"}>
-              {playing ? <Pause size={15} /> : <Play size={15} />}
-            </button>
-            <div className="audioModeMeta">
-              <b>{chant.title}</b>
-              <span>{chant.blurb}</span>
-            </div>
-            <a className="audioDownloadBtn" href={chant.src} download title={`Download ${chant.title}`}>
-              <Download size={14} />
-            </a>
-          </div>
-          <div className="audioChantTabs">
-            {CHANTS.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={"audioChantTab" + (c.id === chantId ? " active" : "")}
-                onClick={() => pickChant(c.id)}
-              >
-                {c.title}
-              </button>
-            ))}
-          </div>
-          <audio
-            ref={audioRef}
-            src={chant.src}
-            onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
-            onEnded={() => setPlaying(false)}
-          />
-          <p className="audioModeAttribution">
-            {chant.license} — {chant.attribution}
-          </p>
-        </div>
-
-        <div className="shlokaTabs">
-          {PERSONAS.map((p) => (
-            <button
-              key={p.id}
-              className={"shlokaTab" + (p.id === persona ? " active" : "")}
-              onClick={() => setPersona(p.id)}
-              type="button"
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
-        {activePersona && <p className="shlokaPersonaBlurb">{activePersona.blurb}</p>}
-
-        <div className="shlokaList">
-          {shlokas.map((s) => (
-            <article key={s.id} className="shlokaCard">
-              <p className="shlokaDevanagari">{s.devanagari}</p>
-              <p className="shlokaTransliteration">{s.transliteration}</p>
-              <p className="shlokaTranslation">{s.translation}</p>
-              <div className="shlokaSourceRow">
-                <span className="shlokaSource">{s.source}</span>
-              </div>
-              <p className="shlokaExplanation">{s.explanation}</p>
-              <button className="shlokaAskBtn" onClick={() => ask(s)} type="button">
-                <MessageCircleQuestion size={14} />
-                Ask about this
-              </button>
-            </article>
-          ))}
-        </div>
+          </article>
+        ))}
       </div>
-    </div>
+      <h3 className="roomHeading">Listen</h3>
+      <ChantPlayer />
+    </Room>
   );
 }

@@ -6,7 +6,8 @@
 //
 // Grouped by persona — a lens for which life questions each verse speaks to
 // most directly. The verses are not exclusive to that persona; the grouping
-// is a starting point for reflection, not a claim of ownership.
+// is a starting point for reflection, not a claim of ownership. `image` is a picture id (pictures.jsx)
+// from the same part of the story as the verse.
 
 export const PERSONAS = [
   { id: "seva", label: "Seva & Devotion", blurb: "For anyone in service — temple, community, or quiet daily duty." },
@@ -20,6 +21,7 @@ export const SHLOKAS = [
   // ---------------- Seva & Devotion ----------------
   {
     id: "seva-sabari",
+    image: "place:pampa",
     persona: "seva",
     devanagari:
       "तेषाम् इच्छामि अहं गन्तुं समीपं भावितात्मनाम् । मुनीनाम् आश्रमो येषाम् अहं च परिचारिणी ॥",
@@ -34,6 +36,7 @@ export const SHLOKAS = [
   },
   {
     id: "seva-lakshmana",
+    image: "forest",
     persona: "seva",
     devanagari:
       "धनुरादाय सशरं खनित्रपिटकाधरः । अग्रतस्ते गमिष्यामि पन्थानमनुदर्शयन् ॥",
@@ -48,6 +51,7 @@ export const SHLOKAS = [
   },
   {
     id: "seva-hanuman-dasa",
+    image: "ashoka-grove",
     persona: "seva",
     devanagari: "अहं कोसलराजस्य दासः पवनसम्भवः । हनुमानिति सर्वत्र नाम विश्रावितं मया ॥",
     transliteration:
@@ -61,6 +65,7 @@ export const SHLOKAS = [
   },
   {
     id: "seva-chalisa-32",
+    image: "allies",
     persona: "seva",
     devanagari: "राम रसायन तुम्हरे पासा । सदा रहो रघुपति के दासा ॥",
     transliteration: "rāma rasāyana tumhare pāsā | sadā raho raghupati ke dāsā ||",
@@ -75,6 +80,7 @@ export const SHLOKAS = [
   // ---------------- Modern Professional ----------------
   {
     id: "dev-narada",
+    image: "hermitage",
     persona: "developer",
     devanagari:
       "को न्वस्मिन्साम्प्रतं लोके गुणवान्कश्च वीर्यवान् । धर्मज्ञश्च कृतज्ञश्च सत्यवाक्यो दृढव्रतः ॥",
@@ -89,6 +95,7 @@ export const SHLOKAS = [
   },
   {
     id: "dev-abhayam",
+    image: "vibhishana",
     persona: "developer",
     devanagari:
       "सकृदेव प्रपन्नाय तवास्मीति च याचते । अभयं सर्वभूतेभ्यो ददाम्येतद्व्रतं मम ॥",
@@ -103,6 +110,7 @@ export const SHLOKAS = [
   },
   {
     id: "dev-chalisa-36",
+    image: "monkey-battle",
     persona: "developer",
     devanagari: "संकट कटै मिटै सब पीरा । जो सुमिरै हनुमत बलबीरा ॥",
     transliteration: "sankat kaṭai miṭai sab pīrā, jo sumirai hanumat balabīrā",
@@ -115,6 +123,7 @@ export const SHLOKAS = [
   },
   {
     id: "dev-chalisa-doha2",
+    image: "hanuman-sun",
     persona: "developer",
     devanagari:
       "बुद्धिहीन तनु जानिके, सुमिरौं पवन-कुमार । बल बुधि बिद्या देहु मोहिं, हरहु कलेस बिकार ॥",
@@ -131,6 +140,7 @@ export const SHLOKAS = [
   // ---------------- Family & Parenting ----------------
   {
     id: "parent-word",
+    image: "kaikeyi",
     persona: "parent",
     devanagari:
       "तद्ब्रूहि वचनं देवि राज्ञो यदभिकाङ्क्षितम्। करिष्ये प्रतिजाने च रामो द्विर्नाभिभाषते।।",
@@ -145,6 +155,7 @@ export const SHLOKAS = [
   },
   {
     id: "parent-lakshmana-loyalty",
+    image: "viradha",
     persona: "parent",
     devanagari:
       "न देवलोकाक्रमणं नामरत्वमहं वृणे। ऐश्वर्यं वापि लोकानां कामये न त्वया विना।।",
@@ -159,6 +170,7 @@ export const SHLOKAS = [
   },
   {
     id: "parent-putra",
+    image: "bharata-journey",
     persona: "parent",
     devanagari:
       "पुन्नाम्नो नरकाद् यस्मात् पितरं त्रायते सुतः। तस्मात् पुत्र इति प्रोक्तः पितॄन् यः पाति सर्वतः।।",
@@ -173,6 +185,7 @@ export const SHLOKAS = [
   },
   {
     id: "parent-sita",
+    image: "bharadvaja",
     persona: "parent",
     devanagari:
       "यदि त्वं प्रस्थितो दुर्गं वनमद्यैव राघव। अग्रतस्ते गमिष्यामि मृद्नन्ती कुशकण्टकान्।।",
@@ -189,6 +202,7 @@ export const SHLOKAS = [
   // ---------------- Student & Learner ----------------
   {
     id: "student-bala-atibala",
+    image: "ahalya",
     persona: "student",
     devanagari:
       "बलामतिबलां चैव पठतस्तात राघव । न सौभाग्ये न दाक्ष्ये न ज्ञाने बुद्धिनिश्चये ॥ एतद्विद्याद्वयं लब्ध्वा न भवेत्सदृशस्तव ।",
@@ -203,6 +217,7 @@ export const SHLOKAS = [
   },
   {
     id: "student-narada",
+    image: "coronation",
     persona: "student",
     devanagari:
       "इक्ष्वाकुवंशप्रभवो रामो नाम जनैः श्रुतः । नियतात्मा महावीर्यो द्युतिमान् धृतिमान् वशी ॥ बुद्धिमान् नीतिमान् वाग्मी श्रीमान् शत्रुनिबर्हणः ॥",
@@ -217,6 +232,7 @@ export const SHLOKAS = [
   },
   {
     id: "student-chalisa-7",
+    image: "lanka-garden",
     persona: "student",
     devanagari: "विद्यावान गुनी अति चातुर । राम काज करिबे को आतुर ॥",
     transliteration: "vidyāvāna gunī ati cātura, rāma kāja karibe ko ātura",
@@ -231,6 +247,7 @@ export const SHLOKAS = [
   // ---------------- Facing Hardship ----------------
   {
     id: "hardship-composure",
+    image: "dasharatha",
     persona: "hardship",
     devanagari:
       "तदप्रियममित्रघ्नो वचनं मरणोपमम् । श्रुत्वा न विव्यथे रामः कैकेयीं चेदमब्रवीत् ॥",
@@ -245,6 +262,7 @@ export const SHLOKAS = [
   },
   {
     id: "hardship-kausalya-grief",
+    image: "paduka",
     persona: "hardship",
     devanagari:
       "अयं हि मां दीपयते समुत्थितस्तनूजशोकप्रभवो हुताशनः । महीमिमां रश्मिभिरुत्तमप्रभो यथा निदाघे भगवान् दिवाकरः ॥",
@@ -259,6 +277,7 @@ export const SHLOKAS = [
   },
   {
     id: "hardship-sita-resolve",
+    image: "ashoka",
     persona: "hardship",
     devanagari:
       "शक्या लोभयितुं नाहमैश्वर्येण धनेन वा । अनन्या राघवेणाहं भास्करेण प्रभा यथा ॥",
@@ -273,6 +292,7 @@ export const SHLOKAS = [
   },
   {
     id: "hardship-chalisa-36",
+    image: "ashoka-grove",
     persona: "hardship",
     devanagari: "सङ्कट कटै मिटै सब पीरा । जो सुमिरै हनुमत बलबीरा ॥",
     transliteration: "saṅkaṭa kaṭai miṭai sab pīrā, jo sumirai hanumat balabīrā",

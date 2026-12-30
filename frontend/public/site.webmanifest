@@ -1,0 +1,13 @@
+{
+  "name": "Grantha",
+  "short_name": "Grantha",
+  "description": "Ask the Ramayana, the Gita and the Puranas. Every answer cites its page.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#36100a",
+  "theme_color": "#4a1a0e",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
