@@ -114,6 +114,55 @@ Then in a browser: landing page loads with the new logo (and a smooth fade-in on
 Ramayana describe multiple worlds?" → sign up → reload: the page is clean,
 and the conversation is under "Recent".
 
+## Release of 2026-12-31: new index, streaming, admin-only uploads
+Allow about 5 minutes of downtime. This replaces the search index, because the old one contained a private document.
+
+**A. On the Mac, from the repo root** (the site stays up; about 490 MB):
+```bash
+rsync -avP --delete backend/chroma_store/ grantha@<VPS_IP>:/opt/grantha/backend/chroma_store_new/
+```
+
+**B. On the server, as `grantha`:**
+```bash
+ssh grantha@<VPS_IP>
+cd /opt/grantha
+git status --short                      # should print nothing; if not, stop and look
+python3 -c "import sqlite3; c=sqlite3.connect('backend/chroma_store_new/chroma.sqlite3'); print(c.execute('pragma quick_check').fetchone(), c.execute('select count(*) from embeddings').fetchone())"
+                                        # expect ('ok',) (60727,)
+sudo systemctl stop grantha
+tar czf ~/grantha-accounts-$(date +%F).tgz -C backend instance     # accounts and chats
+cp /etc/nginx/sites-available/grantha ~/nginx-grantha.before
+git pull --ff-only
+cd backend && source .venv/bin/activate && uv pip install -r requirements.txt
+nano .env                               # OPENAI_MODEL=gpt-4.1-mini, and check ADMIN_EMAILS has your email
+cd ../frontend && npm ci && npm run build && cd ..
+mv backend/chroma_store backend/chroma_store_old && mv backend/chroma_store_new backend/chroma_store
+sudo cp deploy/grantha.service /etc/systemd/system/ && sudo systemctl daemon-reload
+```
+
+**C. Turn on streaming in nginx.** Run `sudo nano /etc/nginx/sites-available/grantha`. In the server block that has
+`listen 443`, paste the whole `location = /api/chat { ... }` block from `deploy/nginx-grantha.conf` above
+`location /api/`. Don't replace the file: certbot has edited it. Then:
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+sudo systemctl start grantha
+journalctl -u grantha -f                # wait for the models to load, then Ctrl+C
+```
+
+**D. Check:** `curl https://askgrantha.com/api/health`, then ask a question on the site. The words should arrive bit by
+bit, and a reload should show a clean page with the conversation under "Recent".
+
+**E. Delete the old index**, only once D works. This cannot be undone:
+```bash
+rm -rf /opt/grantha/backend/chroma_store_old
+ls ~/*.tgz                              # earlier backups that include chroma_store hold the private document too
+```
+Hostinger snapshots taken before this release also contain it. Take a new snapshot, then delete the older ones.
+
+**To go back** (before E): stop the service, `mv backend/chroma_store backend/chroma_store_new`,
+`mv backend/chroma_store_old backend/chroma_store`, `git checkout 0369872`, rebuild the frontend, start the service.
+The added database column is harmless to the old version.
+
 ## Updating later
 ```bash
 cd /opt/grantha && git pull

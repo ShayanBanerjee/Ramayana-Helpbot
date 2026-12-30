@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 
 from flask import Blueprint, jsonify, request
 
-from src.auth import admin_required
+from src.permissions import admin_required
 from src.extensions import db
 from src.models import AppSetting, GuestSession, Message, User
 

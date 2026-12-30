@@ -179,8 +179,8 @@ python ingest.py
 ```
 
 ### Option B — Upload PDFs from the UI
-Log in, then use the "Upload PDFs" item in the sidebar (or the paperclip icon in the message box).
-Calls `POST /api/ingest` (requires login).
+Log in as an admin (`ADMIN_EMAILS` in `.env`), then use the "Upload PDFs" item in the sidebar (or the paperclip icon in the message box).
+Calls `POST /api/ingest` (admins only, because every reader can search what is added).
 
 ---
 
@@ -249,7 +249,7 @@ npm run test:watch
 | GET | `/api/chat/conversations` | the caller's 30 most recent conversations, and `guest: {remaining, limit}` |
 | GET | `/api/chat/history?conversation=<id>` | one conversation, or everything without the parameter |
 | POST | `/api/chat/clear` | `{ conversation_id }` deletes one conversation; an empty body deletes all. Doesn't reset the guest quota |
-| POST | `/api/ingest` | **requires login.** multipart, field `files` (one or many PDFs) |
+| POST | `/api/ingest` | **admins only.** multipart, field `files` (one or many PDFs) |
 
 `/api/chat` returns `403 guest_limit_reached` after 5 guest questions and `503 busy` when full. With `stream: true` it
 sends one JSON object per line: `stage`, `agent` and `token` events, then `done` (the whole answer) or `error`.

@@ -552,15 +552,17 @@ export default function App() {
   const renderComposer = (variant) => (
     <div className={"composer" + (variant === "landing" ? " landing" : "")}>
       <div className="composerInner">
-        <button
-          className="attachBtn"
-          onClick={() => (user ? fileInputRef.current?.click() : setAuthGate("voluntary"))}
-          disabled={busy}
-          title={user ? "Attach PDFs" : "Sign in to upload PDFs"}
-          type="button"
-        >
-          <Paperclip size={17} />
-        </button>
+        {user?.is_admin && (
+          <button
+            className="attachBtn"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={busy}
+            title="Add PDFs to the shared library"
+            type="button"
+          >
+            <Paperclip size={17} />
+          </button>
+        )}
         <input
           className="input"
           placeholder={busy ? "Working..." : "Ask about Rama, Sita, dharma, the Self..."}
@@ -650,7 +652,7 @@ export default function App() {
               </div>
             )}
 
-            {user && (
+            {user?.is_admin && (
               <button className="navItem" onClick={() => fileInputRef.current?.click()} disabled={busy}>
                 <Upload size={16} />
                 Upload PDFs

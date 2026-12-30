@@ -1,5 +1,7 @@
 import io
 
+import pytest
+
 from src.models import GUEST_MESSAGE_LIMIT
 from tests.conftest import signup
 
@@ -9,20 +11,31 @@ def test_ingest_requires_login(client, fake_hybrid_index):
     assert r.status_code == 401
 
 
-def test_ingest_requires_files(client, fake_hybrid_index):
+def test_ingest_refuses_ordinary_accounts(app, client, fake_hybrid_index, monkeypatch):
+    app.config["ADMIN_EMAILS"] = ["someone-else@example.com"]
+    monkeypatch.setattr("src.chat.ingest_pdfs_into_vectorstore", lambda *a: pytest.fail("must not index"))
+    signup(client)
+    data = {"files": (io.BytesIO(b"%PDF-1.4"), "private.pdf")}
+    assert client.post("/api/ingest", data=data, content_type="multipart/form-data").status_code == 403
+
+
+def test_ingest_requires_files(app, client, fake_hybrid_index):
+    app.config["ADMIN_EMAILS"] = ["user@example.com"]
     signup(client)
     r = client.post("/api/ingest", data={}, content_type="multipart/form-data")
     assert r.status_code == 400
 
 
-def test_ingest_rejects_non_pdf(client, fake_hybrid_index):
+def test_ingest_rejects_non_pdf(app, client, fake_hybrid_index):
+    app.config["ADMIN_EMAILS"] = ["user@example.com"]
     signup(client)
     data = {"files": (io.BytesIO(b"not a pdf"), "notes.txt")}
     r = client.post("/api/ingest", data=data, content_type="multipart/form-data")
     assert r.status_code == 400
 
 
-def test_ingest_indexes_pdf_and_refreshes_hybrid_index(client, fake_hybrid_index, monkeypatch):
+def test_ingest_indexes_pdf_and_refreshes_hybrid_index(app, client, fake_hybrid_index, monkeypatch):
+    app.config["ADMIN_EMAILS"] = ["user@example.com"]
     signup(client)
 
     refreshed = {"called": False}

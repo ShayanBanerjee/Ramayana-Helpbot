@@ -7,13 +7,14 @@ import threading
 import uuid
 
 from flask import Blueprint, Response, current_app, jsonify, request
-from flask_login import current_user, login_required
+from flask_login import current_user
 from sqlalchemy import func
 
 from src.extensions import db
 from src.ingestion import ingest_pdfs_into_vectorstore
 from src.llm import explain_failure
 from src.models import GUEST_COOKIE_NAME, GUEST_MESSAGE_LIMIT, GuestSession, Message
+from src.permissions import admin_required
 from src.rag import answer_question
 
 chat_bp = Blueprint("chat", __name__)
@@ -322,9 +323,9 @@ def clear_chat():
 
 
 @chat_bp.post("/ingest")
-@login_required
+@admin_required
 def ingest():
-    """Upload one or more PDFs and index them into Chroma + the hybrid index."""
+    """Upload PDFs into the index. Admins only: whatever is added here becomes searchable by every reader."""
     files = request.files.getlist("files")
     if not files:
         return jsonify({"error": "No files uploaded. Use form-data key 'files'."}), 400

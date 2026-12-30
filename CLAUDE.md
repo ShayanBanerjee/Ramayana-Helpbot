@@ -80,7 +80,7 @@ Both servers must be running for the app to work end-to-end (backend on 8080, fr
   All four login paths (signup, login, both OAuth callbacks) call `_claim_guest_session_for(user)` right after
   `login_user()` — see "Guest sessions" below.
 - `src/chat.py` (`chat_bp`) — `/health`, `/chat/history`, `/chat` (POST), `/chat/clear`, `/ingest`
-  (POST, `@login_required` — guests can't upload PDFs). `/chat` and `/chat/history` work for **both**
+  (POST, `@admin_required` from `src/permissions.py`: uploads join the index every reader searches). `/chat` and `/chat/history` work for **both**
   authenticated users and anonymous guests (see below) — there's no `@login_required` on them; the actor is
   resolved inline (`current_user.is_authenticated` vs. the `guest_id` cookie). Reads `hybrid_index`/`vectorstore`
   off `current_app.extensions` rather than a module global (this is what makes the route testable with a fake
@@ -310,7 +310,7 @@ special here: the transcript stays on screen, and its conversation id now belong
 - RAG components live on `app.extensions`, not module globals — routes must read them via `current_app.extensions`
   so tests can inject fakes per-app-instance.
 - `/api/chat` and `/api/chat/history` intentionally allow BOTH authenticated users and anonymous guests — don't
-  add `@login_required` back to them. `/api/ingest` stays `@login_required` (guests can't upload PDFs).
+  add `@login_required` back to them. `/api/ingest` stays `@admin_required`: an upload is searchable by everyone.
 - The `Message.user_id` / `Message.guest_session_id` "exactly one set" invariant is enforced by a DB
   `CheckConstraint`, not just Python — any new code path that creates a `Message` must set exactly one, or the
   insert raises `IntegrityError` (by design; don't work around it by relaxing the constraint).
