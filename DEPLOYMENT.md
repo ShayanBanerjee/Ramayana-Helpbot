@@ -86,9 +86,9 @@ Dashboard, Connections shows what is missing and the addresses to register. Put 
 | Razorpay | 3.6% | 2% + 1% for subscriptions, with GST; their pages disagree about the subscription fee, so check your contract |
 | Dollar | ₹92.40 | December 2026 |
 | Server | ₹900 a month | a guess: put your real bill in |
-| Credit | $0.0007 | until 50 answers have been measured, then the real cost |
+| Credit | $0.00075 | until 50 answers have been measured, then the real cost |
 
-With these, one Pro month leaves about 45% of the price after tax if a reader spends every credit, and about 78% if they spend a third.
+With these, one Pro month leaves about 41% of the price after tax if a reader spends every credit, and about 77% if they spend a third.
 Model prices are in `backend/src/ledger.py`: compare them with OpenAI's price page before you sell.
 
 ## Troubleshooting

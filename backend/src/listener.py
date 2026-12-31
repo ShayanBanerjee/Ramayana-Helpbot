@@ -92,4 +92,3 @@ def read(question: str) -> Listener:
             continue
         return listener
     return _OPEN
-

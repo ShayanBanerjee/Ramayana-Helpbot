@@ -23,10 +23,11 @@ from src.prompts import (
     MODERATION_BLOCKED_RESPONSE,
     OFF_TOPIC_RESPONSE,
     SMALLTALK_SYSTEM_PROMPT,
+    TOPIC_NOTE,
     USER_PROMPT_TEMPLATE,
 )
 from src.quotes import verify
-from src.vocabulary import bridge
+from src.vocabulary import books_for, bridge
 
 
 # Questions about "multiverse" / other worlds / cosmic structure. The Valmiki
@@ -54,6 +55,7 @@ def expand_cosmology_query(search_query: str) -> str:
 
 
 LANDMARK_SCORE = 1.0
+BESIDE_LANDMARKS = 3  # ranked passages added when the landmarks already carry the story
 MAX_LANDMARKS = 6  # pages, of about two chunks each: enough to be sure, not enough to drown the rest
 
 
@@ -187,7 +189,9 @@ def _add_usage(*usages: Dict[str, int]) -> Dict[str, int]:
 
 def _retrieve_for(agent: Optional[Agent], search_query: str, hybrid_index, k, fetch_k, score_threshold):
     meaning, topic_terms, landmarks = bridge(search_query)
-    if agent is None and not topic_terms and not landmarks:
+    named, topic = books_for(search_query)
+    books = named or (agent.sources if agent else ())
+    if agent is None and not topic_terms and not landmarks and not books:
         return hybrid_index.retrieve(search_query, k=k, fetch_k=fetch_k, score_threshold=score_threshold)
     # Topic vocabulary is specific; the agent's own terms are a fallback for when there is none.
     extra = topic_terms or (agent.search_terms if agent else "")
@@ -197,14 +201,21 @@ def _retrieve_for(agent: Optional[Agent], search_query: str, hybrid_index, k, fe
         k=k,
         fetch_k=fetch_k,
         score_threshold=score_threshold,
-        prefer_sources=agent.sources if agent else (),
-        rerank_query=hint or search_query,
+        prefer_sources=books,
+        rerank_query=hint or topic or search_query,
     )
+    if named and not any((d.metadata or {}).get("source_file") in named for d, _ in found):
+        # The topic alone missed the book that was asked for, so look again with the question whole.
+        again = hybrid_index.retrieve(search_query, k=k, fetch_k=fetch_k, score_threshold=score_threshold, prefer_sources=named)
+        found = [p for p in again if (p[0].metadata or {}).get("source_file") in named] + found
     # Hand-verified passages come first at full relevance; ranking fills in around them.
     own = [mark for mark in (agent.landmarks if agent else ()) if mark not in landmarks]
     key_docs = hybrid_index.passages([*own, *landmarks][:MAX_LANDMARKS])
     key_texts = {d.page_content for d in key_docs}
-    return [(d, LANDMARK_SCORE) for d in key_docs] + [p for p in found if p[0].page_content not in key_texts]
+    beside = [p for p in found if p[0].page_content not in key_texts]
+    if len({(d.metadata or {}).get("page") for d in key_docs}) >= 3:
+        beside = beside[:BESIDE_LANDMARKS]
+    return [(d, LANDMARK_SCORE) for d in key_docs] + beside
 
 
 def _guidance_for(agent: Agent, question: str) -> str:
@@ -344,6 +355,9 @@ def answer_question(
         if agent:
             prompt += "\n\n" + AGENT_GUIDANCE_TEMPLATE.format(guidance=_guidance_for(agent, question))
             meta["persona" if persona else "agent"] = agent.id
+        about = bridge(search_query)[0]
+        if about:
+            prompt += "\n\n" + TOPIC_NOTE.format(about=about)
         if cosmology:
             prompt += "\n\n" + COSMOLOGY_GUIDANCE
         # A character keeps their own voice, except with someone who is hurting.

@@ -16,6 +16,7 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | **Granthalaya** | Illustrated stories and essays: the hard episodes of the epic, the origins of its characters, and tales from the Puranas such as the descent of the Ganga and Bali's three steps of land. |
 | **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |
 | **Who am I?** | A guided inquiry through the five sheaths of Vedanta. |
+| **Questions to sit with** | The quiet corner: 18 questions about the self, dreams, other universes and the Nagas, each answered from a page you can look up. |
 | **Manuscript mode** | Read the cited passages as palm leaves. |
 | **Also** | A shloka library, a map of Rama's road with photographs of 31 real places, a prompt library, and chanting sessions. |
 

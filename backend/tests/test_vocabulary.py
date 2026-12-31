@@ -1,8 +1,12 @@
+import re
+from pathlib import Path
+
 import pytest
 
 from src import corpus as c
+from src.rag import MAX_LANDMARKS
 from src.retrieval import _tokenize
-from src.vocabulary import bridge
+from src.vocabulary import books_for, bridge
 
 
 @pytest.mark.parametrize("question, word", [
@@ -123,4 +127,82 @@ def test_stories_of_the_universe_reach_their_pages():
     ("Was Rama unfair to Sita?", (c.UTTARA_KANDA, 180)),
 ])
 def test_everyday_wording_reaches_the_page(question, page):
+    assert page in bridge(question)[2]
+
+
+QUIET_PAGES = {
+    "last-light": (c.UPANISHADS_2, 221), "two-birds": (c.UPANISHADS_2, 96), "maitreyi": (c.UPANISHADS_2, 167),
+    "nachiketas": (c.UPANISHADS_2, 64), "dream-carpenter": (c.UPANISHADS_2, 222), "gadhi": (c.YOGA_VASISHTHA, 408),
+    "gargi": (c.UPANISHADS_2, 189), "crow": (c.YOGA_VASISHTHA, 524), "another-brahma": (c.DEVI_BHAGAVATA, 96),
+    "many-ayodhyas": (c.RAMCHARITMANAS, 611), "ten-brothers": (c.YOGA_VASISHTHA, 193), "kaliya": (c.VISHNU_DUTT, 407),
+    "patala": (c.VISHNU_DUTT, 151), "wager": (c.DEVI_BHAGAVATA, 89), "snake-sacrifice": (c.DEVI_BHAGAVATA, 87),
+    "surasa": (c.VALMIKI, 1419), "serpent-bonds": (c.VALMIKI, 1661), "rope": (c.VEDANTA_SUTRAS_1, 385),
+}
+
+
+def test_every_quiet_question_reaches_the_page_it_quotes():
+    source = (Path(__file__).parents[2] / "frontend/src/quietData.js").read_text(encoding="utf-8")
+    asks = dict(re.findall(r'^    id: "([\w-]+)", group:.*?^    ask: "([^"]+)"', source, re.M | re.S))
+    assert asks.keys() == QUIET_PAGES.keys()
+    for name, page in QUIET_PAGES.items():
+        assert page in bridge(asks[name])[2][:MAX_LANDMARKS], name
+
+
+@pytest.mark.parametrize("question, page", [
+    ("Who are the Nagas?", (c.VISHNU_DUTT, 151)),
+    ("Is there a multiverse in the Puranas?", (c.RAMCHARITMANAS, 612)),
+    ("Why do snakes have a forked tongue?", (c.DEVI_BHAGAVATA, 90)),
+    ("Who is the goddess Manasa?", (c.DEVI_BHAGAVATA, 733)),
+])
+def test_nagas_and_worlds_in_everyday_words(question, page):
+    assert page in bridge(question)[2]
+
+
+def test_naga_topic_leaves_other_nagas_alone():
+    assert not bridge("Who are the naga sadhus at the Kumbh?")[2]
+    assert not bridge("Where is lake Manasa Sarovar?")[2]
+
+
+def test_a_story_carried_by_its_landmarks_gets_few_passages_beside_them():
+    from langchain_core.documents import Document
+    from src.rag import BESIDE_LANDMARKS, _retrieve_for
+
+    class Index:
+        def retrieve(self, *_, **__):
+            return [(Document(page_content=f"other {i}", metadata={"page": 900 + i}), 0.5) for i in range(6)]
+
+        def passages(self, marks):
+            return [Document(page_content=f"{m}", metadata={"page": m[1]}) for m in marks]
+
+    many = _retrieve_for(None, "How did Hanuman get past Surasa?", Index(), 6, 20, 0.25)
+    assert len(many) == 3 + BESIDE_LANDMARKS
+    few = _retrieve_for(None, "What happens to Queen Lila?", Index(), 6, 20, 0.25)
+    assert len(few) == 2 + 6
+
+
+@pytest.mark.parametrize("question, book, topic", [
+    ("What does the Gita say about anger?", c.GITA, "anger"),
+    ("What does Tulsidas say about faith?", c.RAMCHARITMANAS, "faith"),
+    ("Who is praised in the Devi Bhagavata?", c.DEVI_BHAGAVATA, ""),
+    ("Was Lakshmana ever angry with Rama?", c.VALMIKI, ""),
+])
+def test_a_named_book_or_hero_points_at_the_right_shelf(question, book, topic):
+    books, asked = books_for(question)
+    assert book in books and asked == topic
+
+
+def test_book_names_do_not_overlap():
+    assert c.BHAGAVATA not in books_for("What is in the Devi Bhagavata?")[0]
+    assert c.BHAGAVATA not in books_for("What is in the Bhagavad Gita?")[0]
+    assert books_for("What is karma?") == ((), "")
+
+
+@pytest.mark.parametrize("question, page", [
+    ("How did Sita spend her days in Lanka?", (c.VALMIKI, 1447)),
+    ("Who was Jatayu?", (c.VALMIKI, 1045)),
+    ("What does the Gita say about anger?", (c.GITA, 63)),
+    ("How did Hanuman burn Lanka?", (c.VALMIKI, 1510)),
+    ("Why did Kaikeyi ask for the exile?", (c.VALMIKI, 359)),
+])
+def test_the_scene_itself_is_read_not_a_summary_of_it(question, page):
     assert page in bridge(question)[2]

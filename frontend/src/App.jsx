@@ -29,6 +29,7 @@ import {
   Landmark,
   LibraryBig,
   Eye,
+  Feather,
   ChevronDown,
   Drama,
   Atom,
@@ -64,6 +65,7 @@ const ROOMS = {
   Drishti: () => import("./Drishti"),
   Granthalaya: () => import("./Granthalaya"),
   Legends: () => import("./Legends"),
+  Manana: () => import("./Manana"),
   Manuscript: () => import("./Manuscript"),
   Palette: () => import("./Palette"),
   Plans: () => import("./Plans"),
@@ -76,7 +78,7 @@ const ROOMS = {
   Vijnana: () => import("./Vijnana"),
 };
 const [
-  AtmaVichara, AuraCleaning, AyodhyaSpecial, ContactPanel, Discover, Drishti, Granthalaya, Legends, Manuscript,
+  AtmaVichara, AuraCleaning, AyodhyaSpecial, ContactPanel, Discover, Drishti, Granthalaya, Legends, Manana, Manuscript,
   Palette, Plans, PromptLibrary, Sabha, SacredMap, Saved, Settings, ShlokaLibrary, Vijnana,
 ] = Object.values(ROOMS).map((load) => lazy(load));
 const Dashboard = lazy(() => import("./Dashboard")); // readers never need to download it
@@ -274,7 +276,7 @@ export default function App() {
   const [site, setSite] = useState(SITE);
   const [usage, setUsage] = useState(null); // credits, for those with an account
   const [model, setModel] = useState(null); // null = the site's own | "quick" | "thoughtful" | "deep"
-  const [room, setRoom] = useState(null); // null | { settings?: tab } | { plans } | { saved } | { discover?: tab } | { universe: id }
+  const [room, setRoom] = useState(null); // null | { settings?: tab } | { plans } | { saved } | { discover?: tab } | { universe: id } | { quiet: true or id }
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false); // the announcement, for this visit
   const [question, setQuestion] = useState("");
@@ -679,7 +681,7 @@ export default function App() {
   const isLanding = chat.length === 0;
   const ask = (text, opts) => send(text, { ...opts, suggested: true });
   const openRoom = (to) => {
-    if ("settings" in to || to.plans || to.saved || to.discover || to.universe) setRoom(to);
+    if ("settings" in to || to.plans || to.saved || to.discover || to.universe || to.quiet) setRoom(to);
     else if (to.shlokas) setShlokasOpen(true);
     else if (to.prompts) setPromptsOpen(true);
     else if (to.sabha) setSabhaOpen(true);
@@ -707,6 +709,7 @@ export default function App() {
     { label: "Scripture and science", open: { science: true } },
     { label: "Sanskrit Shlokas", open: { shlokas: true } },
     { label: "Who am I?", open: { atma: true } },
+    { label: "Questions to sit with", open: { quiet: true } },
     { label: "Daily Aura Cleaning", open: { aura: true } },
     { label: "Ayodhya Special", open: { ayodhya: true } },
     { label: "Sabha of guides", open: { sabha: true } },
@@ -828,6 +831,10 @@ export default function App() {
             <button className="navItem" onClick={() => setAtmaOpen(true)}>
               <Eye size={18} />
               Who am I?
+            </button>
+            <button className="navItem" onClick={() => setRoom({ quiet: true })}>
+              <Feather size={18} />
+              Questions to sit with
             </button>
             <button className="navItem" onClick={() => setShlokasOpen(true)}>
               <BookMarked size={18} />
@@ -1107,6 +1114,7 @@ export default function App() {
           <Discover key={room.discover || room.universe} initial={room.discover} entry={room.universe} featured={site.featured} onClose={() => setRoom(null)} onAsk={ask}
             onOpen={(to) => { setRoom(null); openRoom(to); }} />
         )}
+        {room?.quiet && <Manana key={room.quiet} initial={room.quiet} onClose={() => setRoom(null)} onAsk={ask} />}
         {paletteOpen && (
           <Palette rooms={roomList} onOpen={openRoom} onAsk={(text) => send(text)} onConversation={openConversation} onClose={() => setPaletteOpen(false)} />
         )}
@@ -1118,7 +1126,7 @@ export default function App() {
         {/* Readers type their own questions here, so these are not marked as suggested. */}
         {voices && <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />}
         {scienceOpen && <Vijnana initial={scienceOpen.entry} onClose={() => setScienceOpen(null)} onAsk={ask} />}
-        {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={ask} />}
+        {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={ask} onOpen={(to) => { setAtmaOpen(false); openRoom(to); }} />}
         {sabhaOpen && <Sabha onClose={() => setSabhaOpen(false)} selected={guide} onSelect={setGuide} onAsk={ask} />}
         {leaves && (
           <Manuscript

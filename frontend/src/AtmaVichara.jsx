@@ -8,7 +8,7 @@ import Room from "./Room";
  * the reader sets aside falls away from the figure, until only the light that
  * was behind all of them is left.
  */
-export default function AtmaVichara({ onClose, onAsk }) {
+export default function AtmaVichara({ onClose, onAsk, onOpen }) {
   const [step, setStep] = useState(0);
   const done = step >= KOSHAS.length;
   const kosha = KOSHAS[step];
@@ -66,6 +66,7 @@ export default function AtmaVichara({ onClose, onAsk }) {
               </p>
               <h3>“{kosha.claim}”</h3>
               <p>{kosha.inquiry}</p>
+              <p className="koshaBook">{kosha.book} <cite>{kosha.cite}</cite></p>
               <div className="atmaActions">
                 <button type="button" className="btnPrimary" onClick={() => setStep(step + 1)}>
                   Not this
@@ -103,6 +104,11 @@ export default function AtmaVichara({ onClose, onAsk }) {
           ))}
         </dl>
       </div>
+      {onOpen && (
+        <p className="atmaOnward">
+          <button type="button" className="quietBtn" onClick={() => onOpen({ quiet: true })}>More questions to sit with</button>
+        </p>
+      )}
     </Room>
   );
 }

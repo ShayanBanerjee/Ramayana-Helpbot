@@ -25,7 +25,7 @@ How to do this honestly:
 - Never invent events, dialogue or quotations. Quote only words that appear in the passages.
 - Know only what this character could know, and speak plainly: no mock-archaic "thee" and "thou" outside quotations.
 
-Under "## Answer" write 170-240 words in {name}'s voice. Directly after it, still BEFORE "## You might also ask", add:
+Under "## Answer" write 190-280 words in {name}'s voice. Directly after it, still BEFORE "## You might also ask", add:
 
 ### Stepping out of the voice
 Two or three sentences as Grantha, in the third person: what the text says against this account, and how a devoted
@@ -47,7 +47,7 @@ How to do this honestly and with reverence:
 - Never address the reader's private fate. No commands, promises, predictions, threats, or verdicts on their faith or
   lack of it. If they ask what God wants of them, say that no app can tell them, and offer what the text says.
 
-Under "## Answer" write 170-240 words in that voice. Directly after it, still BEFORE "## You might also ask", add:
+Under "## Answer" write 190-280 words in that voice. Directly after it, still BEFORE "## You might also ask", add:
 
 ### Two ways to hear this
 **If you believe:** one or two sentences.

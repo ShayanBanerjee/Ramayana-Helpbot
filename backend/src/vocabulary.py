@@ -57,10 +57,76 @@ _TOPICS = [
     (r"\bs[h]?abari\b|\bsavari\b", "Sabari, who waited years for Rama, gives him the fruit she has gathered",
      "Savari Sabari hermitage fruits Guru Rama", [(c.ADHYATMA, 98), (c.ADHYATMA, 99)]),
     # Other worlds and the size of things (universeData.js).
-    (r"multiverse|(?:many|other|parallel|countless|multiple|infinite) (?:universe|cosm)\w*|\blila\b(?!.*krishna)|brahm[aā]ndas?\b|mah[aā] ?vir[aā]t",
-     "Lila and Saraswati cross from one universe into another; countless Brahmandas in the pores of the Maha Virat",
-     "Lila Saraswati Jnanakasa Brahmin Padma creation universes atom Brahmanda pore Virat",
-     [(c.YOGA_VASISHTHA, 146), (c.YOGA_VASISHTHA, 151), (c.DEVI_BHAGAVATA, 610)]),
+    (r"\blila\b(?!.*krishna)", "Lila and Saraswati cross from one universe into another",
+     "Lila Saraswati Jnanakasa Brahmin Padma creation", [(c.YOGA_VASISHTHA, 146), (c.YOGA_VASISHTHA, 151)]),
+    (r"multiverse|(?:many|other|parallel|countless|multiple|infinite) (?:universe|cosm)\w*|brahm[aā]ndas?\b|mah[aā] ?vir[aā]t",
+     "Countless universes, each with its own Brahma, Vishnu and Shiva, in the pores of the Maha Virat (Devi Bhagavata), and inside the child Rama, where the crow Bhusundi, who tells it to Garuda, spent an age (Ramcharitmanas)",
+     "universes atom Brahmanda pore Virat separate Creator Vishnu Siva each world Avadh",
+     [(c.DEVI_BHAGAVATA, 610), (c.YOGA_VASISHTHA, 151), (c.RAMCHARITMANAS, 611), (c.RAMCHARITMANAS, 612), (c.DEVI_BHAGAVATA, 96)]),
+    (r"(?:another|other|second|met|meet).{0,24}\bbrahm[aā]\b.*(?:shiva|vishnu)|toe-?nail",
+     "Brahma, Vishnu and Shiva fly to other worlds, see another Brahma, Vishnu and Shiva, and find the Goddess on Mani Dvipa",
+     "car another Brahma Sankara Vishnu bewildered Mani Dvipa nails lotus feet", [(c.DEVI_BHAGAVATA, p) for p in (96, 97, 98, 99)]),
+    (r"k[aā]ka? ?bh?ush?und|crow.*\brama\b.*(?:mouth|child|throat|belly|inside)",
+     "The crow Bhusundi, who is telling Garuda the story, falls into the child Rama's mouth and sees innumerable universes, each with its own Ayodhya",
+     "Bhusundi belly multitudinous universes Avadh hundred years no other Rama", [(c.RAMCHARITMANAS, p) for p in (611, 612, 613)]),
+    (r"^(?!.*k[aā]ka)(?=.*bh?ush?und)|(?:earlier|previous|many|eleven) (?:ramas|ramayanas|valmikis)|twelve valmikis",
+     "The long-lived crow Bhusunda tells Vasistha what he saw in earlier creations: twelve Valmikis, eleven Ramas",
+     "Bhusunda crow Meru creations Vasistha eighth twelve Valmikis eleventh", [(c.YOGA_VASISHTHA, p) for p in (521, 522, 524, 525, 526)]),
+    (r"sons of (?:the brahmin )?indu\b|ten (?:sons|brothers|brahmas)", "The ten sons of the Brahmin Indu become ten Brahmas with ten worlds",
+     "Indu ten sons Brahma creations sun Akasa", [(c.YOGA_VASISHTHA, p) for p in (190, 191, 192, 193)]),
+    (r"\bg[aā]dhi\b(?!.*vish?w?[aā]mitra)", "Gadhi, bathing in a tank, sees himself die, be reborn an outcaste and reign as king of Keera",
+     "Gadhi Maya Vishnu tank Keera king elephant Katanja guest", [(c.YOGA_VASISHTHA, p) for p in (401, 402, 403, 406, 407, 408)]),
+    # ---- scenes readers ask for most. Prose summaries in the Puranas outrank Griffith's verse, so the scene itself is pinned.
+    (r"jat[aā]yu", "The old vulture Jatayu fights Ravana for Sita, wrecks his chariot, and dies in Rama's arms",
+     "Jatayus vulture king Ravan combat car wings bleeding", [(c.VALMIKI, p) for p in (1040, 1044, 1045, 1046, 1116, 1117)]),
+    (r"\bs[iī]t[aā]\b.*(?:\bin (?:la[nṅ]k[aā]|captiv)|captiv|a[sś]h?oka|prisoner)|a[sś]h?oka (?:grove|v[aā]n)",
+     "Hanuman finds Sita weeping under guard in the Asoka grove of Lanka; she turns her back on Ravana and refuses him",
+     "Asoka grove Sita fiends watched wept fasting Ravan wooing scorn", [(c.VALMIKI, p) for p in (1447, 1448, 1453, 1455, 1457)]),
+    (r"kaikey|manthar", "The maid Manthara works on Queen Kaikeyi, reminds her of Dasharatha's two boons, and Rama's exile is asked for",
+     "Kaikeyi Manthara boons Bharat throne banishment", [(c.VALMIKI, p) for p in (353, 357, 358, 359, 385)]),
+    (r"sh?[uū]rpa ?-?[nṇ]a[kg]h", "Shurpanakha, Ravana's sister, courts Rama in the forest, is mocked and disfigured, and calls for revenge",
+     "giantess Ravan sister Rama wife nose ears Khara", [(c.VALMIKI, p) for p in (901, 903, 904, 905)]),
+    (r"(?:burn\w*|fire|flames?|tail).*\bla[nṅ]k[aā]\b|\bla[nṅ]k[aā]\b.*(?:burn|fire|flame)|hanuman.*\btail\b",
+     "Ravana has Hanuman's tail set alight; Sita prays the fire will spare him, and he burns Lanka",
+     "Vanar tail cotton oil flame burning Lanka Vibhishan envoy", [(c.VALMIKI, p) for p in (1509, 1510, 1511, 1512)]),
+    (r"\bg[iī]t[aā]\b.*(?:ang(?:er|ry)|wrath)|(?:ang(?:er|ry)|wrath).*\bg[iī]t[aā]\b",
+     "From desire anger is produced, from anger want of discrimination, and then ruin; desire, wrath and avarice are the threefold way to hell",
+     "anger wrath desire attachment ravenous foe avarice", [(c.GITA, p) for p in (63, 69, 70, 129)]),
+    (r"sthita ?-?pra[jg]|steady[- ]mind|\bg[iī]t[aā]\b.*\b(?:wise|sage)\b", "The person of steady mind, whose heart is not agitated in calamity",
+     "steady mind sage calamities pleasures tortoise senses", [(c.GITA, 62), (c.GITA, 63), (c.GITA, 64)]),
+    # ---- the Upanishads' conversations
+    (r"light of man|(?:sun|moon|fire).*(?:gone|set|out)\b.*\blight\b|\blight\b.*(?:sun|moon).*(?:gone|set|out)\b",
+     "Janaka asks Yajnavalkya what is the light of man when sun, moon, fire and sound are gone",
+     "Ganaka light of man sun moon fire sound Self", [(c.UPANISHADS_2, p) for p in (220, 221)]),
+    (r"two birds", "Two birds on one tree: one eats the sweet fruit, the other looks on", "two birds inseparable friends tree fruit grieving",
+     [(c.UPANISHADS_2, 96), (c.UPANISHADS_2, 309)]),
+    (r"maitre[yi]+", "Yajnavalkya teaches Maitreyi that everything is dear for the love of the Self", "Maitreyi immortal wealth dear Self",
+     [(c.UPANISHADS_2, p) for p in (166, 167, 168)]),
+    (r"\bg[aā]rg[iī]\b", "Gargi asks Yajnavalkya in what the worlds are woven, like warp and woof", "Gargi warp woof woven Akshara imperishable",
+     [(c.UPANISHADS_2, p) for p in (188, 189, 195, 196)]),
+    (r"\bdream(?:s|ing|t)?\b.*(?:wak|awake|real|upanishad|gaudapada)|(?:wak\w*|awake|gaudapada).*\bdream",
+     "In dream there are no real chariots, horses or roads, but he creates them; waking compared with dream",
+     "dream waking chariots horses roads illusion hungry", [(c.UPANISHADS_2, 222), (c.MANDUKYA, 96), (c.MANDUKYA, 98)]),
+    # ---- the Nagas. "Naga sadhu" is a different word: an order of ascetics.
+    (r"k[aā]liya\b", "Krishna subdues the serpent Kaliya in the Yamuna; Kaliya says he acted by the nature he was given",
+     "Kaliya serpent-king hood Yamuna danced crooked nature punishment", [(c.VISHNU_DUTT, p) for p in (404, 406, 407, 408)]),
+    (r"\bkadr[uū]\b|vinat[aā]\b|^(?!.*suras).*mother of (?:the )?(?:nagas|snakes|serpents)|forked tongue",
+     "Kadru, mother of snakes, cheats Vinata in the wager on the sun's horse; Garuda frees his mother",
+     "Kadru Vinata horse black wager slave Garuda nectar kusa tongues", [(c.DEVI_BHAGAVATA, 89), (c.DEVI_BHAGAVATA, 90)]),
+    (r"[aā]st[iī]ka?\b|janamejaya.*(?:snake|serpent|sacrifice)|(?:snake|serpent) sacrifice|sarpa ?(?:satra|yajna)|tak[s]h?aka",
+     "Janamejaya's sacrifice of snakes to avenge his father, stopped by the boy Astika",
+     "Janamejaya Taksaka Uttanka Sarpa Yajna Astika desist", [(c.DEVI_BHAGAVATA, p) for p in (87, 88, 90)]),
+    (r"\bmanas[aā]\b(?! ?(?:sarovar|lake))", "Manasa, goddess of serpents, wife of the sage Jaratkaru and mother of Astika",
+     "Manasa Jaratkaru Kasyapa snakes Astika", [(c.DEVI_BHAGAVATA, p) for p in (733, 734, 735)]),
+    (r"suras[aā]\b", "Surasa, mother of the Nagas, opens her jaws to stop Hanuman's leap", "Surasa Nagas mother jaws leagues thumb Vanar",
+     [(c.VALMIKI, p) for p in (1417, 1418, 1419)]),
+    (r"n[aā]ga ?-?p[aā]sh?a?\b|serpent (?:arrow|bond|noose)s?|snake (?:arrow|bond|noose)s?|garuda.*(?:free|rescue|save|heal)\w*.*(?:rama|lakshman)",
+     "Indrajit binds Rama and Lakshmana with serpent arrows, and Garuda frees them",
+     "Indrajit serpent noose magic bond Garud wing healing", [(c.VALMIKI, p) for p in (1645, 1646, 1660, 1661)]),
+    (r"^(?!.*(?:suras|kadr|k[aā]liya|janamejaya|manas[aā]\b|indrajit)).*(?:\bn[aā]gas?\b(?! (?:sadhu|bab|sanyas|sannyas))|p[aā]t[aā]la|serpent (?:people|race|world|realm|kingdom)|snake (?:people|gods)|"
+     r"\bshesh?(?:a|nag\w*)\b|\bananta\b)",
+     "Patala, the splendid region of the Nagas, praised by Narada; Shesha or Ananta bears the earth on his heads",
+     "Patala Nagas Narada jewels Sesha Ananta thousand heads earth", [(c.VISHNU_DUTT, p) for p in (151, 152, 153)]),
     (r"kakudmin?|\brevati\b|\btime\b.{0,24}(?:run|pass|flow|mov|differ|slow|stop)\w*.{0,24}(?:heaven|brahma|worlds?|gods|loka)|(?:heaven|brahma|gods).{0,24}\btime\b.{0,24}(?:run|pass|flow|mov|differ|slow)", "Kakudmin takes his daughter Revati to Brahma's court, and ages pass on earth while he waits",
      "Kakudmin Revati Brahma Gandharvas twenty seven yuga Baladeva", [(c.BHAGAVATA_STUDY, 211)]),
     (r"tri[sś]h?anku|new (?:stars|heaven)", "Vishvamitra raises Trishanku to heaven in his body and creates new stars",
@@ -112,9 +178,9 @@ _TOPICS = [
     (r"turiya", "the fourth state beyond waking, dream and deep sleep", "fourth waking dream sleep Om Self",
      []),
     (r"\bmaya\b|rope.{0,20}snake", "illusion, as a rope is mistaken for a snake", "rope snake illusion Maya ignorance",
-     []),
-    (r"nachiketa|naciketa", "Death teaches Nachiketas about the Self", "Nakiketas Death Yama Self boon",
-     []),
+     [(c.VEDANTA_SUTRAS_1, 385), (c.MANDUKYA, 103), (c.MANDUKYA, 104)]),
+    (r"nachiketa|naciketa|\bgood and (?:the )?pleasant", "Death teaches Nachiketas about the Self", "Nakiketas Death Yama Self boon",
+     [(c.UPANISHADS_2, p) for p in (63, 64, 65, 66)]),
     (r"lakshmana?.*(?:give up|parting|abandon|leave|end)|durvasa",
      "Rama must forsake Lakshmana because of his promise to Kala when Durvasa arrives",
      "Lakshmana Durvasa Kala promise forsake destruction",
@@ -152,6 +218,46 @@ _TOPICS = [
      "Your business is with action alone, not with its fruit", "action fruit steady mind success ill-success",
      [(c.GITA, 61), (c.GITA, 62)]),
 ]
+# Books by the names readers give them. A question that names one should be answered from it.
+_BOOKS = [(re.compile(pattern, re.IGNORECASE), files) for pattern, files in (
+    (r"\bg[iī]t[aā]\b", (c.GITA,)),
+    (r"upanis[hṣ]\w*", (c.UPANISHADS_1, c.UPANISHADS_2)),
+    (r"m[aā][nṇ][dḍ][uū]kya|gaudapada", (c.MANDUKYA,)),
+    (r"rig ?-?veda", ("rigveda_griffith_vol1.pdf", c.RIG_VEDA_2)),
+    (r"vivekachudamani", (c.VIVEKACHUDAMANI,)),
+    (r"(?:vedanta|brahma) sutras?", (c.VEDANTA_SUTRAS_1, c.VEDANTA_SUTRAS_2)),
+    (r"yoga ?-?vas[ih]+[sṣ][ht]+h?a", (c.YOGA_VASISHTHA,)),
+    (r"ramcharitm[aā]nas|\bmanas\b|tulsi ?das", (c.RAMCHARITMANAS,)),
+    (r"adhy[aā]tma", (c.ADHYATMA,)),
+    (r"uttara ?k[aā]nda", (c.UTTARA_KANDA,)),
+    (r"valmiki", (c.VALMIKI, c.UTTARA_KANDA)),
+    (r"dev[iī] ?bh[aā]gavata", (c.DEVI_BHAGAVATA,)),
+    (r"(?<!devi )(?<!devī )bh[aā]gavata(?!m? ?g[iī]t)", (c.BHAGAVATA, c.BHAGAVATA_STUDY)),
+    (r"vish?[nṇ]u ?pur", (c.VISHNU_DUTT,)),
+    (r"m[aā]rkandeya ?pur", (c.MARKANDEYA,)),
+    (r"agni ?pur", (c.AGNI,)),
+    (r"garuda ?pur", ("garuda_puranam_dutt.pdf",)),
+    (r"padma ?pur", ("padma_purana.pdf",)),
+    (r"sh?iva ?pur", ("shiva_purana_shastri_part1.pdf",)),
+)]
+# "What does the Gita say about anger?" is, for the cross-encoder, a question about anger. With the
+# title left in, prefaces and tables of contents win, because they are what names the book.
+_SAYS = re.compile(r"^.*?\b(?:say|says|said|teach|teaches|tell us|describe|describes|mention|mentions)\b(?: to us)?\s*(?:about|of|on)?\s*", re.IGNORECASE)
+_EPIC = re.compile(
+    r"\br[aā]m(?:a|ayana)?\b|\bs[iī]t[aā]\b|lak[sṣ]h?ma[nṇ]a?\b|bharata\b|hanuman|r[aā]va[nṇ]|\bla[nṅ]k[aā]\b|jat[aā]yu|kaikey|"
+    r"kau[sś]h?aly|da[sś]h?arath|sugr[iī]v|\bv[aā]a?li\b|vibh[iī][sṣ]h?an|kumbh?akar|indrajit|meghn[aā]d|sh?[uū]rpa|mandodari|"
+    r"ayodhya|vanaras?\b|m[aā]r[iī]ch|sh?abar[iī]|jambav|angad|ahaly|manthar", re.IGNORECASE)
+
+
+def books_for(question: str) -> Tuple[Tuple[str, ...], str]:
+    """(books to lean on, what the cross-encoder should be asked). Both empty when the question gives no hint."""
+    named = tuple(dict.fromkeys(f for pattern, files in _BOOKS if pattern.search(question or "") for f in files))
+    if named:
+        topic = _SAYS.sub("", question).strip(" ?.")
+        return named, topic if len(topic) > 3 and topic != question.strip(" ?.") else ""
+    return (c.RAMAYANA_TEXTS if _EPIC.search(question or "") else ()), ""
+
+
 _COMPILED = [(re.compile(topic[0], re.IGNORECASE | re.DOTALL), *topic[1:]) for topic in _TOPICS]
 
 

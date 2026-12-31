@@ -52,7 +52,7 @@ export function StoryCard({ story, onClick, large = false }) {
     <button type="button" className={"photoCard storyCard" + (large ? " large" : "")} onClick={onClick}>
       {story.image ? <Picture id={story.image} small={!large} decorative /> : <Mandala />}
       <span>
-        <small>{KIND_LABEL[story.kind]}</small>
+        {story.kind && <small>{KIND_LABEL[story.kind]}</small>}
         <b>{story.title}</b>
         <span>{story.line}</span>
       </span>

@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import Room from "./Room";
 import { StoryCard } from "./cards";
-import { Credit, Picture } from "./pictures";
+import Tale from "./Tale";
 import { KINDS, STORIES, storiesFor } from "./stories";
 import { SCHOLARS, UNIVERSE, universeById } from "./universeData";
 import { SCIENCE } from "./scienceData";
@@ -17,17 +17,7 @@ const TABS = [
 function Universe({ story, onAsk, onOpen, onClose }) {
   const beside = SCIENCE.find((s) => s.id === story.science);
   return (
-    <article className="universeEntry">
-      <figure>
-        <Picture id={story.image} />
-        <figcaption><Credit id={story.image} /></figcaption>
-      </figure>
-      <h3>{story.title}</h3>
-      {story.story.map((p) => <p key={p}>{p}</p>)}
-      <blockquote>
-        {story.quote.split(" / ").map((line) => <span key={line}>{line}</span>)}
-        <cite>{story.cite}</cite>
-      </blockquote>
+    <Tale {...story} paragraphs={story.story}>
       <div className="universeActions">
         <button type="button" className="btnPrimary" onClick={() => { onAsk(story.ask); onClose(); }}>Ask about this</button>
         {beside && (
@@ -36,7 +26,7 @@ function Universe({ story, onAsk, onOpen, onClose }) {
           </button>
         )}
       </div>
-    </article>
+    </Tale>
   );
 }
 

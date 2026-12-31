@@ -2322,8 +2322,20 @@ a { color: var(--accent-2); }
 .mapTeaserText{ position: absolute; left: 14px; right: 14px; bottom: 14px; padding: 14px 18px; border-radius: var(--radius-md); background: rgba(255, 246, 226, 0.93); font: 15px/1.45 var(--font); }
 .mapTeaserText b{ display: block; font: 600 25px/1.2 var(--font-serif); }
 
-.quietGrid{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.quietGrid .photoCard{ aspect-ratio: 16 / 9; }
+.quietGrid{ display: grid; grid-template-columns: 7fr 5fr; grid-template-rows: 1fr 1fr; gap: 16px 36px; }
+.quietGrid .photoCard{ aspect-ratio: auto; height: 100%; min-height: 210px; }
+.quietAsks{ grid-row: span 2; margin: 0; padding: 0; list-style: none; display: grid; }
+.quietAsks li + li{ border-top: 1px solid var(--border); }
+.quietAsks button{ display: grid; align-content: center; gap: 3px; width: 100%; height: 100%; padding: 17px 4px; border: none; background: none; color: var(--text); text-align: left; cursor: pointer; }
+.quietAsks small{ font: 500 14px/1.4 var(--font); color: var(--accent); }
+.quietAsks b{ font: 600 26px/1.18 var(--font-serif); text-wrap: balance; transition: color 180ms ease; }
+.quietAsks button:hover b{ color: var(--title); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.quietAsks span{ font: 15px/1.5 var(--font); color: var(--muted); }
+.quietSit{ display: flow-root; overflow: hidden; padding: 18px 22px; border-radius: var(--radius-lg); background: rgba(var(--accent-rgb), 0.09); }
+.quietSit b{ display: block; font-size: 14px; font-weight: 600; color: var(--accent); }
+.koshaBook{ padding-left: 16px; border-left: 2px solid rgba(var(--accent-rgb), 0.45); color: var(--muted); }
+.koshaBook cite{ display: block; margin-top: 4px; }
+.atmaOnward{ margin: 34px 0 0; text-align: center; }
 .quietGrid .photoCard b{ font-size: 27px; }
 .quietGrid .photoCard span span{ font-size: 15px; }
 .landingEnd{ position: relative; display: grid; justify-items: center; align-content: center; min-height: 250px; overflow: hidden; text-align: center; }
@@ -2372,7 +2384,9 @@ a { color: var(--accent-2); }
   .legendGrid .photoCard{ aspect-ratio: 3 / 4; }
 }
 @media (max-width: 560px){
-  .quietGrid{ grid-template-columns: 1fr; gap: 12px; }
+  .quietGrid{ grid-template-columns: 1fr; grid-template-rows: none; gap: 12px; }
+  .quietAsks{ grid-row: auto; }
+  .quietAsks b{ font-size: 23px; }
   .placesGrid .photoCard span span{ display: none; }
 }
 @media (prefers-reduced-motion: reduce){

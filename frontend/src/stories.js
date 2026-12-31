@@ -1,6 +1,7 @@
 // Every story on the site as one list, so that each gets its turn on the front page.
 import { LEGENDS } from "./legendsData";
 import { LIBRARY } from "./libraryData";
+import { QUIET } from "./quietData";
 import { SCIENCE } from "./scienceData";
 import { UNIVERSE } from "./universeData";
 
@@ -9,6 +10,7 @@ export const KINDS = [
   { id: "legend", label: "Local legends" },
   { id: "universe", label: "The universe" },
   { id: "science", label: "Beside the science" },
+  { id: "quiet", label: "Questions to sit with" },
 ];
 
 const story = (kind, entry, line, open) => ({ id: `${kind}:${entry.id}`, kind, title: entry.title, line, image: entry.image, open, about: entry.ask || entry.question || "" });
@@ -18,6 +20,7 @@ export const STORIES = [
   ...LEGENDS.map((l) => story("legend", l, l.line, { legend: l.id })),
   ...UNIVERSE.map((u) => story("universe", u, u.line, { universe: u.id })),
   ...SCIENCE.map((s) => story("science", s, s.scripture, { science: s.id })),
+  ...QUIET.map((q) => story("quiet", q, q.line, { quiet: q.id })),
 ];
 
 const BY_ID = new Map(STORIES.map((s) => [s.id, s]));

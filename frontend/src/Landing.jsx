@@ -10,6 +10,7 @@ import { agentById } from "./agentsData";
 import { PERSONAS } from "./personasData";
 import { LEGENDS } from "./legendsData";
 import { STORIES, storiesFor, turn } from "./stories";
+import { QUIET, QUIET_GROUPS } from "./quietData";
 import { SCHOLARS, UNIVERSE } from "./universeData";
 import { SACRED_PLACES, MAP_H, MAP_W, at } from "./sacredGeography";
 import { ART, artUrl, questionOfTheDay } from "./libraryData";
@@ -78,7 +79,7 @@ function Sky({ onOpen }) {
 
 /**
  * The start page. `onOpen(to)` opens a room: { entry | section } in the library, { persona },
- * { voices }, { science }, { place }, { legend }, { discover }, { universe }, { atma } or { aura }. `composer` is the question box.
+ * { voices }, { science }, { place }, { legend }, { discover }, { universe }, { quiet }, { atma } or { aura }. `composer` is the question box.
  */
 export default function Landing({ composer, busy, adLevel, featured = [], onAsk, onOpen }) {
   const page = useRef(null);
@@ -161,8 +162,22 @@ export default function Landing({ composer, busy, adLevel, featured = [], onAsk,
 
       <AdSlot slot="landing" level={adLevel} />
 
-      <Section title="A quiet corner">
+      <Section title="A quiet corner" action={`All ${QUIET.length} questions`} onAction={() => onOpen({ quiet: true })}>
         <div className="quietGrid">
+          <ul className="quietAsks">
+            {QUIET_GROUPS.map((g) => {
+              const [q] = turn(QUIET.filter((x) => x.group === g.id), 1);
+              return (
+                <li key={g.id}>
+                  <button type="button" onClick={() => onOpen({ quiet: q.id })}>
+                    <small>{g.label}</small>
+                    <b>{q.title}</b>
+                    <span>{q.line}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
           <button type="button" className="photoCard" onClick={() => onOpen({ atma: true })}>
             <Picture id="shankara" decorative />
             <span>

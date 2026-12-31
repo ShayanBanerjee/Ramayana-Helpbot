@@ -64,7 +64,8 @@ HUMOUR AND LISTENING
 
 # Kept last in the prompt, where models heed it best.
 FINAL_CHECK = """\
-Before you reply, check silently: does the first sentence answer the question? Is every motive, event and quotation in
+Before you reply, check silently: does the first sentence answer the question? If the passages tell a story, have you told
+it properly, in 250 words or more, with its turning point, the words exchanged and the small details, and not summarised it? Is every motive, event and quotation in
 the passages above? Is there one concrete scene a reader will remember? Have you cut every sentence that would fit any
 other question equally well? Are "## Answer" and "## You might also ask" both there, with the questions last?
 """
@@ -80,8 +81,10 @@ User question:
 Reply in exactly this shape, keeping both headings:
 
 ## Answer
-(Your answer: usually 150-320 words, shorter when the question is simple. Include one exact quotation if the context
-holds a line worth hearing.)
+(Your answer: usually 220-380 words, shorter when the question is simple. Spend the length on detail the context holds
+and most tellings drop: who says it to whom, where they stand, the number, the object, the exact reply, what happens just
+before and just after. If two of the books tell it differently, say how. Never repeat a point to fill space. Include one
+exact quotation if the context holds a line worth hearing. Do not remark on what some other book leaves out.)
 
 ## You might also ask
 - (three follow-up questions, each under 14 words, that open a new door: one deeper, one from another character's
@@ -178,6 +181,13 @@ DISTRESS_RESPONSE = (
     "If you can, tell someone near you how you're feeling, even in one sentence. I'm still here if you'd like to talk."
 )
 
+
+# Old verse rarely names its speaker, so a story told by one character to another is easily given to the
+# listener. The meanings in vocabulary.py were written by someone who read the pages.
+TOPIC_NOTE = """\
+Who is who, from Grantha's editors, who read these pages: {about}. Use this only to keep the names straight, and leave
+out whatever the question does not touch.
+"""
 
 # Appended to the user prompt ONLY when the question looks cosmological, so the
 # extra instruction costs nothing on ordinary questions.

@@ -191,6 +191,11 @@ special here: the transcript stays on screen, and its conversation id now belong
 - `src/vocabulary.py`: `bridge()` maps readers' words to the books' words ("agni pariksha" appears in none of them)
   and pins **landmarks**, hand-checked (file, printed page) pairs that always lead the context with relevance 1.
   Replacing a PDF can shift its pages, so re-check its landmarks and the citations in `libraryData.js`.
+- `books_for()` in the same file: a question that names a book is answered from that book, and one that names somebody in the
+  epic leans on the Ramayana texts. Prose summaries in the Puranas outrank Griffith's verse, so pin the scene itself when a
+  common question misses it. A topic's `meaning` also reaches the model (`TOPIC_NOTE`) to say who is speaking: keep it true.
+- `quietData.js` / `Manana.jsx` ("Questions to sit with"): read the page before writing an answer, and give each `ask` its landmark;
+  `tests/test_vocabulary.py` checks the pairing. `Tale.jsx` is the page for one story, shared with `Discover.jsx`.
 - `src/corpus.py`: `may_show_passage()` is an allowlist. Uploads and books of unconfirmed copyright get
   `passage: null`. Never widen it without checking the licence.
 - Moderation must let violence through as a topic: the epic is a war story, and "Why did Rama kill Bali?" was once

@@ -13,7 +13,7 @@ from src.ledger import cost_usd
 from src.models import Message, ModelUsage, Payment, User, utcnow
 
 # Dollars for one credit, used until there are enough real answers to measure. Deliberately high.
-ASSUMED_CREDIT_USD = 0.0007
+ASSUMED_CREDIT_USD = 0.00075
 ENOUGH_ANSWERS = 50
 TYPICAL_USE = 0.35  # the share of their credits an average subscriber spends; replace when known
 

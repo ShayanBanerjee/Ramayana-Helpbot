@@ -756,6 +756,8 @@ export const KOSHAS = [
     gloss: "the sheath of food",
     claim: "I am this body.",
     inquiry: "It has been an infant, a child, and what it is now. You were there for all of it. You can feel its aches and see its hands. Is the one who notices the body the same thing as the body?",
+    book: "It lives on food and dies without it, says the Vivekachudamani. It wasn't there before your birth and won't be after your death. Lose a limb and you go on being yourself, so how could the limbs be you?",
+    cite: "Vivekachudamani, Madhavananda, pp. 76–77",
   },
   {
     id: "prana",
@@ -764,6 +766,8 @@ export const KOSHAS = [
     gloss: "the sheath of breath",
     claim: "I am this life-energy.",
     inquiry: "Watch one breath come in and go out. Vigour rises and drains across a single day. Something in you knew you were tired. Was that something tired?",
+    book: "Breath makes the body move as if the body were alive by its own power. But it is a kind of wind, says the same book: it comes in, it goes out, and it doesn't know its own joy or sorrow, or anyone else's.",
+    cite: "Vivekachudamani, Madhavananda, pp. 81–82",
   },
   {
     id: "mano",
@@ -772,6 +776,8 @@ export const KOSHAS = [
     gloss: "the sheath of mind",
     claim: "I am these thoughts and feelings.",
     inquiry: "Wait for the next thought. It arrives, stays a moment and is replaced. If you were the thought, who saw the gap before the next one?",
+    book: "The book pictures the mind as a sacrificial fire. The five senses are the priests, and they keep feeding it desires. In dreams it builds a whole world unaided. Yet it begins, ends, hurts, and can be watched, and the one who sees can't be one of the things seen.",
+    cite: "Vivekachudamani, Madhavananda, pp. 82–84 and 90",
   },
   {
     id: "vijnana",
@@ -780,6 +786,8 @@ export const KOSHAS = [
     gloss: "the sheath of understanding",
     claim: "I am the one who decides and knows.",
     inquiry: "This is the subtlest disguise: the 'I' that takes credit. In deep sleep it vanishes, and yet in the morning you say 'I slept well.' Who was there to know?",
+    book: "This is the one who says 'I did it' and 'that is mine'. It runs all the business of a life, and it shines because it stands so close to the light. But a mirror near a lamp is not the lamp. It changes, and it isn't always there.",
+    cite: "Vivekachudamani, Madhavananda, pp. 90–92 and 100",
   },
   {
     id: "ananda",
@@ -788,6 +796,8 @@ export const KOSHAS = [
     gloss: "the sheath of bliss",
     claim: "I am this peace.",
     inquiry: "Even contentment comes and goes, deep in sleep and faint on waking. Whatever comes and goes is seen. What is it that does not come and go?",
+    book: "It shows itself when something you love comes near, and most fully in deep sleep. But it is the fruit of good things done, and fruit doesn't last. When all five have been set aside, says the book, what remains is the witness.",
+    cite: "Vivekachudamani, Madhavananda, pp. 101–102",
   },
 ];
 
