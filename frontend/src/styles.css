@@ -1503,6 +1503,9 @@ a { color: var(--accent-2); }
 .sabhaName span{ font: 500 14px var(--font-devanagari); color: var(--accent); margin-left: 4px; }
 .sabhaRole{ font-size: 13px; color: var(--muted); }
 .sabhaBlurb{ grid-column: 1 / -1; margin-top: 12px; font-size: 14px; line-height: 1.5; }
+/* .sabhaPick is a grid, so this sits under the blurb */
+.sabhaDraws{ grid-column: 1 / -1; justify-self: start; margin-top: 10px; padding: 3px 10px; border-radius: 999px; background: rgba(var(--accent-rgb), 0.16); color: var(--accent); font-size: 13px; font-weight: 600; }
+.sabhaGroup + .sabhaGroup{ margin-top: 26px; }
 .sabhaSample{ padding: 12px 17px; border: none; border-top: 1px solid var(--border-soft); background: none; text-align: left; color: var(--accent-2); font: 500 14px/1.45 var(--font); cursor: pointer; }
 .sabhaSample:hover{ background: rgba(var(--accent-2-rgb), 0.1); }
 
@@ -1812,6 +1815,50 @@ a { color: var(--accent-2); }
 .answerArt{ display: block; width: fit-content; max-width: 100%; margin: 20px auto; }
 .answerArt img{ display: block; width: auto; height: auto; max-width: 100%; max-height: 460px; border-radius: var(--radius-md); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.4), var(--shadow-sm); }
 .answerArtText{ display: block; margin-top: 9px; font: 13px/1.45 var(--font); color: var(--muted); }
+/* Drawings in an answer (Figure.jsx): family trees, timelines, routes */
+.figure{ margin: 22px 0; padding: 18px 20px 20px; border: 1px solid rgba(var(--accent-rgb), 0.4); border-radius: var(--radius-lg); background: rgba(var(--accent-rgb), 0.07); animation: fadeIn 400ms ease; }
+.figure figcaption{ margin-bottom: 14px; font: 600 22px/1.25 var(--font-serif); color: var(--text); }
+.figure ul, .figure ol{ margin: 0; padding: 0; list-style: none; }
+.figure li{ margin: 0; }
+.figureWait{ height: 340px; border-radius: var(--radius-md); background: rgba(var(--accent-rgb), 0.12); }
+.figure .figureNote{ margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+
+.treeScroll{ overflow-x: auto; }
+.treeName{ position: relative; z-index: 1; display: inline-block; max-width: 34ch; padding: 7px 14px 8px; border: 1px solid rgba(var(--accent-rgb), 0.5); border-radius: 12px; background: var(--card-strong); }
+.treeName b{ display: block; font: 600 18px/1.2 var(--font-serif); }
+.treeName small{ display: block; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.treeGap{ display: inline-block; padding: 1px 0 1px 38px; font-size: 14px; font-style: italic; color: var(--muted); }
+.treeScroll li > ul{ position: relative; margin-top: 0; }
+.treeLine > li{ position: relative; padding-top: 14px; }
+.treeLine > li::before{ content: ""; position: absolute; top: 0; left: 24px; height: 14px; border-left: 2px solid var(--accent); }
+.treeScroll > .treeLine > li{ padding-top: 0; }
+.treeScroll > .treeLine > li::before{ display: none; }
+li > .treeSplit{ padding-left: 24px; }
+li > .treeSplit > li{ position: relative; padding: 14px 0 0 24px; }
+li > .treeSplit > li::before{ content: ""; position: absolute; left: 0; top: 0; width: 24px; height: 36px; border: solid var(--accent); border-width: 0 0 2px 2px; border-bottom-left-radius: 10px; }
+li > .treeSplit > li:not(:last-child)::after{ content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--accent); }
+.treeScroll > .treeSplit > li + li{ margin-top: 18px; }
+
+.figure .timeline{ position: relative; padding-left: 28px; }
+.figure .timeline::before{ content: ""; position: absolute; left: 6px; top: 9px; bottom: 14px; border-left: 2px solid rgba(var(--accent-rgb), 0.5); }
+.figure .timeline li{ position: relative; padding-bottom: 15px; }
+.figure .timeline li:last-child{ padding-bottom: 0; }
+.figure .timeline li::before{ content: ""; position: absolute; left: -28px; top: 5px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--accent); background: var(--card-strong); }
+.timeline b, .mapStops b{ display: block; font: 600 18px/1.3 var(--font-serif); }
+.timeline span, .mapStops span{ display: block; font-size: 15px; line-height: 1.5; }
+
+.mapSketch{ overflow: hidden; border-radius: var(--radius-md); box-shadow: 0 0 0 1px rgba(var(--accent-rgb), 0.55); background: #96b7b4; }
+.mapSketch svg{ display: block; width: 100%; height: auto; }
+.mapSketch path{ fill: none; stroke: #a3270f; stroke-linecap: round; stroke-dasharray: 1; animation: drawRoad 700ms ease-in-out backwards; }
+@keyframes drawRoad{ from{ stroke-dashoffset: 1; } }
+.mapSketch circle{ fill: #7a2413; stroke: #ffe9bf; }
+.mapSketch text{ font-family: var(--font); font-weight: 700; }
+.mapSketch .n{ fill: #fff3da; text-anchor: middle; }
+.mapSketch .name{ fill: #3b1508; stroke: rgba(255, 244, 218, 0.94); paint-order: stroke; stroke-linejoin: round; }
+.figure .mapStops{ margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 13px 24px; counter-reset: stop; }
+.mapStops li{ position: relative; padding-left: 35px; counter-increment: stop; }
+.mapStops li::before{ content: counter(stop); position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #7a2413; color: #fff3da; font: 700 13px var(--font); }
+@media (prefers-reduced-motion: reduce){ .mapSketch path, .figure{ animation: none; } }
 .answerArtText b{ display: block; font: 600 17px/1.25 var(--font-serif); color: var(--text); }
 
 .feedback{ margin-top: 14px; font-size: 14px; color: var(--muted); }
@@ -2177,12 +2224,31 @@ a { color: var(--accent-2); }
 .auraChant{ margin: 0; }
 .auraChant b{ display: block; font: 600 25px/1.25 var(--font-serif); }
 .auraChant span{ display: block; max-width: 34ch; margin: 4px auto 0; font: 500 16px/1.7 var(--font-devanagari); color: #f4e0bd; }
-.auraLengths{ display: flex; gap: 10px; }
+.auraLengths{ display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.auraTrouble{ max-width: 34ch; margin: 0; font-size: 15px; color: #ffe3ae; }
+.auraSound{ display: grid; grid-template-columns: 1fr minmax(230px, 0.36fr); gap: 26px; margin-top: 26px; }
+.auraSound fieldset{ min-width: 0; margin: 0; padding: 0; border: none; }
+.auraSound fieldset:disabled{ opacity: 0.6; }
+.auraSound legend{ padding: 0 0 10px; font: 600 22px/1.2 var(--font-serif); }
+.auraSound p{ margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.auraVoices{ display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.auraVoices .auraVoice:first-child{ grid-column: 1 / -1; }
+.auraDrone{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.auraVoice{ position: relative; display: flex; align-items: center; min-height: 48px; padding: 11px 15px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--card); cursor: pointer; }
+.auraDrone .auraVoice{ justify-content: center; padding: 8px; }
+.auraVoice input{ position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: inherit; }
+.auraVoice b{ display: block; font-size: 15px; }
+.auraVoice small{ display: block; margin-top: 2px; font-size: 13px; color: var(--muted); }
+.auraVoice:hover{ border-color: rgba(var(--accent-rgb), 0.5); }
+.auraVoice.active{ border-color: var(--accent); background: rgba(var(--accent-rgb), 0.14); }
+.auraVoice:focus-within{ outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.auraSound fieldset:disabled .auraVoice{ cursor: default; }
+.auraCredit{ margin: 16px auto 0; max-width: 90ch; text-align: center; }
 .auraLengths .sceneBtn[aria-pressed="true"]{ background: #f3cf8b; color: #2a1407; }
 .auraScene .btnPrimary{ background: #f3cf8b; color: #2a1407; min-width: 180px; }
 .auraScene .btnPrimary:hover{ background: #ffe3ae; }
 .auraStreak{ display: flex; align-items: center; justify-content: center; gap: 10px; margin: 22px 0 0; font-size: 16px; }
-.auraStreak svg{ color: var(--accent); }
+.auraStreak svg{ flex-shrink: 0; color: var(--accent); }
 
 /* =====================================================================
    Sabha faces, science pictures, contact
@@ -2252,6 +2318,7 @@ a { color: var(--accent-2); }
   .chantPlayer{ padding: 20px 16px; }
   .aboutIntro{ align-items: flex-start; gap: 18px; }
   .auraScene{ min-height: 540px; margin: 0 -8px; }
+  .auraSound, .auraVoices{ grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce){
   .room, .roomBannerArt, .roomTitle > *, .placeCard > *, .placeCard figure img, .promptCard, .promptSpread figure,

@@ -1,5 +1,5 @@
 import React from "react";
-import { Scale, Flower2, Eye, ScrollText, Columns3, Orbit, Compass, Users, Sparkles, Atom, HandHeart, SearchCheck, Network } from "lucide-react";
+import { Scale, Flower2, Eye, ScrollText, Columns3, Orbit, Compass, Users, Sparkles, Atom, HandHeart, SearchCheck, Network, Palette, GitFork, Map, Milestone } from "lucide-react";
 
 const ICONS = {
   nyaya: Scale,
@@ -12,6 +12,10 @@ const ICONS = {
   vijnana: Atom,
   bhakta: HandHeart,
   tarka: SearchCheck,
+  chitra: Palette,
+  vamsha: GitFork,
+  yatra: Map,
+  krama: Milestone,
   sabha: Network,
 };
 

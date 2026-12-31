@@ -2,9 +2,9 @@ import React, { useEffect, useState } from "react";
 import { Bookmark, Check, Copy, Share2, Volume2, VolumeX } from "lucide-react";
 import api from "./api";
 
-/** An answer as plain words: no pictures, headings or emphasis marks. For the clipboard and the voice. */
+/** An answer as plain words: no pictures, drawings, headings or emphasis marks. For the clipboard and the voice. */
 export const plain = (markdown) =>
-  markdown.replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^#+\s*|^>\s?|\*\*|__|(?<!\w)[*_]|[*_](?!\w)/gm, "").replace(/\n{3,}/g, "\n\n").trim();
+  markdown.replace(/^```[\s\S]*?(?:^```$|$(?![\s\S]))/gm, "").replace(/!\[[^\]]*\]\([^)]*\)/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^#+\s*|^>\s?|\*\*|__|(?<!\w)[*_]|[*_](?!\w)/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 
 /** Keep it, copy it, pass it on, or have it read aloud by the device's own voice. */
 export default function AnswerActions({ message, text }) {

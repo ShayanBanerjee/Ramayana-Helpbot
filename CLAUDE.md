@@ -185,9 +185,14 @@ special here: the transcript stays on screen, and its conversation id now belong
   that the ancients knew it nor that scripture is debunked.
 
 ### Guides, landmarks and the library
-- `src/agents.py`: ten guides (Nyaya, Maithili, Atman, Katha, Loka, Tulana, Sarathi, Vijnana, Bhakta, Tarka). They are lenses on the one
+- `src/agents.py`: fourteen guides (Nyaya, Maithili, Atman, Katha, Loka, Tulana, Sarathi, Vijnana, Bhakta, Tarka, and the four who draw: Chitra, Vamsha, Yatra, Krama). They are lenses on the one
   grounded pipeline (prompt guidance, preferred books, search terms), routed by regex. `council=True` asks three
   guides and then synthesises. Ids are mirrored in `frontend/src/agentsData.js`; keep both in sync.
+- Drawings: a guide's `figure` has it write one fenced block (`tree`, `timeline`, `map`), which `src/figures.py` checks (names must be in
+  the passages, in any old spelling; places must be on offer) and `Figure.jsx` / `MapFigure.jsx` draw. Only that guide's kind survives;
+  councils and characters draw nothing. `PLACES` mirrors `sacredGeography.js`. Chitra shows up to four paintings and works from the `look`
+  notes in `art.json`: write one only with the picture in front of you. After a prompt change, read real trees: the machine check
+  catches invented names, not a true name on the wrong branch.
 - `src/vocabulary.py`: `bridge()` maps readers' words to the books' words ("agni pariksha" appears in none of them)
   and pins **landmarks**, hand-checked (file, printed page) pairs that always lead the context with relevance 1.
   Replacing a PDF can shift its pages, so re-check its landmarks and the citations in `libraryData.js`.
@@ -322,6 +327,9 @@ special here: the transcript stays on screen, and its conversation id now belong
   a single flattened background. `--veil-1/2/3` tokens are fully-opaque solid colors for exactly this reason;
   don't reintroduce alpha into them or the slider's range stops being meaningful.
 - Sidebar collapses to an off-canvas drawer (`.sidebar.open` + `.sidebarBackdrop`) below 980px.
+- `AuraCleaning.jsx` plays `chants.js` over `tanpura.js`, a drone made in the browser and tuned to each chant's `sa` (measured from the recording).
+  The files in `public/audio/temple/` are made by `backend/scripts/master_chants.py` from the originals in `backend/scripts/chants/`: edit neither by
+  hand, and give changed audio a new name, since browsers keep it. The session reads the clock and does not count ticks, which hidden tabs slow down.
 - `src/ContactPanel.jsx`: contact, scope, and the credits for every picture (built from `art.json` and `placePhotos.json`).
 - `src/Room.jsx` is the shell of every sub-section (banner, Sanskrit title, tabs, back, close, Escape). Build new sections
   in it. `src/pictures.jsx` resolves picture ids: an `art.json` id, or `place:<id>` for `placePhotos.json`. Show `<Credit>`

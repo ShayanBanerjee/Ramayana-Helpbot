@@ -15,7 +15,7 @@ export default function Sabha({ onClose, selected, onSelect, onAsk }) {
     <Room
       title="Sabha"
       sanskrit="सभा"
-      subtitle="Ten guides, each with their own books and way of reading. Pick one, let Grantha choose, or hear several at once."
+      subtitle="Fourteen guides, each with their own books and way of reading. Pick one, let Grantha choose, or hear several at once."
       art="allies"
       focus="50% 58%"
       onClose={onClose}
@@ -59,39 +59,48 @@ export default function Sabha({ onClose, selected, onSelect, onAsk }) {
         </button>
       </div>
 
-      <div className="sabhaGrid">
-        {AGENTS.map((a) => (
-          <article key={a.id} className={"sabhaCard" + (selected === a.id ? " active" : "")}>
-            <button
-              type="button"
-              className="sabhaPick"
-              aria-pressed={selected === a.id}
-              aria-label={`Choose ${a.name}, ${a.role}`}
-              onClick={() => choose(a.id)}
-            >
-              <span className="sabhaFace">
-                <Picture id={a.image} small decorative />
-                <span><AgentIcon id={a.id} size={18} /></span>
-              </span>
-              <span className="sabhaName">
-                {a.name} <span lang="sa">{a.devanagari}</span>
-              </span>
-              <span className="sabhaRole">{a.role}</span>
-              <span className="sabhaBlurb">{a.blurb}</span>
-            </button>
-            <button
-              type="button"
-              className="sabhaSample"
-              onClick={() => {
-                onAsk(a.sample, { agent: a.id });
-                onClose();
-              }}
-            >
-              {a.sample}
-            </button>
-          </article>
-        ))}
-      </div>
+      {[
+        { title: "Guides who show", list: AGENTS.filter((a) => a.draws) },
+        { title: "Guides who argue, tell and listen", list: AGENTS.filter((a) => !a.draws) },
+      ].map(({ title, list }) => (
+        <section key={title} className="sabhaGroup">
+          <h3 className="roomHeading">{title}</h3>
+          <div className="sabhaGrid">
+            {list.map((a) => (
+              <article key={a.id} className={"sabhaCard" + (selected === a.id ? " active" : "")}>
+                <button
+                  type="button"
+                  className="sabhaPick"
+                  aria-pressed={selected === a.id}
+                  aria-label={`Choose ${a.name}, ${a.role}`}
+                  onClick={() => choose(a.id)}
+                >
+                  <span className="sabhaFace">
+                    <Picture id={a.image} small decorative />
+                    <span><AgentIcon id={a.id} size={18} /></span>
+                  </span>
+                  <span className="sabhaName">
+                    {a.name} <span lang="sa">{a.devanagari}</span>
+                  </span>
+                  <span className="sabhaRole">{a.role}</span>
+                  <span className="sabhaBlurb">{a.blurb}</span>
+                  {a.draws && <span className="sabhaDraws">Answers with {a.draws}</span>}
+                </button>
+                <button
+                  type="button"
+                  className="sabhaSample"
+                  onClick={() => {
+                    onAsk(a.sample, { agent: a.id });
+                    onClose();
+                  }}
+                >
+                  {a.sample}
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
     </Room>
   );
 }

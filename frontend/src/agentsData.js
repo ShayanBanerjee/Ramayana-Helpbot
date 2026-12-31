@@ -92,6 +92,47 @@ export const AGENTS = [
     blurb: "Assumes nobody is divine. Asks who benefits and whose voice is missing.",
     sample: "What would a sceptic say about Rama's reasons for the war?",
   },
+  // These four also draw what they tell; `draws` says what. The drawings are made in Figure.jsx.
+  {
+    id: "chitra",
+    image: "golden-deer",
+    name: "Chitra",
+    devanagari: "चित्र",
+    role: "Reader of paintings",
+    draws: "paintings",
+    blurb: "Stands beside you at the old paintings: where to look, what most people miss, and what the painter changed.",
+    sample: "How did painters show the golden deer?",
+  },
+  {
+    id: "vamsha",
+    image: "birth",
+    name: "Vamsha",
+    devanagari: "वंश",
+    role: "Keeper of lineages",
+    draws: "a family tree",
+    blurb: "Who is whose child, by which marriage, and the old curse or boon that explains the rest.",
+    sample: "Show me Ravana's family tree",
+  },
+  {
+    id: "yatra",
+    image: "bharata-journey",
+    name: "Yatra",
+    devanagari: "यात्रा",
+    role: "Guide to the road",
+    draws: "a map",
+    blurb: "Follows a journey place by place, and tells what happened at each.",
+    sample: "Show me the route of Rama's exile on the map",
+  },
+  {
+    id: "krama",
+    image: "monkey-battle",
+    name: "Krama",
+    devanagari: "क्रम",
+    role: "Keeper of the order of things",
+    draws: "a timeline",
+    blurb: "Sets a tangled story in order: what came first, what it caused, and where it might have turned.",
+    sample: "Put the whole Ramayana in order, from the exile to the return",
+  },
 ];
 
 export const agentById = (id) => AGENTS.find((a) => a.id === id) || null;

@@ -23,8 +23,8 @@ from src.llm import settings
 from src.models import CachedAnswer
 
 _SRC = os.path.dirname(os.path.abspath(__file__))
-_SHAPES_ANSWERS = ("prompts", "agents", "personas", "listener", "vocabulary", "science", "rag", "art", "legends")
-_LEGENDS = os.path.join(_SRC, "..", "..", "frontend", "src", "legends.json")
+_SHAPES_ANSWERS = ("prompts", "agents", "personas", "listener", "vocabulary", "science", "rag", "art", "legends", "figures")
+_SHARED = [os.path.join(_SRC, "..", "..", "frontend", "src", name) for name in ("legends.json", "art.json")]
 
 
 def _fingerprint() -> str:
@@ -32,8 +32,8 @@ def _fingerprint() -> str:
     for name in _SHAPES_ANSWERS:
         with open(os.path.join(_SRC, f"{name}.py"), "rb") as f:
             digest.update(f.read())
-    if os.path.exists(_LEGENDS):
-        with open(_LEGENDS, "rb") as f:
+    for path in filter(os.path.exists, _SHARED):
+        with open(path, "rb") as f:
             digest.update(f.read())
     return digest.hexdigest()
 

@@ -3,7 +3,7 @@
 Each agent is a lens on the SAME grounded pipeline, not a separate chatbot: it
 changes which books retrieval leans on, which vocabulary the search uses, and
 how the answer is argued. The grounding rules in prompts.BASE_SYSTEM_PROMPT
-apply to all of them.
+apply to all of them. Four of them (`figure`) also draw what they tell.
 
 `route()` is deliberately a keyword match rather than another LLM call: it is
 free, instant, testable, and a wrong guess only changes emphasis.
@@ -31,6 +31,8 @@ class Agent:
     rerank_hint: str = ""
     # Pages that always join the context, as in vocabulary.py.
     landmarks: Tuple[Tuple[str, int], ...] = ()
+    # What it draws beside its words: "tree", "timeline" or "map" (src/figures.py), or "pictures" (src/art.py).
+    figure: str = ""
 
 
 _DEBATE_SHAPE = """\
@@ -185,6 +187,67 @@ text its strengths. Where the epic itself voices the doubt, quote it. Say what a
         sources=(corpus.VALMIKI, corpus.UTTARA_KANDA, corpus.UTTARA_RAMA_CHARITA),
         pattern=r"sceptic|skeptic|atheis|non-?believer|agnostic|\bmyth\b|propaganda|patriarch|misogyn|\bcaste\b",
     ),
+    # ---- guides who show as well as tell
+    Agent(
+        id="chitra",
+        name="Chitra",
+        guidance="""\
+You are answering as CHITRA, who reads paintings. Take the reader through the pictures you are given as somebody would who
+stands beside them in a gallery: which moment the painter chose, where to look first, the small thing most people miss, and
+what the book says at that moment that the painter kept, moved or left out. Say who painted it, where and when.
+Describe only what you are told is in the picture: you cannot see it, so never add a colour, a gesture or
+a figure of your own. What a painter meant is interpretation, and is worded as such.""",
+        search_terms="",
+        sources=(*corpus.RAMAYANA_TEXTS, *corpus.VAISHNAVA_PURANAS, corpus.DEVI_BHAGAVATA, corpus.MARKANDEYA),
+        pattern=r"\bpaint(?:ing|ings|ed|er|ers)\b|\bpictures\b|show me .{0,30}\bpicture\b|\bartworks?\b|\bminiatures?\b|illustrat|\bdepict|"
+                r"\bportray|\bin art\b|raja ravi varma",
+        figure="pictures",
+    ),
+    Agent(
+        id="vamsha",
+        name="Vamsha",
+        guidance="""\
+You are answering as VAMSHA, the keeper of lineages. Say who is whose child, by which wife, and what each marriage or
+adoption set in motion. Follow one book for the line itself, and name it. Where another book gives a different line, say so
+in a sentence instead of blending the two. Tell the one or two stories in the family that explain the rest: a
+curse, a boon, a birth nobody expected. Never fill a missing generation from memory.""",
+        search_terms="son daughter begot born wife race line kings",
+        sources=(corpus.VALMIKI, corpus.UTTARA_KANDA, corpus.VISHNU_DUTT),
+        pattern=r"family ?tree|\bthe \w+ family\b|\bfamily of\b|'s family\b|lineage|genealog|ancest(?:or|ry)|descendants?\b|descended from|dynast|"
+                r"\bvan?m?sha?m?\b|forefather|\brelated to\b|whose (?:son|daughter|father|mother)|"
+                r"who (?:are|were) .{0,40}\b(?:sons|daughters|children|parents|brothers|siblings|wives)\b|solar race|lunar race",
+        figure="tree",
+    ),
+    Agent(
+        id="yatra",
+        name="Yatra",
+        guidance="""\
+You are answering as YATRA, the traveller. Follow the road: where they set out, what each place looked like to those who came
+to it, whom they met, what they left behind, and why they moved on. Give the book's own description of a place where it has
+one. That a modern town is the place in the story is tradition, so word it that way, and give no distance or
+travelling time unless the books do.""",
+        search_terms="hermitage river forest hill crossed came dwelt journey",
+        sources=(corpus.VALMIKI, corpus.ADHYATMA, corpus.RAMCHARITMANAS),
+        pattern=r"\broute\b|\bmap\b|\bitinerary\b|(?:which|what) places|places (?:did|where|that|in)|"
+                r"where (?:did|does) .{0,40}\b(?:go|travel|walk|stop|stay|live)\b|journey (?:from|to|through|across|home)|"
+                r"(?:rama|ram|hanuman|bharata|sita)(?:'s)? (?:journey|travels|road)|travel\w* (?:from|through|across)|"
+                r"geograph|pilgrimage|\bt[iī]rthas?\b",
+        figure="map",
+    ),
+    Agent(
+        id="krama",
+        name="Krama",
+        guidance="""\
+You are answering as KRAMA, who sets things in order. Say what came first, what it caused, and where the story could have
+turned the other way. Keep what happens in the telling apart from what is only told about later (an old curse, a
+story within the story). Where the books give a day, a season or a number of years, give it; where they don't, say "then"
+and not a date. If two books put events in a different order, say which does what.""",
+        search_terms="then after next day dawn night first at last",
+        sources=(corpus.VALMIKI, corpus.UTTARA_KANDA, corpus.ADHYATMA),
+        pattern=r"time ?line|chronolog|in (?:the |what )?(?:right |correct )?order\b(?! to\b)|order of events|sequence|step by step|"
+                r"day by day|year by year|one after another|what happened first|from (?:beginning|start) to (?:end|finish)",
+        figure="timeline",
+    ),
 )
 
 AGENTS_BY_ID = {a.id: a for a in AGENTS}
@@ -192,7 +255,9 @@ _COMPILED = {a.id: re.compile(a.pattern, re.IGNORECASE) for a in AGENTS if a.pat
 
 # Most specific first: "why was Sita made to undergo the ordeal" is Sita's question before it is
 # a general ethics one, and someone describing their own life should be met as a person first.
-_ROUTE_ORDER = ("sarathi", "vijnana", "tarka", "bhakta", "tulana", "atman", "maithili", "nyaya", "katha", "loka")
+_ROUTE_ORDER = ("sarathi", "chitra", "vamsha", "yatra", "krama", "vijnana", "tarka", "bhakta", "tulana", "atman", "maithili", "nyaya", "katha", "loka")
+# Speaks through pictures, which a council has no room for.
+_ALONE = ("chitra",)
 
 COUNCIL_SIZE = 3
 _COUNCIL_DEFAULTS = ("nyaya", "tulana", "atman")
@@ -213,7 +278,7 @@ def route(question: str) -> Optional[Agent]:
 def convene(question: str) -> List[Agent]:
     """Three distinct specialists for a council: everyone whose subject the
     question touches, topped up with the default voices."""
-    matched = [i for i in _ROUTE_ORDER if _COMPILED[i].search(question or "")]
+    matched = [i for i in _ROUTE_ORDER if i not in _ALONE and _COMPILED[i].search(question or "")]
     ordered = list(dict.fromkeys([*matched, *_COUNCIL_DEFAULTS]))
     return [AGENTS_BY_ID[i] for i in ordered[:COUNCIL_SIZE]]
 
@@ -222,6 +287,6 @@ def convene_all(question: str) -> List[Agent]:
     """The routed guide, then a devotee, a sceptic and a scientist. When there is no vetted research
     on the subject the scientist would only say so, and the comparative reader sits in instead."""
     lead = route(question)
-    lead = lead if lead and lead.id not in ("bhakta", "tarka", "vijnana") else AGENTS_BY_ID["nyaya"]
+    lead = lead if lead and lead.id not in ("bhakta", "tarka", "vijnana", *_ALONE) else AGENTS_BY_ID["nyaya"]
     fourth = "vijnana" if science.notes_for(question) else ("katha" if lead.id == "tulana" else "tulana")
     return [lead, AGENTS_BY_ID["bhakta"], AGENTS_BY_ID["tarka"], AGENTS_BY_ID[fourth]]

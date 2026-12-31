@@ -3,7 +3,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from src import art, legends, listener, science
+from src import art, figures, legends, listener, science
 from src.agents import Agent, convene, convene_all, get_agent, route
 from src.corpus import may_show_passage
 from src.llm import get_llm
@@ -56,7 +56,7 @@ def expand_cosmology_query(search_query: str) -> str:
 
 LANDMARK_SCORE = 1.0
 BESIDE_LANDMARKS = 3  # ranked passages added when the landmarks already carry the story
-MAX_LANDMARKS = 6  # pages, of about two chunks each: enough to be sure, not enough to drown the rest
+MAX_LANDMARKS = 8  # pages, of about two chunks each: enough to be sure, not enough to drown the rest
 
 
 def _display_page(meta: dict):
@@ -176,7 +176,7 @@ def contextualize_question(question: str, history: List[Dict[str, str]], llm=Non
         return question
 
     llm = llm or _make_llm()
-    turns = "\n".join(f"{h['role']}: {art.without_pictures(h['content'])}" for h in history)
+    turns = "\n".join(f"{h['role']}: {figures.without_figures(art.without_pictures(h['content']))}" for h in history)
     prompt = CONTEXTUALIZE_PROMPT.format(history=turns, question=question)
     resp = llm.invoke(prompt)
     rewritten = (resp.content or "").strip()
@@ -322,6 +322,7 @@ def answer_question(
     if cosmology:
         search_query = expand_cosmology_query(search_query)
 
+    draws, places = "", []
     meta = {"intent": "ramayana", "model": getattr(writer, "model_name", None), "search_query": search_query}
     if cosmology:
         meta["cosmology"] = True
@@ -347,6 +348,11 @@ def answer_question(
     else:
         agent = persona or get_agent(agent_id) or route(question) or route(search_query)
         emit({"type": "stage", "stage": "reading", "agent": agent.id if agent else None})
+        draws = "" if persona or not agent else agent.figure
+        if draws == "pictures":
+            offered = art.pictures_for(f"{question} {search_query}", by_caption=True) or list(art.FEATURED)
+            # "Show me paintings of Krishna" finds little by itself: look for the scenes that are painted.
+            search_query += ". " + ". ".join(art.LIBRARY[i]["title"] for i in offered if i in art.LIBRARY)
         scored_docs = retrieve(agent, search_query)
         read = time.monotonic()
         prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(
@@ -358,6 +364,11 @@ def answer_question(
         about = bridge(search_query)[0]
         if about:
             prompt += "\n\n" + TOPIC_NOTE.format(about=about)
+        if draws == "pictures":
+            pictures = "\n\n" + art.reading(offered)
+        elif draws:
+            places = figures.places_for(question, [d.page_content for d, _ in scored_docs]) if draws == "map" else []
+            pictures += "\n\n" + figures.guidance(draws, places)
         if cosmology:
             prompt += "\n\n" + COSMOLOGY_GUIDANCE
         # A character keeps their own voice, except with someone who is hurting.
@@ -369,11 +380,12 @@ def answer_question(
         answer, usage = resp.content, _usage_from(resp)
         agents, spoken = [agent] if agent else [], [answer]
 
-    answer = art.keep_valid(answer, offered)
+    passages = [d.page_content for d, _ in scored_docs]
+    answer = art.keep_valid(answer, offered, art.OFFERED if draws == "pictures" else art.SHOWN)
+    answer = figures.keep_valid(answer, draws, [*passages, question, bridge(search_query)[0]], places)
     if any(a.id == "vijnana" for a in agents):
         meta["science"] = [{"id": n.id, "source": n.source, "url": n.url} for n in science.notes_for(question)]
 
-    passages = [d.page_content for d, _ in scored_docs]
     meta["quotes"] = verify("\n\n".join(spoken), [*passages, question])
     print(
         f"Retrieved {len(scored_docs)} chunks for {question!r} (searched as {search_query!r}, "

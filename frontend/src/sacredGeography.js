@@ -352,3 +352,30 @@ export const SACRED_PLACES = [
 
 export const placesIn = (group) => SACRED_PLACES.filter((p) => p.group === group);
 export const placeById = (id) => SACRED_PLACES.find((p) => p.id === id) || null;
+
+/**
+ * Which names can be written, and on which side of their pins, without covering a pin or another
+ * name. The chosen place goes first, then the major ones. A name that finds no room is left for
+ * hover and for a closer view. `pins` are { id, name, side, major, active, r, x, y } in frame pixels.
+ */
+export function layNames(pins, width) {
+  const taken = pins.map((p) => ({ id: p.id, l: p.x - p.r, r: p.x + p.r, t: p.y - p.r, b: p.y + p.r }));
+  const sides = {};
+  const rank = (p) => (p.active ? 0 : p.major ? 1 : 2);
+  for (const p of [...pins].sort((a, b) => rank(a) - rank(b))) {
+    const long = p.name.length * 8 + 16;
+    const free = (side) => {
+      const l = side === "right" ? p.x + p.r + 5 : p.x - p.r - 5 - long;
+      const box = { id: p.id, l, r: l + long, t: p.y - 13, b: p.y + 13 };
+      // Off the frame counts as no room, unless the pin itself is out of sight.
+      if (p.x > 0 && p.x < width && (box.l < 0 || box.r > width)) return null;
+      return taken.some((o) => o.id !== p.id && box.l < o.r && box.r > o.l && box.t < o.b && box.b > o.t) ? null : box;
+    };
+    const side = [p.side, p.side === "right" ? "left" : "right"].find(free);
+    if (side) {
+      sides[p.id] = side;
+      taken.push(free(side));
+    }
+  }
+  return sides;
+}

@@ -11,7 +11,7 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | | |
 |---|---|
 | **Drishti** | Sixteen points of view. Rama, Sita, Kaikeyi, Vali, Ravana and others each face the charge against them and answer it, and then you can question them. The divine view speaks only from what scripture attributes to God, and says so. |
-| **Sabha** | Ten specialist guides (dharma, Sita's side, Advaita, science, a devotee, a sceptic and more). Ask one, a council of three, or the full Sabha of five, all working at the same time while you watch. |
+| **Sabha** | Fourteen specialist guides (dharma, Sita's side, Advaita, science, a devotee, a sceptic and more). Four of them draw: family trees, timelines, routes on the map, and paintings explained. Ask one, a council of three, or the full Sabha of five, all working at the same time while you watch. |
 | **Vijnana** | Scripture beside modern research, each finding linked to its source. No "the ancients already knew", no "science has debunked". |
 | **Granthalaya** | Illustrated stories and essays: the hard episodes of the epic, the origins of its characters, and tales from the Puranas such as the descent of the Ganga and Bali's three steps of land. |
 | **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |

@@ -35,7 +35,8 @@
    "ordeal"
   ],
   "w": 921,
-  "h": 563
+  "h": 563,
+  "look": "Sita appears more than once: look for her sitting inside the flames in the lap of the fire god. The sky is a traffic of gods arriving on an elephant, bulls and a goose, and a line of monkeys watches with raised hands."
  },
  "jaya-vijaya": {
   "title": "The gatekeepers of Vaikuntha",
@@ -203,7 +204,8 @@
    "rama king"
   ],
   "w": 912,
-  "h": 1202
+  "h": 1202,
+  "look": "Rama sits with one foot down on a cushion and his bow still in his hand. Sita sits beside him on the same throne, turned towards him. Two monkeys kneel in front in court dress, tails trailing on the marble, while sages stretch out their arms in blessing."
  },
  "paduka": {
   "title": "The sandals",
@@ -231,7 +233,8 @@
    "lakshmana"
   ],
   "w": 1108,
-  "h": 1500
+  "h": 1500,
+  "look": "Rama and Sita sit close together on a terrace, all three exiles dressed in green leaves. Lakshmana kneels apart from them by a small fire, a hand held out to it. A peacock stands on the white rocks and a pale animal bends to drink at the stream. Nothing in the picture is in a hurry."
  },
  "birth": {
   "title": "The birth of the four princes",
@@ -248,7 +251,8 @@
    "shatrughna"
   ],
   "w": 1500,
-  "h": 1103
+  "h": 1103,
+  "look": "The page holds several rooms at once. In one, Vishnu appears seated on a lotus with four arms, and a woman stands before him; in another a mother lies with a newborn beside her. In the upper right a man sleeps while he is fanned."
  },
  "gods-feast": {
   "title": "The gods decide",
@@ -313,7 +317,8 @@
    "bharata"
   ],
   "w": 1500,
-  "h": 1051
+  "h": 1051,
+  "look": "The painter gives most of the page to bare white walls, and the procession squeezed between them looks very small: palanquins, two princes in a carriage, horses and spearmen. A few people still stand on the palace steps."
  },
  "viradha": {
   "title": "The fall of Viradha",
@@ -338,7 +343,8 @@
    "lanka"
   ],
   "w": 1500,
-  "h": 1028
+  "h": 1028,
+  "look": "Lanka is a ring of gold bricks with fish swimming round it. Shurpanakha stands at the wall and points at her brother. Ravana sits in a boat-shaped golden hall among horned courtiers, every one of them turned to listen."
  },
  "golden-deer": {
   "title": "The golden deer",
@@ -352,7 +358,8 @@
    "marica"
   ],
   "w": 1500,
-  "h": 1019
+  "h": 1019,
+  "look": "Sita stands exactly between the hut and the deer, one arm pointing back at Rama and the other at the animal. The deer leaps with its head turned to look behind it, as if checking that it is being watched. Lakshmana stands behind Rama with his bow already on his shoulder."
  },
  "jatayu-battle": {
   "title": "Jatayu attacks Ravana",
@@ -363,7 +370,8 @@
    "jatayu"
   ],
   "w": 905,
-  "h": 1500
+  "h": 1500,
+  "look": "The great white bird has taken Ravana's bow in his beak. Ravana's heads are massed in a block like a crown, and his many arms are all busy. Below, separated by a line of rocks, the chariot waits with its team of grey animals. The lower right corner of the page is lost."
  },
  "lanka-garden": {
   "title": "Ravana speaks to Sita in Lanka",
@@ -391,7 +399,8 @@
    "kishkindha"
   ],
   "w": 1500,
-  "h": 1039
+  "h": 1039,
+  "look": "Sugriva stands in the open and shouts at the empty mouth of the cave, one arm thrown up. Behind the trees on the left, Rama and Lakshmana lean out from the trunks with their bows. The painter shows the hiding plainly: the trunks cut across their bodies."
  },
  "ashoka-grove": {
   "title": "Hanuman finds Sita",
@@ -407,7 +416,8 @@
    "hanuman"
   ],
   "w": 1500,
-  "h": 1004
+  "h": 1004,
+  "look": "Find the small pale monkey curled in the treetop above the shrine: that is Hanuman, watching. Sita sits alone on the ledge in red, hands together, while guards with the heads of a boar, an elephant and a lion crowd the garden. A thin crescent moon shows that it is night."
  },
  "monkey-battle": {
   "title": "The battle for Lanka",
@@ -422,7 +432,8 @@
    "monkey army"
   ],
   "w": 1500,
-  "h": 1048
+  "h": 1048,
+  "look": "There is no empty ground: monkeys fight with a boulder, an uprooted tree and their teeth, and the demons have horns, tusks and swords. The one calm shape is the white horse in the middle, stepping over the fallen."
  },
  "ravana-duel": {
   "title": "The last battle",
@@ -438,7 +449,8 @@
    "ravana"
   ],
   "w": 1114,
-  "h": 1500
+  "h": 1500,
+  "look": "Ravana's arms open on both sides like an orange fan, and a donkey's head rises above his ten faces. Rama aims high, his body one long diagonal, with Lakshmana small behind him. The dark ground makes the flowering tree on the left glow."
  },
  "allies": {
   "title": "The allies pay homage",
@@ -472,7 +484,8 @@
    "vishnu asleep"
   ],
   "w": 1438,
-  "h": 1500
+  "h": 1500,
+  "look": "There is no shore and no horizon, only lotuses on dark water. Vishnu lies along the serpent's body, which curls round into a pillow and a canopy of hoods. Lakshmi presses his feet, and Brahma, with his several bearded faces, sits on a lotus above."
  },
  "madhu-kaitabha": {
   "title": "Vishnu fights Madhu and Kaitabha",
@@ -511,7 +524,8 @@
    "crocodile"
   ],
   "w": 1500,
-  "h": 1062
+  "h": 1062,
+  "look": "The red crocodile is wound round the elephant like a rope. The elephant still lifts a lotus in his trunk, and Vishnu, already on foot, reaches out to him. Behind, winged Garuda is left holding up the empty seat."
  },
  "vamana": {
   "title": "Bali's gift",
@@ -541,7 +555,8 @@
    "king bali"
   ],
   "w": 1500,
-  "h": 915
+  "h": 915,
+  "look": "The blue leg goes out sideways and up until the foot touches the small figure of Brahma in the sky. At the right the same story is shown a moment earlier, with the little student in front of the king who is about to promise him three steps."
  },
  "ganga": {
   "title": "The descent of the Ganga",
@@ -555,7 +570,8 @@
    "descent"
   ],
   "w": 1500,
-  "h": 1064
+  "h": 1064,
+  "look": "Follow the thin pale line of water down from the white mountain. Shiva sits on a tiger skin with Parvati facing him and the bull standing below, and the river gathers into a great dark oval where holy men sit in prayer on the bank. A bearded man at the edge holds out his hands to receive it."
  },
  "shiva-devi": {
   "title": "Shiva and Devi among the clouds",
@@ -598,7 +614,8 @@
    "mahishasura"
   ],
   "w": 1500,
-  "h": 1083
+  "h": 1083,
+  "look": "The demon is caught halfway: a horned man with a raised sword is climbing out of the neck of a black buffalo. Durga has many arms and a weapon in each, but her face is level and calm. Her tiger does the snarling for her."
  },
  "garuda": {
   "title": "Vishnu and Lakshmi on Garuda",
@@ -639,7 +656,8 @@
    "yamuna"
   ],
   "w": 870,
-  "h": 1500
+  "h": 1500,
+  "look": "One moment is painted several times: a boy climbs the tree, dives head first, and is then seen dancing on the serpent's hoods. Two women who are snakes from the waist down hold out lotuses to him. On the bank, people run with their arms out, not knowing how it ends."
  },
  "govardhan": {
   "title": "Krishna lifts Govardhan",
@@ -653,7 +671,8 @@
    "krishna mountain"
   ],
   "w": 1082,
-  "h": 1500
+  "h": 1500,
+  "look": "Krishna holds the hill on one raised finger while the other hand rests easily among his friends. Above, small and far away, Indra rides his white elephant through the lightning. The cows look up at Krishna and not at the storm."
  },
  "storm": {
   "title": "Rain over Vrindavan",
@@ -720,7 +739,8 @@
    "vali killed"
   ],
   "w": 1280,
-  "h": 824
+  "h": 824,
+  "look": "Vali lies stretched across the middle of the page, pale, with the wound in his chest, his head held by a woman. On the right are those who weep; on the left stand Rama and Lakshmana in their leaf skirts. A long gap of green grass keeps the two groups apart."
  },
  "ravana-death": {
   "title": "The death of Ravana",

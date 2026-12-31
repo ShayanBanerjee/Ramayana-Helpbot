@@ -18,6 +18,8 @@ from typing import List, Tuple
 
 from src import corpus as c
 
+_FAMILY = r"famil|lineage|genealog|ancest|descend|dynast|\bvan?m?sha?m?\b|forefather|\bpedigree\b"
+
 _TOPICS = [
     (r"\b(?:v[aā]a?li|b[aā]a?li)\b.*(?:kill|slay|slain|hid|death|arrow|shot|just|punish)|"
      r"(?:kill|slay|slain|hid|death|arrow|shot|punish).*\b(?:v[aā]a?li|b[aā]a?li)\b",
@@ -217,6 +219,42 @@ _TOPICS = [
     (r"(?=.*\b(?:i|my|me)\b)(?=.*\b(?:anxious|anxiety|worried|worry|failure|failing|results?|afraid)\b)",
      "Your business is with action alone, not with its fruit", "action fruit steady mind success ill-success",
      [(c.GITA, 61), (c.GITA, 62)]),
+    # Families, journeys and the whole story in order, for the guides who draw.
+    (rf"(?=.*(?:{_FAMILY}))(?=.*(?:\br[aā]m(?:a|'s)?\b|raghu|da[sś]h?arath|ik[sṣ]h?v[aā]ku|ayodhya|solar))",
+     "The kings of Ayodhya, as Vasishtha recites them to Janaka before the wedding: from Brahma and Manu to Ikshvaku, first king of "
+     "Ayodhya, then Sagara, Bhagiratha, Raghu, Aja, Dasharatha and his four sons",
+     "Ikshvaku Manu begot son Raghu Aja Dasaratha pedigree race kings Ayodhya",
+     [*((c.VALMIKI, p) for p in (293, 294, 295, 296)), (c.VISHNU_DUTT, 309)]),
+    (rf"(?=.*(?:{_FAMILY}))(?=.*(?:\bs[iī]t[aā]\b|janak|mithil|videha))",
+     "The kings of Mithila, as Janaka recites them: Nimi, Mithi, the first Janak, down to Hrasvaroma and his two sons, Janaka, "
+     "father of Sita, and Kushadhvaja", "Janak pedigree Nimi Mithi Kusadhwaj", [(c.VALMIKI, 296), (c.VALMIKI, 297)]),
+    (rf"(?=.*(?:{_FAMILY}|\b(?:sons|children|parents|brothers|siblings|father|mother|grandfather)\b))(?=.*(?:r[aā]va[nṇ]a?|kumbh?akar|vibh[iī][sṣ]h?an|sh?[uū]rpa|kubera))",
+     "Ravana's family. Pulastya's son is the sage Vishrava (printed Vicrava). By Bharadvaja's daughter Devavarnini, Vishrava has Kubera, "
+     "the lord of riches; by Kaikasi, daughter of the Rakshasa Sumali, he has Ravana (the Ten-necked), Kumbhakarna, Shurpanakha and Vibhishana. "
+     "Sumali is no kin of Pulastya: he is Ravana's mother's father",
+     "Pulastya Vicrava Kaikasi Sumali daughter Ten-necked Kumbhakarna Bibhishana lord of riches",
+     [(c.UTTARA_KANDA, p) for p in (20, 42, 43, 44, 28)]),
+    (rf"(?=.*(?:{_FAMILY}|\b(?:sons|children|parents|brothers|siblings|wives)\b))(?=.*(?:krish?[nṇ]a|vasudev|y[aā]dav|balar[aā]m))",
+     "Krishna's family: Vasudeva, son of Sura, has Balarama by Rohini and Krishna by Devaki, whose cousin Kansa killed her first six sons",
+     "Vasudeva Devaki Rohini Balabhadra sons Kansa Rukmini", [(c.VISHNU_DUTT, 350), (c.VISHNU_DUTT, 354)]),
+    (rf"(?=.*(?:{_FAMILY}|\b(?:sons|children|parents|brothers)\b))(?=.*(?:p[aā][nṇ][dḍ]av|p[aā][nṇ][dḍ]u|kaurav|\bkuru|arjun|bh[iī][sṣ]h?ma|dh[rṛ]itar))",
+     "The Kuru family: Dhritarashtra, father of Duryodhana and his brothers, and Pandu, whose wives Kunti and Madri bear the five Pandavas, sons of gods",
+     "Pandu Kunti Madri Dhritarashtra Yudhishthira Bhima Arjuna Nakula Sahadeva", [(c.VISHNU_DUTT, 366)]),
+    (r"^(?!.*\bbharata?\b)(?=.*(?:\br[aā]ma?\b|r[aā]m[aā]yana|\bexile\b))(?=.*(?:\broute\b|\bmap\b|journey|\bplaces\b|\broad\b|travel|geograph))",
+     "The road out: Ayodhya, Guha's town on the Ganga (Shringavera), Bharadvaja's hermitage (Prayag), Chitrakuta, Atri, Agastya, "
+     "Janasthan on the Godavari (Panchavati), Pampa, Kishkindha, the bridge, Lanka. Flying home, Rama shows Sita the same places in backward order",
+     "car Sita behold Lanka bridge Kishkindha Pampa Janasthan Godavari Chitrakuta Bharadvaja Ganga Ayodhya",
+     [*((c.VALMIKI, p) for p in (31, 32, 34, 36, 37, 1786, 1787, 1788))]),
+    (r"\bbharata?\b(?!v).*(?:journey|route|\bmap\b|find|bring|sets? out|forest)",
+     "Bharata goes after Rama with the army: Guha doubts him on the Ganga, Bharadvaja asks why he has come, and at Chitrakuta Rama gives him the sandals",
+     "Bharat Guha army Bharadvaja hermitage Chitrakuta sandals Nandigram", [(c.VALMIKI, 711), (c.VALMIKI, 32)]),
+    (r"(?=.*(?:r[aā]m[aā]yana|\br[aā]ma?(?:'s)?\b.*\b(?:life|story)|\bexile\b))(?=.*(?:time ?line|chronolog|\border\b|sequence|beginning to end|start to finish))",
+     "Narada tells Valmiki the whole story of Rama, in order", "Narad Valmiki story Rama exile Sita Lanka bridge Ravan reign",
+     [(c.VALMIKI, p) for p in range(31, 39)]),
+    (r"(?=.*(?:\bwar\b|battle|siege))(?=.*(?:lanka|r[aā]va[nṇ]a?|r[aā]m[aā]yana|\br[aā]ma?\b))(?=.*(?:time ?line|chronolog|\border\b|sequence|day by day|step by step|beginning|start to))",
+     "The Agni Purana tells the war in order: Angada's embassy, the first battles, the serpent bonds, Kumbhakarna, the healing herbs, Indrajit, "
+     "the duel with Ravana, Sita's fire and the return", "Angada Kumbhakarna Indrajit Matali Ravana Vanaras Rakshasas slain",
+     [(c.AGNI, p) for p in (71, 72, 73, 74)]),
 ]
 # Books by the names readers give them. A question that names one should be answered from it.
 _BOOKS = [(re.compile(pattern, re.IGNORECASE), files) for pattern, files in (
