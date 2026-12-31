@@ -9,7 +9,7 @@ from datetime import timedelta
 
 from sqlalchemy.exc import IntegrityError
 
-from src import finance, site_settings
+from src import finance, roles, site_settings
 from src.extensions import db
 from src.models import Discount, Redemption, Subscription, User, utcnow
 
@@ -49,7 +49,7 @@ def _whole(value, low, high, name):
     return value
 
 
-def create(data: dict) -> Discount:
+def create(data: dict, by: User) -> Discount:
     """`{code?, percent | gift_days, days?, max_uses?, anyway?}`. ValueError with a message if it won't do."""
     code = data.get("code")
     if code is not None and not isinstance(code, str):
@@ -69,7 +69,14 @@ def create(data: dict) -> Discount:
         raise ValueError("Say how many readers can use a gift: each one costs you a month's answers.")
     if percent and outlook(percent)["worst_profit"] < 0 and data.get("anyway") is not True:
         raise ValueError("At this price you would lose money on a subscriber who uses every credit. Tick the box to go ahead anyway.")
-    row = Discount(code=code, percent=percent, gift_days=gift, max_uses=uses, until=utcnow() + timedelta(days=days) if days else None)
+    if not by.is_owner:
+        if not code:
+            raise ValueError("Only a superuser can start a sale for everybody. Give yours a code.")
+        if (percent or 0) > roles.MOST_PERCENT or (gift or 0) > roles.MOST_DAYS or (uses or 0) > roles.MOST_USES or not uses or not days or days > roles.MOST_DAYS:
+            raise ValueError(f"An admin's code: up to {roles.MOST_PERCENT}% off or {roles.MOST_DAYS} free days, for up to {roles.MOST_USES} readers, running up to {roles.MOST_DAYS} days.")
+        if data.get("anyway"):
+            raise ValueError("Only a superuser can sell at a loss.")
+    row = Discount(set_by=None if by.is_owner else by.id, code=code, percent=percent, gift_days=gift, max_uses=uses, until=utcnow() + timedelta(days=days) if days else None)
     db.session.add(row)
     try:
         db.session.commit()
@@ -105,7 +112,7 @@ def listing() -> list:
     paying = dict(db.session.query(Subscription.discount_id, db.func.count()).filter(
         Subscription.discount_id.isnot(None), Subscription.status == "active").group_by(Subscription.discount_id))
     return [{
-        "id": d.id, "code": d.code, "percent": d.percent, "gift_days": d.gift_days, "used": d.used, "max_uses": d.max_uses,
+        "id": d.id, "set_by": d.set_by, "code": d.code, "percent": d.percent, "gift_days": d.gift_days, "used": d.used, "max_uses": d.max_uses,
         "until": d.until.isoformat() if d.until else None, "on": usable(d), "off": d.off, "subscribers": paying.get(d.id, 0),
         "price": price_with(d.percent) if d.percent else None,
     } for d in Discount.query.order_by(Discount.id.desc())]

@@ -83,6 +83,16 @@ git -C "$A" checkout -q backend/requirements.txt
 git -C "$W" commit -q --allow-empty -m unpushed
 ok "unpushed work is noticed"                   '! run && grep -q "Push first" "$T/out"'
 git -C "$W" push -q origin dev
+ok "a release leaves an index alone that is the same" 'run release && grep -q "Passages here: 7, on the server: 7" "$T/out" && ! grep -q Uploading "$T/out"'
+python3 -c 'import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); d.execute("insert into embeddings values(8)"); d.commit()' "$W/backend/chroma_store/chroma.sqlite3"
+rm -rf "$A/backend/chroma_store_old"
+release five
+ok "and brings a different one with the code"   'run release && [ "$(git -C "$A" log -1 --format=%s)" = five ] && grep -q "8 passages in place" "$T/out"'
+python3 -c 'import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); d.execute("insert into embeddings values(9)"); d.commit()' "$W/backend/chroma_store/chroma.sqlite3"
+ok "it never deletes an older index unasked"    '! run release && [ -e "$A/backend/chroma_store_old" ] && grep -q "Nothing was changed" "$T/out"'
+rm -rf "$A/backend/chroma_store_old"
+VALUE=older-model python3 "$W/deploy/env.py" "$A/backend/.env" set OPENAI_MODEL
+ok "an older model is pointed out, not changed" 'run run env && grep -q "Keeping older-model" "$T/out" && [ "$(python3 "$W/deploy/env.py" "$A/backend/.env" get OPENAI_MODEL)" = older-model ]'
 ok "a second library waits for the first to be cleared" 'run library; ! run library && grep -q chroma_store_old "$T/out"'
 sleep 1; for _ in 1 2 3; do run run backup; /bin/sleep 1; done
 ok "only the newest backups are kept"           '[ "$(ls "$SRV"/grantha-backups/accounts-*.db | wc -l)" -eq 2 ]'

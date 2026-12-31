@@ -1,7 +1,8 @@
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Connections, Controls, Database, Finance, LiveStrip, People, Stories, Workflow } from "./DashPanels";
-import { Count } from "./dashParts";
+import { Admins } from "./DashPower";
+import { Count, Rank } from "./dashParts";
 import { STORIES } from "./stories";
 import api from "./api";
 
@@ -28,6 +29,14 @@ describe("People", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Make a reset link" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Make a reset link" }));
     expect(await screen.findByText("https://x/#reset=abc")).toBeInTheDocument();
+  });
+
+  it("keeps from an admin what only a superuser may do", async () => {
+    render(<Rank.Provider value={{ owner: false, powers: ["readers"] }}><People /></Rank.Provider>);
+    fireEvent.click(await screen.findByRole("button", { name: /Lava/ }));
+    expect(screen.getByLabelText(/Give Pro for/)).toHaveAttribute("max", "31");
+    for (const name of ["Delete…", "Close account", "Make a reset link"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    expect(screen.queryByText("Latest conversations")).toBeNull();
   });
 
   it("deletes only once the address is typed out", async () => {
@@ -96,5 +105,33 @@ describe("the other panels", () => {
   it("counts up to the figure without losing what is written round it", () => {
     render(<Count value="₹1,299" />);
     expect(screen.getByLabelText("₹1,299")).toHaveTextContent("₹1,299"); // jsdom has no matchMedia, so it stands still
+  });
+});
+
+describe("Admins", () => {
+  const POWERS = [{ id: "insights", label: "See how the site is doing", help: "" }, { id: "offers", label: "Give discounts", help: "" }];
+  const person = (more) => ({ id: 2, name: "Kusha", email: "kusha@example.com", role: "admin", powers: ["insights"], fixed: false, you: false, closed: false, last_seen: null, actions: 3, ...more });
+  const data = { powers: POWERS, suspended: false, admins: [person({ id: 1, name: "Valmiki", email: "v@example.com", role: "superuser", you: true, fixed: true }), person()] };
+
+  it("gives powers, changes them, takes them back and suspends everybody", async () => {
+    api.adminAdmins.mockResolvedValue({ data });
+    api.adminSetAdmin.mockResolvedValue({ data });
+    render(<Admins />);
+    fireEvent.change(await screen.findByLabelText(/email of their account/), { target: { value: "lava@example.com" } });
+    fireEvent.submit(screen.getByLabelText(/email of their account/).closest("form"));
+    await waitFor(() => expect(api.adminSetAdmin).toHaveBeenCalledWith("lava@example.com", ["insights"]));
+    const card = screen.getByText("Kusha").closest("figure");
+    const inside = (name) => [...card.querySelectorAll("button")].find((b) => b.textContent.startsWith(name));
+    fireEvent.click(card.querySelectorAll("input")[1]);
+    await waitFor(() => expect(inside("Save powers")).toBeEnabled());
+    fireEvent.click(inside("Save powers"));
+    await waitFor(() => expect(api.adminSetAdmin).toHaveBeenCalledWith("kusha@example.com", ["insights", "offers"]));
+    await waitFor(() => expect(inside("Take every power back")).toBeEnabled());
+    fireEvent.click(inside("Take every power back"));
+    fireEvent.click(inside("Yes, make them a reader"));
+    await waitFor(() => expect(api.adminSetAdmin).toHaveBeenCalledWith("kusha@example.com", []));
+    fireEvent.click(screen.getByRole("switch", { name: "Suspend every admin" }));
+    await waitFor(() => expect(api.adminSaveSettings).toHaveBeenCalledWith({ admins_suspended: true }));
+    expect(screen.getByText("Valmiki (you)").closest("figure").querySelector("input")).toBeNull();
   });
 });

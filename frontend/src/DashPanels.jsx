@@ -7,7 +7,7 @@ import { StoryCard } from "./cards";
 import { KINDS, STORIES, storiesFor } from "./stories";
 import { voiceById } from "./voices";
 import { PersonDetail } from "./DashPower";
-import { Columns, Count, Pager, Ranking, Tile, Waiting, dayLabel, number, percent, rupees, size, useLoad, when } from "./dashParts";
+import { Columns, Count, Pager, Ranking, Tile, Waiting, dayLabel, number, percent, rupees, size, useLoad, useRank, when } from "./dashParts";
 
 // The superuser's rooms besides Overview and Sessions. Each loads its own data when it is opened.
 
@@ -68,6 +68,9 @@ function Person({ person, onChange, onSession }) {
   const [credits, setCredits] = useState(person.credit_limit ?? "");
   const [link, setLink] = useState("");
   const [typed, setTyped] = useState(null);
+  const { owner } = useRank();
+  const above = !owner && person.is_admin; // an admin has no say over another
+  const most = owner ? 3660 : 31;
   const act = (change, said) => run(async () => {
     const res = await api.adminChangePerson(person.id, change);
     if (res.data.link) setLink(res.data.link);
@@ -84,31 +87,31 @@ function Person({ person, onChange, onSession }) {
         <div><dt>Credits used</dt><dd>{number(person.usage.used)} of {person.usage.unlimited ? "no limit" : number(person.usage.limit)} {person.usage.period === "month" ? "this month" : "today"}</dd></div>
         {person.pro_until && <div><dt>Pro until</dt><dd>{when(person.pro_until)}</dd></div>}
       </dl>
-      {person.managed_in_env ? <p className="dashEmpty">This account comes from backend/.env, so it is changed there.</p> : (
+      {person.managed_in_env ? <p className="dashEmpty">This account comes from backend/.env, so it is changed there.</p> : above ? <p className="dashEmpty">This is an admin. Only a superuser can change their account.</p> : (
         <div className="personActions">
           <form onSubmit={(e) => { e.preventDefault(); act({ action: "grant", days: Number(days) }, `Pro for ${days} more days.`); }}>
-            <label>Give Pro for <input type="number" min="1" max="3660" value={days} onChange={(e) => setDays(e.target.value)} /> days</label>
+            <label>Give Pro for <input type="number" min="1" max={most} value={days} onChange={(e) => setDays(e.target.value)} /> days</label>
             <button type="submit" className="quietBtn" disabled={busy}>Give</button>
           </form>
-          {person.plan === "pro" && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "revoke" }, "Pro ended.")}>End Pro</button>}
-          <form onSubmit={(e) => { e.preventDefault(); act({ action: "credits", limit: credits === "" ? null : Number(credits) }, credits === "" ? "Back to what the plan gives." : `Their own allowance: ${credits} credits.`); }}>
+          {owner && person.plan === "pro" && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "revoke" }, "Pro ended.")}>End Pro</button>}
+          {owner && <form onSubmit={(e) => { e.preventDefault(); act({ action: "credits", limit: credits === "" ? null : Number(credits) }, credits === "" ? "Back to what the plan gives." : `Their own allowance: ${credits} credits.`); }}>
             <label>Their own credits <input type="number" min="1" max="100000" placeholder={person.credit_limit ? "" : String(person.usage.limit)} value={credits} onChange={(e) => setCredits(e.target.value)} /> a {person.usage.period}</label>
             <button type="submit" className="quietBtn" disabled={busy}>Set</button>
-          </form>
-          {!person.is_admin && (person.restricted_until
+          </form>}
+          {person.role !== "superuser" && (person.restricted_until
             ? <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "unrestrict" }, "They can ask again.")}>Let them ask again</button>
             : (
               <form onSubmit={(e) => { e.preventDefault(); act({ action: "restrict", days: Number(pause) }, `They can read, and ask again in ${pause} days.`); }}>
-                <label>Stop them asking for <input type="number" min="1" max="3660" value={pause} onChange={(e) => setPause(e.target.value)} /> days</label>
+                <label>Stop them asking for <input type="number" min="1" max={most} value={pause} onChange={(e) => setPause(e.target.value)} /> days</label>
                 <button type="submit" className="quietBtn" disabled={busy}>Stop</button>
               </form>
             ))}
           <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "sign_out" }, "Signed out on every device.")}>Sign out everywhere</button>
-          {!person.is_admin && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "reset_link" })}>Make a reset link</button>}
-          <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: person.closed ? "reopen" : "close" }, person.closed ? "Open again." : "Closed. They can't sign in.")}>
+          {owner && !person.is_admin && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "reset_link" })}>Make a reset link</button>}
+          {owner && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: person.closed ? "reopen" : "close" }, person.closed ? "Open again." : "Closed. They can't sign in.")}>
             {person.closed ? "Reopen account" : "Close account"}
-          </button>
-          <button type="button" className="quietBtn danger" onClick={() => setTyped(typed === null ? "" : null)}>{typed === null ? "Delete…" : "Don't delete"}</button>
+          </button>}
+          {owner && <button type="button" className="quietBtn danger" onClick={() => setTyped(typed === null ? "" : null)}>{typed === null ? "Delete…" : "Don't delete"}</button>}
         </div>
       )}
       <PersonDetail id={person.id} onSession={onSession} onChange={onChange} />
@@ -126,12 +129,14 @@ function Person({ person, onChange, onSession }) {
 }
 
 const TOGETHER = [["grant", "Give Pro"], ["revoke", "End Pro"], ["restrict", "Stop asking"], ["unrestrict", "Let ask again"], ["sign_out", "Sign out everywhere"], ["close", "Close"], ["reopen", "Reopen"]];
+const READER_CARE = ["grant", "restrict", "unrestrict", "sign_out"]; // what an admin may do (src/admin.py)
 
 /** One thing done to everybody ticked. */
 function Together({ ids, onDone }) {
   const [action, setAction] = useState("grant");
   const [days, setDays] = useState("30");
   const [run, note, busy] = useTask();
+  const { owner } = useRank();
   const timed = action === "grant" || action === "restrict";
   return (
     <form className="together" onSubmit={(e) => {
@@ -139,12 +144,12 @@ function Together({ ids, onDone }) {
       run(async () => {
         const { data } = await api.adminChangePeople({ ids, action, ...(timed && { days: Number(days) }) });
         await onDone();
-        return `Done for ${data.done}.${data.skipped ? ` ${data.skipped} passed over, being yours or a superuser's.` : ""}`;
+        return `Done for ${data.done}.${data.skipped ? ` ${data.skipped} passed over, being yours or an admin's.` : ""}`;
       });
     }}>
       <b>{ids.length} chosen</b>
-      <select value={action} aria-label="What to do" onChange={(e) => setAction(e.target.value)}>{TOGETHER.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-      {timed && <label>for <input type="number" min="1" max="3660" value={days} onChange={(e) => setDays(e.target.value)} /> days</label>}
+      <select value={action} aria-label="What to do" onChange={(e) => setAction(e.target.value)}>{TOGETHER.filter(([id]) => owner || READER_CARE.includes(id)).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+      {timed && <label>for <input type="number" min="1" max={owner ? 3660 : 31} value={days} onChange={(e) => setDays(e.target.value)} /> days</label>}
       <button type="submit" className="btnPrimary" disabled={busy || !ids.length}>Do it</button>
       {note}
     </form>
@@ -184,7 +189,7 @@ export function People({ show = "all", onShow = () => {}, onSession = () => {} }
               <b>{p.name}</b>
               <span>{p.email} · {number(p.questions)} {p.questions === 1 ? "question" : "questions"}</span>
               <span className="dashMarks">
-                {p.is_admin && <span>Admin</span>}
+                {p.is_admin && <span>{p.role === "superuser" ? "Superuser" : "Admin"}</span>}
                 {p.plan === "pro" && <span>Pro</span>}
                 {p.credit_limit && <span>{number(p.credit_limit)} credits</span>}
                 {p.restricted_until && <span className="warn">Can't ask</span>}
@@ -344,12 +349,18 @@ export function Stories() {
   const [run, note, busy] = useTask();
   if (!data) return <Waiting error={error} />;
   const chosen = data.settings.find((s) => s.key === "featured").value.split(",").filter(Boolean);
+  const announcement = data.settings.find((s) => s.key === "announcement");
   const toggle = (id) => run(async () => {
     const next = chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id];
     setData((await api.adminSaveSettings({ featured: next.join(",") })).data);
   });
   return (
     <>
+      {announcement && (
+        <figure className="dashCard adminSwitch">
+          <Control setting={announcement} onSave={async (key, value) => setData((await api.adminSaveSettings({ [key]: value })).data)} />
+        </figure>
+      )}
       <p className="dashEmpty">
         All {STORIES.length} stories take turns on the start page, five a day. Pin up to five to lead until you unpin them; the rest keep taking turns behind.
       </p>
@@ -431,7 +442,7 @@ export function Control({ setting: s, onSave, bare = false }) {
 export function Controls() {
   const { data, setData, error } = useLoad(() => api.adminSettings(), []);
   if (!data) return <Waiting error={error} />;
-  const shown = data.settings.filter((s) => s.key !== "featured" && !s.tier); // chosen under Stories and Tiers
+  const shown = data.settings.filter((s) => !["featured", "announcement", "admins_suspended"].includes(s.key) && !s.tier); // under Front page, Admins and Tiers
   const save = async (key, value) => setData((await api.adminSaveSettings({ [key]: value })).data);
   return (
     <>
@@ -554,7 +565,7 @@ const KIND = {
   person_restrict: "Stopped from asking", person_unrestrict: "May ask again", person_credits: "Own credits set", guest_delete: "Guest conversations deleted",
   restrict: "Address restricted", lift: "Restriction lifted", discount: "Discount made", discount_off: "Discount stopped", discount_on: "Discount started again",
   database_forget_answers: "Ready answers forgotten",
-  person_delete: "Account deleted", facebook_deletion: "Facebook data deleted",
+  admin_set: "Admin powers set", admin_end: "Admin made a reader", person_delete: "Account deleted", facebook_deletion: "Facebook data deleted",
 };
 
 export function Diary() {
@@ -563,7 +574,7 @@ export function Diary() {
   if (!data) return <Waiting error={error} />;
   return (
     <>
-      <p className="dashEmpty">Everything done with superuser powers, and every answer that failed. Nothing here can be edited.</p>
+      <p className="dashEmpty">Everything done by superusers and admins, and every answer that failed. Nothing here can be edited.</p>
       {data.events.length === 0 && <p className="dashEmpty">Nothing yet.</p>}
       <ul className="diary">
         {data.events.map((e, i) => (

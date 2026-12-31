@@ -9,15 +9,17 @@ passage together. Combining BM25 (keyword recall) + vector search (semantic
 recall) + cross-encoder re-ranking (precision) is the standard way to raise
 both recall and precision over naive top-k vector search.
 """
-import heapq
 import math
 import re
 import threading
 import unicodedata
+from collections import OrderedDict
 from typing import List, Optional, Sequence, Tuple
 
+import numpy as np
 from langchain_core.documents import Document
-from rank_bm25 import BM25Okapi
+
+from src.keywords import KeywordIndex, best
 
 # \w plus the Devanagari Unicode block, so Sanskrit/Hindi terms tokenize
 # as words instead of being dropped by a latin-only \w match.
@@ -54,6 +56,9 @@ def _fetch_all_documents(vectorstore, page_size: int = 1000) -> List[Document]:
     return docs
 
 
+REMEMBERED = 512  # searches whose result is kept, a few KB each
+
+
 class HybridIndex:
     """Combines a BM25 keyword index with the Chroma vector store, and
     re-ranks the merged candidates with a cross-encoder before handing back
@@ -70,6 +75,10 @@ class HybridIndex:
         self._reranker = None
         self._keyword_index = (None, [])
         self._by_page: dict = {}
+        self._by_book: dict = {}
+        # The same search comes back often: the site's own questions, a council's voices, a retry.
+        self._remembered: OrderedDict = OrderedDict()
+        self._memory_lock = threading.Lock()
         # Sub-agents and readers retrieve concurrently, but the embedder and cross-encoder are not
         # thread-safe (their fast tokenizers raise "Already borrowed"), and torch already spreads one
         # batch over every core. One at a time is both the safe and the fast way.
@@ -80,12 +89,17 @@ class HybridIndex:
         docs = _fetch_all_documents(self.vectorstore)
         tokenized = [_tokenize(d.page_content) for d in docs]
         # Built aside and swapped in together, so a question asked mid-upload never sees half an index.
-        self._keyword_index = (BM25Okapi(tokenized) if tokenized else None, docs)
+        self._keyword_index = (KeywordIndex(tokenized) if tokenized else None, docs)
         by_page: dict = {}
-        for d in docs:
+        by_book: dict = {}
+        for at, d in enumerate(docs):
+            by_book.setdefault(d.metadata.get("source_file"), []).append(at)
             page = d.metadata.get("page")
             by_page.setdefault((d.metadata.get("source_file"), page + 1 if isinstance(page, int) else page), []).append(d)
         self._by_page = by_page
+        self._by_book = {book: np.array(where) for book, where in by_book.items()}
+        with self._memory_lock:
+            self._remembered.clear()
 
     @property
     def size(self) -> int:
@@ -113,16 +127,11 @@ class HybridIndex:
         bm25, docs = self._keyword_index
         if not bm25 or not docs:
             return []
-        scores = bm25.get_scores(_tokenize(query)).tolist()
-
-        def best(indices):
-            # Only the top few are wanted, so don't sort the whole library for them.
-            return [i for i in heapq.nlargest(n, indices, key=scores.__getitem__) if scores[i] > 0]
-
-        picked = best(range(len(scores)))
-        if prefer_sources:
-            preferred = set(prefer_sources)
-            picked += best(i for i, d in enumerate(docs) if d.metadata.get("source_file") in preferred)
+        scores = bm25.scores(_tokenize(query))
+        picked = best(scores, n)
+        books = [self._by_book[b] for b in dict.fromkeys(prefer_sources) if b in self._by_book]
+        if books:
+            picked += best(scores, n, among=np.sort(np.concatenate(books)))
         return [docs[i] for i in dict.fromkeys(picked)]
 
     def _vector_candidates_with_scores(
@@ -154,6 +163,24 @@ class HybridIndex:
         `rerank_query` is what the cross-encoder scores against, for when `query` has been
         padded with search vocabulary that would only confuse it.
         """
+        asked = (query, k, fetch_k, score_threshold, tuple(prefer_sources), rerank_query)
+        with self._memory_lock:
+            index = self._keyword_index
+            if asked in self._remembered:
+                self._remembered.move_to_end(asked)
+                return list(self._remembered[asked])
+        found, sound = self._search(*asked)
+        with self._memory_lock:
+            # Not one made without the re-ranker, nor one overtaken by a new book.
+            if sound and index is self._keyword_index:
+                self._remembered[asked] = found
+                if len(self._remembered) > REMEMBERED:
+                    self._remembered.popitem(last=False)
+        return list(found)
+
+    def _search(self, query, k, fetch_k, score_threshold, prefer_sources, rerank_query):
+        """(passages with their scores, whether every model did its part)"""
+        sound = True
         with self._model_lock:
             vector_scored = self._vector_candidates_with_scores(query, fetch_k, prefer_sources)
         vector_docs = [d for d, _ in vector_scored]
@@ -165,7 +192,7 @@ class HybridIndex:
             merged[key] = d
         candidates = list(merged.values())
         if not candidates:
-            return []
+            return [], True
 
         try:
             pairs = [[rerank_query or query, d.page_content] for d in candidates]
@@ -176,6 +203,7 @@ class HybridIndex:
             # Cross-encoder unavailable (offline / model not cached yet) —
             # degrade to vector relevance instead of failing the request.
             vector_score_by_text = {d.page_content: s for d, s in vector_scored}
+            sound = False
             scored = [(d, vector_score_by_text.get(d.page_content, 0.2)) for d in candidates]
 
         filtered = [pair for pair in scored if pair[1] >= score_threshold]
@@ -186,4 +214,4 @@ class HybridIndex:
             reserved = [p for p in filtered if p[0].metadata.get("source_file") in prefer_sources][: -(-2 * k // 3)]
             rest = [p for p in filtered if not any(p is r for r in reserved)]
             filtered = sorted(reserved + rest[: k - len(reserved)], key=lambda p: p[1], reverse=True)
-        return filtered[:k]
+        return filtered[:k], sound

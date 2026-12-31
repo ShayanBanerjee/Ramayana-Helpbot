@@ -16,7 +16,7 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | **Granthalaya** | Illustrated stories and essays: the hard episodes of the epic, the origins of its characters, and tales from the Puranas such as the descent of the Ganga and Bali's three steps of land. |
 | **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |
 | **Who am I?** | A guided inquiry through the five sheaths of Vedanta. |
-| **A shaped answer** | The answer from the books, then two short reflections set apart from it: how a scientist might think about it, and where it turns up in life today. Below them, three questions to go on with and every cited page, grouped by book. A line you like can be saved as a picture. |
+| **A shaped answer** | The answer from the books, with two passing thoughts folded away under it: what a scientist might wonder, and where it turns up in life today. Below them, three questions to go on with and every cited page, grouped by book. A line you like can be saved as a picture. |
 | **Questions to sit with** | The quiet corner: 18 questions about the self, dreams, other universes and the Nagas, each answered from a page you can look up. |
 | **Manuscript mode** | Read the cited passages as palm leaves. |
 | **Also** | A shloka library, a map of Rama's road with photographs of 31 real places, a prompt library, and chanting sessions, with three Samaveda recordings. |
@@ -111,8 +111,14 @@ cp .env.example .env
 At minimum, set `OPENAI_API_KEY`, or `LLM_PROVIDER` for a local model. Everything else has a working local default. See `.env.example` for
 the full list (embeddings/reranker model, retrieval tuning, accounts/session config, OAuth).
 
-### Dashboard and superuser
-A superuser sees **Dashboard** in the sidebar: questions, sessions and readers against the period before, busiest hours,
+### Dashboard, superuser and admins
+There are three ranks. The **superuser** may do everything. An **admin** holds only the powers the superuser ticks under Dashboard, **Admins**:
+seeing how the site is doing, reading conversations, looking after readers, leading the front page, adding books, and giving discounts,
+each within limits (31 days, 30% off, never a sale for everybody). Money, settings, the database, keys, the diary, exports and deletion stay with the
+superuser, who can suspend every admin with one switch. No admin can touch a superuser or another admin. A **reader** has none of this.
+
+A superuser sees **Dashboard** in the sidebar. The overview says the period in one sentence, lists what needs a look, and draws questions, readers,
+sessions or new accounts large, against the period before. Below are the quality of answers, busiest hours,
 the guides, characters and books in use, answer times, quotation checks, feedback, and guests who became members.
 **People** shows guests as one row that opens into addresses, devices and conversations; it gives Pro or a personal
 number of credits, makes a one-time password link, signs somebody out, pauses their questions, or closes and deletes an account, one at a
@@ -120,7 +126,7 @@ time or many together. **Restrictions** stops an address or network from asking 
 **Tiers** sets questions, advertisements, model, councils and memory for guests, members and Pro, separately or alike.
 **Discounts** makes sales, codes and gifts of free days, and shows the margin each would leave. **Workflow**
 times each step of an answer and lists what failed. **Finance** adds up income, tax, fees, model and server cost, and
-shows the margin on Pro. **Stories** pins what leads the start page. **Controls** changes prices, the announcement,
+shows the margin on Pro. **Front page** pins what leads the start page and holds the announcement. **Controls** changes prices,
 the sponsor's message and the style of answers at once, without a restart. **Database** backs up, checks and tidies it, and shows its
 tables read-only. **Connections** says which keys are missing, and **Diary** records every use of these powers.
 **Sessions** lists every visit and opens it from the first question to the last, with the reader's feedback beside each
@@ -316,10 +322,11 @@ npm run test:watch
 | POST | `/api/billing/code` | `{ code }`: tells what it takes off, or gives its free days |
 | POST | `/api/billing/webhook` | Razorpay's signed messages: the only thing that makes somebody Pro |
 
-### Dashboard (superusers only)
+### Dashboard (each route names the power it needs, in `src/admin.py`; the rest are for superusers)
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/admin/live`, `/workflow`, `/finance`, `/connections`, `/events` | one for each page of the dashboard |
+| GET, POST | `/api/admin/admins` | who is an admin; `{ email, powers }` changes it, and no powers ends it. Superusers only |
 | GET, POST | `/api/admin/settings` | read or change the controls |
 | GET, POST, DELETE | `/api/admin/people[/<id>]` | find, change or delete an account |
 | GET, POST | `/api/admin/database[/<table>]` | size, backups and rows; `{ task: "backup" \| "check" \| "optimise" }` |

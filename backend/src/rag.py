@@ -1,3 +1,4 @@
+import logging
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -27,10 +28,15 @@ from src.prompts import (
     OFF_TOPIC_RESPONSE,
     SMALLTALK_SYSTEM_PROMPT,
     TOPIC_NOTE,
+    TROUBLES,
     USER_PROMPT_TEMPLATE,
+    VOICE_FINAL_CHECK,
+    VOICE_PROMPT_TEMPLATE,
 )
 from src.quotes import verify
 from src.vocabulary import books_for, bridge
+
+log = logging.getLogger(__name__)
 
 
 # Questions about "multiverse" / other worlds / cosmic structure. The Valmiki
@@ -367,12 +373,16 @@ def answer_question(
             search_query += ". " + ". ".join(art.LIBRARY[i]["title"] for i in offered if i in art.LIBRARY)
         scored_docs = retrieve(agent, search_query)
         read = time.monotonic()
-        prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(
-            context=_build_context(scored_docs), question=question, words=words, lenses=lenses
-        )
-        if agent:
+        prompt = BASE_SYSTEM_PROMPT + "\n\n"
+        if persona:
+            trouble = TROUBLES[sum(map(ord, question + persona.id)) % len(TROUBLES)]
+            prompt += VOICE_PROMPT_TEMPLATE.format(trouble=trouble, context=_build_context(scored_docs), question=question, name=persona.name, guidance=persona.guidance)
+            meta["persona"] = persona.id
+        else:
+            prompt += USER_PROMPT_TEMPLATE.format(context=_build_context(scored_docs), question=question, words=words, lenses=lenses)
+        if agent and not persona:
             prompt += "\n\n" + AGENT_GUIDANCE_TEMPLATE.format(guidance=_guidance_for(agent, question))
-            meta["persona" if persona else "agent"] = agent.id
+            meta["agent"] = agent.id
         about = bridge(search_query)[0]
         if about:
             prompt += "\n\n" + TOPIC_NOTE.format(about=about)
@@ -386,7 +396,8 @@ def answer_question(
         # A character keeps their own voice, except with someone who is hurting.
         if not persona or audience.id == "heavy-heart":
             prompt += tone
-        prompt += "\n\n" + FINAL_CHECK.format(least=least, count="four" if lenses else "two") + pictures
+        check_last = VOICE_FINAL_CHECK.format(name=persona.name) if persona else FINAL_CHECK.format(least=least, count="four" if lenses else "two")
+        prompt += "\n\n" + check_last + pictures
         emit({"type": "stage", "stage": "writing", "passages": len(scored_docs)})
         resp = _write(writer, prompt, emit)
         answer, usage = resp.content, _usage_from(resp)
@@ -399,15 +410,14 @@ def answer_question(
         meta["science"] = [{"id": n.id, "source": n.source, "url": n.url} for n in science.notes_for(question)]
 
     meta["quotes"] = verify("\n\n".join(spoken), [*passages, question])
-    print(
-        f"Retrieved {len(scored_docs)} chunks for {question!r} (searched as {search_query!r}, "
-        f"by {', '.join(a.id for a in agents) or 'general'}; quotes {meta['quotes']['checked']} checked, "
-        f"{len(meta['quotes']['missing'])} not found)"
-    )
+    # Never the question itself: logs are kept for longer than readers' messages, and by other means.
+    log.info("Answered from %d passages by %s; %d quotations checked, %d not found", len(scored_docs),
+             ", ".join(a.id for a in agents) or "general", meta["quotes"]["checked"], len(meta["quotes"]["missing"]))
     meta.update(
         chunk_count=len(scored_docs),
         top_relevance=round(max((s for _, s in scored_docs), default=0.0), 3),
         tokens=usage,
+        books=sorted({b for d, _ in scored_docs if (b := (d.metadata or {}).get("source_file"))}),  # so that counting them needs no passages
         timings={"listen": round(listened - began, 2), "read": round(read - listened, 2),
                  "write": round(time.monotonic() - read, 2)},
     )

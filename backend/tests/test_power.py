@@ -207,8 +207,9 @@ def test_a_gift_code_gives_pro_once(app, boss):
 
 
 def test_a_sale_lowers_the_price_and_the_page_must_have_shown_it(app, client, razorpay):  # noqa: F811
-    discounts.create({"percent": 20, "days": 7})
-    discounts.create({"percent": 30, "code": "STUDENT"})
+    boss = User.query.filter_by(email="admin@example.com").first() or User(email="boss@example.com", name="B", is_superuser=True)
+    discounts.create({"percent": 20, "days": 7}, boss)
+    discounts.create({"percent": 30, "code": "STUDENT"}, boss)
     assert client.get("/api/billing").get_json()["sale"]["price"] == 239
     signup(client)
     razorpay.plan["id"] = "plan_sale"

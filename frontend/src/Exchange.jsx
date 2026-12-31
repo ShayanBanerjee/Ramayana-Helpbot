@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Atom, BookMarked, Building2, ScrollText, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Atom, BookMarked, Lightbulb, ScrollText, ShieldAlert, ShieldCheck } from "lucide-react";
 import AgentIcon from "./AgentIcon";
 import AnswerActions from "./AnswerActions";
 import Feedback from "./Feedback";
@@ -121,28 +121,23 @@ function QuoteCheck({ quotes }) {
   );
 }
 
-const LENS = {
-  science: { title: "As a scientist might think", Icon: Atom },
-  today: { title: "In today's life", Icon: Building2 },
-};
+const LENS = { science: "A scientist might wonder", today: "In today's life" };
 
-/** Two ways of thinking beside the answer. Set apart, because nothing in them comes from the books. */
+/** Two thoughts in passing, folded away under the answer: nothing in them comes from the books, so they wait to be asked for. */
 export function Lenses({ lenses, children }) {
   if (!lenses.length) return null;
   return (
-    <aside className="lenses" aria-label="Two ways of thinking about it">
-      {lenses.map((lens) => {
-        const { title, Icon } = LENS[lens.id];
-        return (
-          <section key={lens.id} className={"lens " + lens.id}>
-            <h3><Icon size={18} aria-hidden="true" /> {title}</h3>
-            <Prose>{lens.text}</Prose>
-            {children?.(lens.id)}
-          </section>
-        );
-      })}
-      <p className="lensNote">These two are ways of thinking, and ours. Only the answer above comes from the books.</p>
-    </aside>
+    <details className="thoughts">
+      <summary><Lightbulb size={16} aria-hidden="true" /> {lenses.length > 1 ? "Two passing thoughts" : "A passing thought"}</summary>
+      {lenses.map((lens) => (
+        <section key={lens.id}>
+          <h3>{LENS[lens.id]}</h3>
+          <Prose>{lens.text}</Prose>
+          {children?.(lens.id)}
+        </section>
+      ))}
+      <p>Ours, and only thoughts. The answer above is what comes from the books.</p>
+    </details>
   );
 }
 

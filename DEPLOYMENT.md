@@ -7,6 +7,7 @@ threads, so that the models are loaded once.
 | Command | What it does |
 |---|---|
 | `deploy/deploy.sh` | backs up, then puts the pushed branch on the server and checks that it answers |
+| `deploy/deploy.sh release` | the same, and uploads this computer's search index if the server's is different |
 | `deploy/deploy.sh setup` | the first time: everything from packages to HTTPS |
 | `deploy/deploy.sh library` | uploads this computer's search index and switches to it |
 | `deploy/deploy.sh settings` | edits `backend/.env` on the server, then restarts |
@@ -48,10 +49,10 @@ backup back: stop the service, copy the file over `backend/instance/ramayana_hel
 ## Moving the first live server to this script
 The site that went live in November 2026 was set up by hand. Once:
 ```bash
-deploy/deploy.sh update       # new code, and nginx from the templates; certbot's edited file is kept in ~/grantha-backups
-deploy/deploy.sh library      # the new index. The old one contained a private document
-deploy/deploy.sh settings     # OPENAI_MODEL=gpt-6-luna, SUPERUSER_EMAIL and SUPERUSER_PASSWORD
+deploy/deploy.sh release
 ```
+It asks for the server password, for a superuser's email and password, and whether to change to the newer model. nginx comes from the templates, and
+certbot's edited file is kept in `~/grantha-backups`. The index is replaced because the old one contained a private document.
 Readers have to sign in once more. When the site works, delete `backend/chroma_store_old` on the server. Old `.tgz` backups and Hostinger snapshots
 from before this may hold the private document too: take a new snapshot, then delete them.
 
@@ -66,8 +67,8 @@ Dashboard, Connections shows what is missing and the addresses to register. Put 
   `https://askgrantha.com/api/auth/google/callback`, and set the audience to "In production". Only name, email and picture are asked for.
 - **Facebook:** create an app with Facebook Login. Valid OAuth redirect URI `https://askgrantha.com/api/auth/facebook/callback`, privacy policy
   as above, data deletion request URL `https://askgrantha.com/api/auth/facebook/deletion`, then switch the app to Live.
-- **More admins:** `ADMIN_EMAILS` in the settings, or `python scripts/create_superuser.py --email you@example.com` in `backend/`
-  on the server, which keeps the password out of files (`--revoke` takes the power away).
+- **Admins:** Dashboard, Admins gives an account chosen powers. An address in `ADMIN_EMAILS` has all of an admin's powers, but is not a superuser.
+- **Another superuser:** `python scripts/create_superuser.py --email you@example.com` in `backend/` on the server (`--revoke` takes it away).
 
 ## Selling Pro
 1. Make a Razorpay account and finish their verification. Stay in **Test mode** for steps 2 to 5.

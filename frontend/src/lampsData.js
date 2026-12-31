@@ -1,32 +1,32 @@
 import { QUIET } from "./quietData";
 
-// One line from a book, and two ways of thinking beside it: the shape every answer takes. The line, its page and its
-// question come from quietData.js, where each was checked against the PDF. The other two lamps are ours. They must
-// stay thoughts: no findings, numbers or names, and never that a book foresaw science or that science settles one.
+// One line from a book, and where it turns up in an ordinary day. The line, its page and its question come from
+// quietData.js, where each was checked against the PDF. The rest is ours. `science` is one sentence in passing, and must
+// stay a thought: no findings, numbers or names, and never that a book foresaw science or that science settles one.
 const LAMPS = [
   {
     quiet: "rope", title: "The rope and the snake",
-    science: "A scientist would notice which way the mistake runs. People take ropes for snakes far more readily than snakes for ropes, and it would be worth asking what that costs and what it saves. They would dim the lamp a little at a time and watch where the snake appears.",
+    science: "A scientist might ask what it costs to take a rope for a snake, and what it saves.",
     today: "A message arrives from your manager at ten at night: \"Can we talk tomorrow?\" By midnight you have packed your desk. In the morning she asks about the holiday rota. What was the light, and why did nobody switch it on?",
   },
   {
     quiet: "two-birds", title: "Two birds on one tree",
-    science: "How would you tell a mind that watches itself from a mind that tells a good story about watching? A scientist would want to catch the second bird in the act, and would admit that asking it to report may be the very thing that disturbs it.",
+    science: "A scientist might ask whether the second bird can be caught watching, or only heard telling of it afterwards.",
     today: "Your thumb is over the send button and the reply is magnificent. Some part of you has already read it as the other person will. Which of the two birds usually gets the phone?",
   },
   {
     quiet: "surasa", title: "The quarrel that kept growing",
-    science: "Hanuman grows, so her mouth grows, so he grows again. A scientist would draw that as a loop that feeds itself, and look for the point where one small move in the other direction stops the whole thing.",
+    science: "A scientist might draw it as a loop that feeds itself, and look for the small move that stops it.",
     today: "The family group has forty new messages about who said what at the wedding. Each one is slightly longer than the last. What would it look like to arrive the size of a thumb?",
   },
   {
     quiet: "snake-sacrifice", title: "Those who bite are a different class",
-    science: "One snake bit, and every snake was sent to the fire. A scientist would call that a sample of one, and would ask how many had to be met before anything could be said about snakes at all.",
+    science: "A scientist might ask how many snakes had to be met before anything could be said about snakes.",
     today: "One bad landlord, one rude doctor, one driver from that city. You have a rule about all of them now, and it has never been tested, because you cross the road. Who is on the other side?",
   },
   {
     quiet: "nachiketas", title: "Death changes the subject",
-    science: "Offer a small reward now against a large one later, and watch what people do. A scientist would want to know what was different about this boy: did he value the later thing more, or simply not believe in the horses?",
+    science: "A scientist might ask whether the boy valued the later thing more, or simply didn't believe in the horses.",
     today: "You sat down to think about whether to leave the job. Forty minutes later you know a great deal about a stranger's kitchen. Who offered you the horses, and what was the question?",
   },
 ];

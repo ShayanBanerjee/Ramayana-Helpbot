@@ -39,7 +39,7 @@ def create_app(config_object=None):
             return None
         # Sessions from before stamps existed stay valid for readers, but not for an admin, nor after
         # "sign out everywhere".
-        if stamp != user.session_stamp and (stamp or user.is_admin or user.session_epoch):
+        if stamp != user.session_stamp and (stamp or user.is_staff or user.session_epoch):
             return None
         return user
 
@@ -93,9 +93,8 @@ def _add_missing_columns():
                 kind = column.type.compile(db.engine.dialect)
                 db.session.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {column.name} {kind}"))
                 db.session.commit()
-                for index in table.indexes:
-                    if column.name in index.columns:
-                        index.create(db.engine, checkfirst=True)
+        for index in table.indexes:  # one added to a column that was already there, too
+            index.create(db.engine, checkfirst=True)
 
 
 def _register_oauth_providers(app):
@@ -141,4 +140,5 @@ def _init_rag(app):
 if __name__ == "__main__":
     app = create_app()
     port = int(os.getenv("PORT", "8080"))
-    app.run(host="0.0.0.0", port=port, debug=app.config.get("DEBUG", False), threaded=True)
+    # This machine only: debug mode lets whoever can reach it run code.
+    app.run(host=os.getenv("HOST", "127.0.0.1"), port=port, debug=app.config.get("DEBUG", False), threaded=True)

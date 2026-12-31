@@ -49,7 +49,10 @@ describe("an answer", () => {
     const sources = [{ source_file: "valmiki_ramayana_griffith.pdf", page: 9, relevance: 1 }, { source_file: "agni_puranam_dutt.pdf", page: 3, relevance: 0.4 }, { source_file: "valmiki_ramayana_griffith.pdf", page: 12, relevance: 0.6 }];
     render(<Answer message={{ id: 4, content: WHOLE, sources, meta: { agent: "nyaya" } }} asked="Why did Rama hide?" onAsk={onAsk} onLeaf={onLeaf} onOwn={onOwn} />);
     expect(screen.getByText("3 pages of 2 books")).toBeInTheDocument();
-    expect(within(screen.getByRole("complementary")).getByText(/Only the answer above comes from the books/)).toBeInTheDocument();
+    const thoughts = screen.getByText("Two passing thoughts").closest("details");
+    expect(thoughts).not.toHaveAttribute("open"); // folded until somebody asks
+    expect(within(thoughts).getByText(/The answer above is what comes from the books/)).toBeInTheDocument();
+    thoughts.open = true;
     fireEvent.click(button(/Griffith\), page 12/));
     expect(onLeaf).toHaveBeenCalledWith(2);
     fireEvent.click(button(/From another side/));
@@ -67,7 +70,7 @@ describe("an answer", () => {
 });
 
 describe("the start page", () => {
-  it("shows one line in three lights and asks about it", () => {
+  it("shows one line and asks about it", () => {
     const onAsk = vi.fn();
     render(<Landing composer={null} adLevel={2} sponsor={{ text: "A press", link: "https://press.example" }} onAsk={onAsk} onOpen={vi.fn()} />);
     const lamp = THREE_LAMPS[2];

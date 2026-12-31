@@ -134,3 +134,15 @@ def test_retrieve_deduplicates_candidates_seen_by_both_retrievers(monkeypatch):
 
     results = index.retrieve("Hanuman devotion", k=6, fetch_k=6, score_threshold=0.1)
     assert len(results) == 1  # same chunk surfaced by both BM25 and vector search, not duplicated
+
+
+def test_a_search_is_remembered_until_the_library_changes(monkeypatch):
+    docs = [_doc("Hanuman is the son of the wind."), _doc("Ravana rules Lanka.", page=1)]
+    index = HybridIndex(FakeVectorstore(docs), reranker_model="unused")
+    reranker = FakeReranker({d.page_content: 5.0 for d in docs})
+    monkeypatch.setattr(index, "_reranker_instance", lambda: reranker)
+    first = index.retrieve("Who is Hanuman?")
+    first.clear()  # what a caller does with its list must not reach the next reader
+    assert index.retrieve("Who is Hanuman?") and reranker.predict_calls == 1
+    index.refresh()
+    assert index.retrieve("Who is Hanuman?") and reranker.predict_calls == 2

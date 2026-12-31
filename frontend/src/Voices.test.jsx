@@ -131,8 +131,10 @@ describe("speaking with a character in the app", () => {
     render(<App />);
     await screen.findByTestId("landingGreeting");
     click("Drishti: every side");
-    fireEvent.click(await screen.findByRole("button", { name: /^Ravana/ }));
-    fireEvent.click(await screen.findByRole("button", { name: PERSONAS.find((p) => p.id === "ravana").asks[0] }));
+    // Inside the room: on some days the start page behind it has a card for Ravana too.
+    const room = within(await screen.findByRole("dialog"));
+    fireEvent.click(await room.findByRole("button", { name: /^Ravana/ }));
+    fireEvent.click(await room.findByRole("button", { name: PERSONAS.find((p) => p.id === "ravana").asks[0] }));
     await waitFor(() => expect(screen.getByText("Speaking with Ravana")).toBeInTheDocument());
     expect(await screen.findByText(/1 of 2 quotations not found/)).toBeInTheDocument();
 

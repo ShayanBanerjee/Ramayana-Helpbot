@@ -38,6 +38,7 @@ class User(UserMixin, db.Model):
     restricted_until = db.Column(db.DateTime, nullable=True)  # may read, may not ask, until then
     credit_limit = db.Column(db.Integer, nullable=True)  # their own allowance, in place of the plan's
     prefs_json = db.Column(db.Text, nullable=True)
+    powers_json = db.Column(db.Text, nullable=True)  # what a superuser lets this account do; see src/roles.py
 
     messages = db.relationship(
         "Message", foreign_keys="Message.user_id", backref="user", lazy="dynamic", cascade="all, delete-orphan"
@@ -51,14 +52,36 @@ class User(UserMixin, db.Model):
         return bool(self.password_hash) and check_password_hash(self.password_hash, raw_password)
 
     @property
+    def is_owner(self) -> bool:
+        """A superuser: the one in .env, or one made by scripts/create_superuser.py."""
+        return bool(self.is_superuser) or self.email.lower() == superuser_email()
+
+    @property
+    def given_powers(self) -> tuple:
+        """What this account was given, even while admins are suspended."""
+        if self.is_owner or self.email.lower() in current_app.config.get("ADMIN_EMAILS", []):
+            return tuple(roles.POWERS)
+        given = json.loads(self.powers_json) if self.powers_json else []
+        return tuple(p for p in roles.POWERS if p in given)
+
+    @property
+    def powers(self) -> tuple:
+        """What it may do at this moment."""
+        given = self.given_powers
+        return given if not given or self.is_owner or not site_settings.get("admins_suspended") else ()
+
+    @property
     def is_admin(self) -> bool:
-        """The .env superuser, one made by the script, or anyone listed in ADMIN_EMAILS (src/config.py)."""
-        email = self.email.lower()
-        return (
-            bool(self.is_superuser)
-            or email == superuser_email()
-            or email in current_app.config.get("ADMIN_EMAILS", [])
-        )
+        return bool(self.powers)
+
+    @property
+    def is_staff(self) -> bool:
+        """An account worth stealing, suspended or not: no reset link, no joining by email address alone."""
+        return bool(self.given_powers)
+
+    @property
+    def role(self) -> str:
+        return "superuser" if self.is_owner else "admin" if self.is_admin else "reader"
 
     @property
     def session_stamp(self) -> str:
@@ -96,6 +119,8 @@ class User(UserMixin, db.Model):
             "avatar_url": self.avatar_url,
             "provider": self.provider,
             "is_admin": self.is_admin,
+            "role": self.role,
+            "powers": list(self.powers),
             "plan": "pro" if self.is_pro else "member",
             "pro_until": self.pro_until.isoformat() if self.is_pro else None,
             "has_password": bool(self.password_hash),
@@ -191,7 +216,7 @@ class Message(db.Model):
     content = db.Column(db.Text, nullable=False)
     sources_json = db.Column(db.Text, nullable=True)
     meta_json = db.Column(db.Text, nullable=True)  # retrieval metadata: model, search_query, chunk_count, ...
-    created_at = db.Column(db.DateTime, server_default=db.func.now())
+    created_at = db.Column(db.DateTime, server_default=db.func.now(), index=True)
 
     saved = db.Column(db.Boolean, nullable=True)  # an answer the reader wants to keep at hand
 
@@ -335,6 +360,7 @@ class Restriction(db.Model):
     covers = db.Column(db.String(8), nullable=False)  # "guests" | "everyone"
     reason = db.Column(db.String(200), nullable=True)
     until = db.Column(db.DateTime, nullable=True)  # null: until lifted
+    set_by = db.Column(db.Integer, nullable=True)  # the admin who may change it again; null: superusers only
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
@@ -353,6 +379,7 @@ class Discount(db.Model):
     off = db.Column(db.Boolean, nullable=False, default=False)
     plan_id = db.Column(db.String(64), nullable=True)  # the Razorpay plan made for it, and what that charges
     plan_amount = db.Column(db.Integer, nullable=True)
+    set_by = db.Column(db.Integer, nullable=True)  # as in Restriction
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
@@ -378,4 +405,4 @@ class Event(db.Model):
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
 
 
-from src import site_settings  # noqa: E402  (it needs AppSetting)
+from src import roles, site_settings  # noqa: E402  (it needs AppSetting)

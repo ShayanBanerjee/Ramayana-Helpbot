@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from src import accounts, site_settings
 from src.extensions import db
 from src.models import GuestSession, Restriction, User, Visit, utcnow
+from src.roles import MOST_DAYS
 from src.security import address_key, network
 
 KEEP_DAYS = 90
@@ -90,12 +91,15 @@ def covering(address: str, rows=None):
 
 
 def closed_to(user: User = None) -> bool:
-    """Whether this caller may read but not ask. Superusers always may, or one could lock themselves out."""
+    """Whether this caller may read but not ask. Superusers always may, or one could lock
+    themselves out. An admin is stopped only by a superuser pausing them by name."""
     if user is not None:
-        if user.is_admin:
+        if user.is_owner:
             return False
         if user.is_restricted:
             return True
+        if user.is_admin:
+            return False
     found = covering(request.remote_addr)
     return bool(found) and (user is None or found.covers == "everyone")
 
@@ -108,16 +112,24 @@ def refusal():
     }), 403
 
 
-def restrict(raw: str, covers: str, days, reason: str) -> Restriction:
+def restrict(raw: str, covers: str, days, reason: str, by: User) -> Restriction:
     """Adds one, or changes the one already there. ValueError with a message if it can't be."""
     found = parse(raw)
+    if not by.is_owner:
+        if covers != "guests" or not isinstance(days, int) or days > MOST_DAYS:
+            raise ValueError(f"An admin can restrict guests only, for up to {MOST_DAYS} days.")
+        if found.prefixlen < (24 if found.version == 4 else 64):
+            raise ValueError("Only a superuser can restrict a network that wide.")
     if covers not in ("guests", "everyone"):
         raise ValueError("Choose guests or everyone.")
     if days is not None and (not isinstance(days, int) or isinstance(days, bool) or not 1 <= days <= 3650):
         raise ValueError("Days must be between 1 and 3650.")
     if _inside(str(found), request.remote_addr):
         raise ValueError("That is the network you are on now.")
-    row = Restriction.query.filter_by(cidr=str(found)).first() or Restriction(cidr=str(found))
+    row = Restriction.query.filter_by(cidr=str(found)).first()
+    if row and not by.is_owner and row.set_by != by.id:
+        raise ValueError("Somebody else restricted this address, so it is theirs to change.")
+    row = row or Restriction(cidr=str(found), set_by=None if by.is_owner else by.id)
     row.covers, row.reason = covers, reason.strip()[:200] or None
     row.until = utcnow() + timedelta(days=days) if days else None
     db.session.add(row)

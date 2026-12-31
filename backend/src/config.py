@@ -29,6 +29,9 @@ class BaseConfig:
     MAX_UPLOAD_LENGTH = 25 * 1024 * 1024
     RATE_LIMITS = True
 
+    # How long the dashboard's overview may be shown again before it is counted afresh.
+    STATS_CACHE_SECONDS = 20
+
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
@@ -102,6 +105,7 @@ class TestConfig(BaseConfig):
     SKIP_RAG_INIT = True
     ADMIN_EMAILS = []
     SUPERUSER_EMAIL = SUPERUSER_PASSWORD = ""
+    STATS_CACHE_SECONDS = 0
     RATE_LIMITS = False  # the suite signs up hundreds of people from one address
     GOOGLE_CLIENT_ID = GOOGLE_CLIENT_SECRET = FACEBOOK_CLIENT_ID = FACEBOOK_CLIENT_SECRET = ""
     RAZORPAY_KEY_ID = RAZORPAY_KEY_SECRET = RAZORPAY_PLAN_ID = RAZORPAY_WEBHOOK_SECRET = ""

@@ -477,10 +477,11 @@ export default function App() {
     />
   );
 
+  const mayAddBooks = !!user?.powers?.includes("library");
   const renderComposer = (variant) => (
     <div className={"composer" + (variant === "landing" ? " landing" : "")}>
       <div className="composerInner">
-        {user?.is_admin && (
+        {mayAddBooks && (
           <button
             className="attachBtn"
             onClick={() => fileInputRef.current?.click()}
@@ -738,7 +739,7 @@ export default function App() {
                 Dashboard
               </button>
             )}
-            {user?.is_admin && (
+            {mayAddBooks && (
               <button className="navItem" onClick={() => fileInputRef.current?.click()} disabled={busy}>
                 <Upload size={16} />
                 Upload PDFs
@@ -887,7 +888,7 @@ export default function App() {
         )}
         {ayodhyaOpen && <AyodhyaSpecial onClose={() => setAyodhyaOpen(false)} onAsk={ask} />}
         {auraOpen && <AuraCleaning onClose={() => setAuraOpen(false)} />}
-        {adminOpen && <Dashboard onClose={() => setAdminOpen(false)} />}
+        {adminOpen && <Dashboard user={user} onClose={() => setAdminOpen(false)} />}
       </Suspense>
     </>
   );

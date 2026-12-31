@@ -302,7 +302,7 @@ def _reader_for(provider: str, subject: str, email: str, email_is_verified: bool
         if not email:
             raise Refused(f"{provider}_no_email")
         user = User.query.filter(db.func.lower(User.email) == email).first()
-        if user and user.is_admin:
+        if user and user.is_staff:
             raise Refused("admin_must_link")  # sign in with the password, then connect it in Settings
         if user and not email_is_verified:
             raise Refused("sign_in_first")

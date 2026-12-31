@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 // The dashboard's shared pieces. Every chart is one series in one colour with its numbers beside it:
@@ -13,6 +13,13 @@ export const when = (iso) => utc(iso).toLocaleString(undefined, { day: "numeric"
 export const dayLabel = (day) => new Date(day + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const still = () =>
   document.documentElement.hasAttribute("data-calm") || !window.matchMedia || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Who is looking. It decides what is drawn; the server decides what is allowed. */
+export const Rank = createContext({ owner: true, powers: [] });
+export function useRank() {
+  const { owner, powers } = useContext(Rank);
+  return { owner, can: (power) => owner || powers.includes(power) };
+}
 
 /** A figure that counts up to its value, keeping whatever is written around the number. */
 export function Count({ value }) {
@@ -124,21 +131,56 @@ export function Week({ title, counts, unit }) {
   );
 }
 
-export function Tile({ label, value, now, before, note, days }) {
-  const change = before ? (now - before) / before : null;
+function Change({ now, before }) {
+  const change = before ? (now - before) / before : 0;
+  if (Math.abs(change) < 0.005) return <small>{before ? "Same as the period before" : "Nothing in the period before"}</small>;
+  return (
+    <small>
+      {change > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
+      {percent(Math.abs(change))} {change > 0 ? "more" : "less"} than before
+    </small>
+  );
+}
+
+export function Tile({ label, value, note }) {
   return (
     <div className="dashTile">
       <span>{label}</span>
       <b><Count value={value} /></b>
-      {change !== null && Math.abs(change) >= 0.005 ? (
-        <small>
-          {change > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-          {percent(Math.abs(change))} {change > 0 ? "more" : "less"} than the period before
-        </small>
-      ) : (
-        <small>{note || (before === undefined ? "" : before ? "Same as the period before" : "Nothing in the period before")}</small>
-      )}
-      {days && <Spark points={days} />}
+      <small>{note}</small>
+    </div>
+  );
+}
+
+/** Several counts, one large chart: choosing a count draws it. `metrics` are {id, label, now, before, points, unit}. */
+export function Explorer({ metrics }) {
+  const [id, setId] = useState(metrics[0].id);
+  const shown = metrics.find((m) => m.id === id);
+  return (
+    <figure className="dashCard explorer">
+      <div className="metrics" role="group" aria-label="What to draw">
+        {metrics.map((m) => (
+          <button key={m.id} type="button" aria-pressed={m.id === id} onClick={() => setId(m.id)}>
+            <span>{m.label}</span><b><Count value={number(m.now)} /></b><Change now={m.now} before={m.before} />
+          </button>
+        ))}
+      </div>
+      <Columns key={id} title={`${shown.label} a day`} points={shown.points} unit={shown.unit} />
+    </figure>
+  );
+}
+
+/** A share of a whole, with its number inside. `share` is 0 to 1, or null when there is nothing to divide. */
+export function Ring({ share, label, note }) {
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 80 80" role="img" aria-label={`${label}: ${percent(share)}`}>
+        <circle cx="40" cy="40" r="35" />
+        {share > 0 && <circle key={share} cx="40" cy="40" r="35" pathLength="100" strokeDasharray="100 200" style={{ strokeDashoffset: 100 - Math.min(1, share) * 100 }} />}
+        <text x="40" y="46">{percent(share)}</text>
+      </svg>
+      <b>{label}</b>
+      <small>{note}</small>
     </div>
   );
 }
@@ -182,12 +224,29 @@ export function Columns({ title, points, unit, show = number }) {
   );
 }
 
+/** Several rankings in one card, one at a time. */
+export function PickRanking({ title, lists }) {
+  const [at, setAt] = useState(0);
+  return (
+    <figure className="dashCard pickRank">
+      <figcaption>{title}</figcaption>
+      <span className="segmented">
+        {lists.map((l, i) => <button key={l.title} type="button" aria-pressed={i === at} onClick={() => setAt(i)}>{l.title}</button>)}
+      </span>
+      <Bars key={at} {...lists[at]} />
+    </figure>
+  );
+}
+
 /** A ranking. Every bar carries its name and number, so it is its own table. */
-export function Ranking({ title, rows, name = (x) => x, show = number, empty = "Nothing yet in this period." }) {
+export function Ranking({ title, ...list }) {
+  return <figure className="dashCard"><figcaption>{title}</figcaption><Bars {...list} /></figure>;
+}
+
+function Bars({ rows, name = (x) => x, show = number, empty = "Nothing yet in this period." }) {
   const top = Math.max(...rows.map((r) => r.count)) || 1;
   return (
-    <figure className="dashCard">
-      <figcaption>{title}</figcaption>
+    <>
       {rows.length === 0 && <p className="dashEmpty">{empty}</p>}
       <ol className="dashRank">
         {rows.map((r, i) => (
@@ -198,6 +257,6 @@ export function Ranking({ title, rows, name = (x) => x, show = number, empty = "
           </li>
         ))}
       </ol>
-    </figure>
+    </>
   );
 }

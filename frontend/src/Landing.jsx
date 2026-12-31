@@ -1,5 +1,5 @@
 import React, { useRef, useState } from "react";
-import { Atom, BookOpen, Building2 } from "lucide-react";
+import { BookOpen, Building2 } from "lucide-react";
 import Logo from "./Logo";
 import AdSlot from "./AdSlot";
 import StoryScroll from "./StoryScroll";
@@ -57,7 +57,7 @@ function MapTeaser({ onClick }) {
   );
 }
 
-/** One line, and three lights to read it by. The same shape as an answer, so a reader knows what to expect of one. */
+/** One line from a book, and an evening it could belong to. */
 function ThreeLamps({ busy, onAsk }) {
   const [id, setId] = useState(() => turn(THREE_LAMPS, 1)[0].id);
   const lamp = THREE_LAMPS.find((l) => l.id === id);
@@ -72,8 +72,8 @@ function ThreeLamps({ busy, onAsk }) {
           <blockquote>{lamp.quote.split(" / ").map((part) => <span key={part}>{part}</span>)}</blockquote>
           <cite>{lamp.cite}</cite>
         </figure>
-        <section><h3><Atom size={18} aria-hidden="true" /> As a scientist might think</h3><p>{lamp.science}</p></section>
         <section><h3><Building2 size={18} aria-hidden="true" /> In today's life</h3><p>{lamp.today}</p></section>
+        <p className="lampAside">{lamp.science}</p>
         <button type="button" className="btnPrimary" disabled={busy} onClick={() => onAsk(lamp.ask, { agent: lamp.agent })}>Ask {agentById(lamp.agent).name} about it</button>
       </div>
     </div>
@@ -167,7 +167,7 @@ export default function Landing({ composer, busy, adLevel, sponsor, featured = [
         </div>
       </section>
 
-      <Section title="One line, three lamps">
+      <Section title="One old line, today">
         <ThreeLamps busy={busy} onAsk={onAsk} />
       </Section>
 

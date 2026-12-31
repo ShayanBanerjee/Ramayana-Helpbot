@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Ban, Check, ChevronDown, CircleAlert, Gift, Percent, Search, UserRound, Users } from "lucide-react";
+import { Ban, Check, ChevronDown, CircleAlert, Gift, Percent, Search, ShieldCheck, UserRound, Users } from "lucide-react";
 import api from "./api";
 import { Control, useTask } from "./DashPanels";
+import { Switch } from "./Settings";
 import { voiceById } from "./voices";
-import { Count, Pager, Spark, Waiting, dayLabel, number, percent, rupees, useLoad, when } from "./dashParts";
+import { Count, Pager, Spark, Waiting, dayLabel, number, percent, rupees, useLoad, useRank, when } from "./dashParts";
 
-// Who comes, what each tier gets, who may not ask, and money off: the superuser's powers over people and prices.
+// Who comes, what each tier gets, who may not ask, money off, and who else is trusted with any of it.
 
 const plural = (n, one, many = `${one}s`) => `${number(n)} ${n === 1 ? one : many}`;
 const LENGTHS = [["1", "a day"], ["7", "a week"], ["30", "30 days"], ["365", "a year"], ["", "until I lift it"]];
@@ -14,6 +15,8 @@ const LENGTHS = [["1", "a day"], ["7", "a week"], ["30", "30 days"], ["365", "a 
 export function RestrictForm({ address = "", onDone }) {
   const [form, setForm] = useState({ address, covers: "guests", days: "30", reason: "" });
   const [run, note, busy] = useTask();
+  const { owner } = useRank();
+  const lengths = owner ? LENGTHS : LENGTHS.slice(0, 3);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const submit = (e) => {
     e.preventDefault();
@@ -28,10 +31,10 @@ export function RestrictForm({ address = "", onDone }) {
     <form className="powerForm" onSubmit={submit}>
       <label>Address<input value={form.address} onChange={set("address")} readOnly={!!address} placeholder="203.0.113.7" /></label>
       <label>Covers
-        <select value={form.covers} onChange={set("covers")}><option value="guests">Guests only</option><option value="everyone">Everyone there</option></select>
+        <select value={form.covers} onChange={set("covers")}><option value="guests">Guests only</option>{owner && <option value="everyone">Everyone there</option>}</select>
       </label>
       <label>For
-        <select value={form.days} onChange={set("days")}>{LENGTHS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
+        <select value={form.days} onChange={set("days")}>{lengths.map(([v, label]) => <option key={v} value={v}>{label}</option>)}</select>
       </label>
       <label className="grow">Why, for your own memory<input value={form.reason} maxLength={200} onChange={set("reason")} /></label>
       <button type="submit" className="btnPrimary" disabled={busy || !form.address.trim()}><Ban size={16} /> Restrict</button>
@@ -73,6 +76,7 @@ function VisitList({ visits }) {
 export function PersonDetail({ id, onSession, onChange }) {
   const { data, error, reload } = useLoad(() => api.adminPerson(id), [id]);
   const [address, setAddress] = useState("");
+  const { owner, can } = useRank();
   if (!data) return <Waiting error={error} />;
   const open = [...new Map(data.visits.filter((v) => !v.restriction).map((v) => [v.address, v])).keys()];
   return (
@@ -82,12 +86,11 @@ export function PersonDetail({ id, onSession, onChange }) {
         <dl className="dashFacts plain">
           <div><dt>Answers they liked</dt><dd>{number(data.up)}</dd></div>
           <div><dt>Answers they didn't</dt><dd>{number(data.down)}</dd></div>
-          <div><dt>Paid so far</dt><dd>{rupees(data.paid)}</dd></div>
+          {owner && <div><dt>Paid so far</dt><dd>{rupees(data.paid)}</dd></div>}
           <div><dt>Asks mostly</dt><dd>{data.guides.slice(0, 2).map((g) => voiceById(g.name)?.name || (g.name === "council" ? "Councils" : "Automatic")).join(", ") || "–"}</dd></div>
         </dl>
       </div>
-      <h4>Latest conversations</h4>
-      <SessionList sessions={data.sessions} onSession={onSession} />
+      {can("conversations") && <><h4>Latest conversations</h4><SessionList sessions={data.sessions} onSession={onSession} /></>}
       <h4>Where they come from</h4>
       <VisitList visits={data.visits} />
       {open.length > 0 && (
@@ -104,17 +107,17 @@ function GuestDetail({ guest, onSession, onChange }) {
   const { data, error } = useLoad(() => api.adminGuest(guest.key), [guest.key]);
   const [mode, setMode] = useState(null); // null | "restrict" | "delete"
   const [run, note, busy] = useTask();
+  const { owner, can } = useRank();
   if (!data) return <Waiting error={error} />;
   return (
     <div className="upClose">
       <Days by_day={data.by_day} />
-      <h4>Conversations</h4>
-      <SessionList sessions={data.sessions} onSession={onSession} />
+      {can("conversations") && <><h4>Conversations</h4><SessionList sessions={data.sessions} onSession={onSession} /></>}
       {data.visits.length > 0 && <><h4>Devices</h4><VisitList visits={data.visits} /></>}
       <div className="personActions">
         {guest.address && !guest.restriction && <button type="button" className="quietBtn" aria-expanded={mode === "restrict"} onClick={() => setMode(mode === "restrict" ? null : "restrict")}>Restrict this address…</button>}
         {guest.restriction && <button type="button" className="quietBtn" disabled={busy} onClick={() => run(async () => { await api.adminLift(guest.restriction); await onChange(); })}>Lift the restriction</button>}
-        {guest.questions > 0 && <button type="button" className="quietBtn danger" aria-expanded={mode === "delete"} onClick={() => setMode(mode === "delete" ? null : "delete")}>Delete what they wrote…</button>}
+        {owner && guest.questions > 0 && <button type="button" className="quietBtn danger" aria-expanded={mode === "delete"} onClick={() => setMode(mode === "delete" ? null : "delete")}>Delete what they wrote…</button>}
       </div>
       {mode === "restrict" && <RestrictForm address={guest.address} onDone={onChange} />}
       {mode === "delete" && (
@@ -216,10 +219,11 @@ export function Audience({ days, onSession, onShow }) {
 export function Restrictions() {
   const { data, error, reload } = useLoad(() => api.adminRestrictions(), []);
   const [run, note, busy] = useTask();
+  const { owner } = useRank();
   return (
     <>
       <p className="dashEmpty">
-        A restricted address can read everything but can't ask, and nobody there can make an account. Your own account is never held back. Write 203.0.113.0/24 for a whole network. To pause one reader wherever they are, open them under People.
+        A restricted address can read everything but can't ask, and nobody there can make an account. {owner ? "Your own account is never held back." : "You can restrict guests for up to 30 days, and lift what you set yourself."} Write 203.0.113.0/24 for a whole network. To pause one reader wherever they are, open them under People.
       </p>
       <figure className="dashCard"><figcaption>Restrict an address</figcaption><RestrictForm onDone={reload} /></figure>
       {!data && <Waiting error={error} />}
@@ -232,7 +236,7 @@ export function Restrictions() {
             {data.restrictions.map((r) => (
               <li key={r.id} className={r.over ? "over" : ""}>
                 <span><b>{r.network}</b><small>{[r.covers === "everyone" ? "Everyone there" : "Guests only", r.over ? "ended" : r.until ? `until ${when(r.until)}` : "until lifted", r.reason].filter(Boolean).join(" · ")}</small></span>
-                <button type="button" className="quietBtn" disabled={busy} onClick={() => run(async () => { await api.adminLift(r.id); await reload(); })}>{r.over ? "Remove" : "Lift"}</button>
+                {(owner || r.yours) && <button type="button" className="quietBtn" disabled={busy} onClick={() => run(async () => { await api.adminLift(r.id); await reload(); })}>{r.over ? "Remove" : "Lift"}</button>}
               </li>
             ))}
           </ul>
@@ -309,6 +313,7 @@ function NewDiscount({ onMade }) {
   const [form, setForm] = useState(EMPTY);
   const [look, setLook] = useState(null);
   const [run, note, busy] = useTask();
+  const { owner } = useRank();
   const gift = form.kind === "gift";
   const off = Number(form.percent);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -343,11 +348,11 @@ function NewDiscount({ onMade }) {
       </span>
       <form className="powerForm" onSubmit={submit}>
         {gift
-          ? <label>Days of Pro<input type="number" required min="1" max="366" value={form.gift_days} onChange={set("gift_days")} /></label>
-          : <label>Percent off<input type="number" required min="1" max="90" value={form.percent} onChange={set("percent")} /></label>}
-        <label>Code{!gift && <small>Empty: a sale for everybody</small>}<input value={form.code} required={gift} maxLength={24} placeholder={gift ? "DIWALI26" : ""} onChange={set("code")} /></label>
-        <label>Runs for, in days<small>Empty: until you stop it</small><input type="number" min="1" max="3650" value={form.days} onChange={set("days")} /></label>
-        <label>How many can use it{!gift && <small>Empty: no limit</small>}<input type="number" min="1" required={gift} value={form.max_uses} onChange={set("max_uses")} /></label>
+          ? <label>Days of Pro<input type="number" required min="1" max={owner ? 366 : 31} value={form.gift_days} onChange={set("gift_days")} /></label>
+          : <label>Percent off<input type="number" required min="1" max={owner ? 90 : 30} value={form.percent} onChange={set("percent")} /></label>}
+        <label>Code{!gift && owner && <small>Empty: a sale for everybody</small>}<input value={form.code} required={gift || !owner} maxLength={24} placeholder={gift ? "DIWALI26" : ""} onChange={set("code")} /></label>
+        <label>Runs for, in days{owner && <small>Empty: until you stop it</small>}<input type="number" min="1" required={!owner} max={owner ? 3650 : 31} value={form.days} onChange={set("days")} /></label>
+        <label>How many can use it{!gift && owner && <small>Empty: no limit</small>}<input type="number" min="1" required={gift || !owner} max={owner ? undefined : 100} value={form.max_uses} onChange={set("max_uses")} /></label>
         {!gift && look && (
           <p className={"verdict " + (look.worst_margin >= look.target ? "good" : "bad")}>
             {look.worst_margin >= look.target ? <Check size={18} /> : <CircleAlert size={18} />}
@@ -357,8 +362,8 @@ function NewDiscount({ onMade }) {
             </span>
           </p>
         )}
-        {loss && <label className="tick"><input type="checkbox" checked={form.anyway} onChange={(e) => setForm({ ...form, anyway: e.target.checked })} /> A subscriber who uses everything would cost you money. Go ahead anyway.</label>}
-        <button type="submit" className="btnPrimary" disabled={busy || (loss && !form.anyway)}>{gift ? "Make the gift" : "Start the discount"}</button>
+        {loss && owner && <label className="tick"><input type="checkbox" checked={form.anyway} onChange={(e) => setForm({ ...form, anyway: e.target.checked })} /> A subscriber who uses everything would cost you money. Go ahead anyway.</label>}
+        <button type="submit" className="btnPrimary" disabled={busy || (loss && !(owner && form.anyway))}>{gift ? "Make the gift" : "Start the discount"}</button>
         {note}
       </form>
     </figure>
@@ -368,6 +373,7 @@ function NewDiscount({ onMade }) {
 export function Discounts() {
   const { data, setData, error } = useLoad(() => api.adminDiscounts(), []);
   const [run, note, busy] = useTask();
+  const { owner } = useRank();
   if (!data) return <Waiting error={error} />;
   return (
     <>
@@ -390,11 +396,94 @@ export function Discounts() {
                   d.subscribers > 0 && plural(d.subscribers, "subscriber"), d.off ? "stopped" : !d.on ? "over" : d.until ? `until ${when(d.until)}` : "until you stop it",
                 ].filter(Boolean).join(" · ")}</small>
               </span>
-              <button type="button" className="quietBtn" disabled={busy} onClick={() => run(async () => { setData((await api.adminSwitchDiscount(d.id, !d.off)).data); })}>{d.off ? "Start again" : "Stop"}</button>
+              {(owner || d.yours) && <button type="button" className="quietBtn" disabled={busy} onClick={() => run(async () => { setData((await api.adminSwitchDiscount(d.id, !d.off)).data); })}>{d.off ? "Start again" : "Stop"}</button>}
             </li>
           ))}
         </ul>
       </figure>
+    </>
+  );
+}
+
+// ---------- admins ----------
+
+function PowerPicker({ powers, chosen, onChange, disabled }) {
+  const flip = (id) => onChange(chosen.includes(id) ? chosen.filter((p) => p !== id) : [...chosen, id]);
+  return (
+    <fieldset className="powerGrid" disabled={disabled} aria-label="Powers">
+      {powers.map((p) => (
+        <label key={p.id}>
+          <input type="checkbox" checked={chosen.includes(p.id)} onChange={() => flip(p.id)} />
+          <b>{p.label}</b><small>{p.help}</small>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function AdminCard({ admin: a, powers, onSet }) {
+  const [chosen, setChosen] = useState(a.powers);
+  const [run, note, busy] = useTask();
+  const [sure, setSure] = useState(false);
+  const changed = [...chosen].sort().join() !== [...a.powers].sort().join();
+  const ruler = a.role === "superuser";
+  return (
+    <figure className="dashCard adminCard">
+      <header>
+        <b>{a.name}{a.you && " (you)"}</b>
+        <span>{a.email}</span>
+        <span className="tag">{ruler ? "Superuser" : "Admin"}</span>
+        {a.closed && <span className="tag warn">Account closed</span>}
+        <span>{a.last_seen ? `Last here ${when(a.last_seen)}` : "Not seen yet"}, {plural(a.actions, "action")} in 30 days</span>
+      </header>
+      {ruler ? <p className="dashEmpty">May do everything, and is the only rank that can make or end an admin.</p> : (
+        <>
+          <PowerPicker powers={powers} chosen={chosen} onChange={setChosen} disabled={a.fixed || busy} />
+          {a.fixed ? <p className="dashEmpty">Named in ADMIN_EMAILS on the server, so it is changed there.</p> : (
+            <div className="personActions">
+              <button type="button" className="btnPrimary" disabled={busy || !changed || !chosen.length} onClick={() => run(async () => { await onSet(a.email, chosen); return "Saved. It counts from their next click."; })}>Save powers</button>
+              {sure
+                ? <><button type="button" className="quietBtn danger" disabled={busy} onClick={() => run(() => onSet(a.email, []))}>Yes, make them a reader</button><button type="button" className="quietBtn" onClick={() => setSure(false)}>Keep them</button></>
+                : <button type="button" className="quietBtn danger" onClick={() => setSure(true)}>Take every power back…</button>}
+            </div>
+          )}
+        </>
+      )}
+      {note}
+    </figure>
+  );
+}
+
+/** Who helps to run the site, and with what. Only a superuser sees this. */
+export function Admins() {
+  const { data, setData, error, reload } = useLoad(() => api.adminAdmins(), []);
+  const [email, setEmail] = useState("");
+  const [chosen, setChosen] = useState(["insights"]);
+  const [run, note, busy] = useTask();
+  if (!data) return <Waiting error={error} />;
+  const set = async (address, powers) => setData((await api.adminSetAdmin(address, powers)).data);
+  return (
+    <>
+      <p className="dashEmpty">
+        Three ranks. You, the superuser, may do everything. An admin holds only the powers you tick, within limits, and can't touch your account or another admin's. A reader has none.
+        Money, settings, the database, keys, the diary and deleting people stay with you.
+      </p>
+      <figure className="dashCard adminSwitch">
+        <Switch
+          label="Suspend every admin" help="Takes all their powers away at once, and gives them back when you turn it off." on={data.suspended} disabled={busy}
+          onChange={(on) => run(async () => { await api.adminSaveSettings({ admins_suspended: on }); await reload(); return on ? "Suspended. Only superusers can act now." : "Their powers are back."; })}
+        />
+      </figure>
+      <figure className="dashCard">
+        <figcaption>Make somebody an admin</figcaption>
+        <form onSubmit={(e) => { e.preventDefault(); run(async () => { await set(email, chosen); setEmail(""); return "Done. They will find the dashboard in their menu."; }); }}>
+          <div className="powerForm adminEmail"><label className="grow">The email of their account<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label></div>
+          <PowerPicker powers={data.powers} chosen={chosen} onChange={setChosen} disabled={busy} />
+          <button type="submit" className="btnPrimary withIcon" disabled={busy || !email || !chosen.length}><ShieldCheck size={16} /> Give these powers</button>
+        </form>
+        {note}
+      </figure>
+      {data.admins.map((a) => <AdminCard key={`${a.id}${a.powers}`} admin={a} powers={data.powers} onSet={set} />)}
     </>
   );
 }

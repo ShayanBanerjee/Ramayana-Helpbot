@@ -208,3 +208,9 @@ def test_book_names_do_not_overlap():
 ])
 def test_the_scene_itself_is_read_not_a_summary_of_it(question, page):
     assert page in bridge(question)[2]
+
+
+def test_the_lakshmana_rekha_is_answered_from_what_the_books_have():
+    # No book here tells the popular scene, so both of its nearest pages must be in front of the model.
+    pinned = bridge("What is the Lakshmana rekha?")[2]
+    assert (c.VALMIKI, 1020) in pinned and (c.RAMCHARITMANAS, 507) in pinned

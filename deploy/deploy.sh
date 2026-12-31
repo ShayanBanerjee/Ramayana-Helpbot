@@ -7,6 +7,7 @@ usage() {
 Usage: deploy/deploy.sh [command]
 
   update      put the pushed branch on the server (the default)
+  release     update, and bring the search index along if the server's is different
   setup       the first time: packages, code, settings, search index, service, nginx, HTTPS
   library     upload this computer's search index and switch to it
   settings    edit backend/.env on the server, then restart
@@ -59,10 +60,38 @@ upload_library() {
   rsync -az --partial --delete -e "${SSH[*]}" "$store/" "$SERVER:$APP_DIR/backend/chroma_store_new/"
 }
 
+# Whether the server's index is another than this computer's, by the number of passages.
+library_differs() {
+  local here there
+  here=$(count_passages "$ROOT/backend/chroma_store")
+  there=$("${SSH[@]}" "$SERVER" "python3 -c 'import sqlite3, sys; print(sqlite3.connect(\"file:\" + sys.argv[1] + \"?mode=ro\", uri=True).execute(\"select count(*) from embeddings\").fetchone()[0])' '$APP_DIR/backend/chroma_store/chroma.sqlite3'" 2>/dev/null) || there=0
+  echo "Passages here: $here, on the server: $there"
+  [ "$here" != "$there" ]
+}
+
+# The library step keeps the index it replaces, once. An older one has to go first, and only with a yes.
+clear_old_library() {
+  "${SSH[@]}" "$SERVER" "test -e '$APP_DIR/backend/chroma_store_old'" || return 0
+  local answer=
+  [ ! -t 0 ] || read -rp "The server still keeps the index from before the last library change. Delete that old copy? [y/N] " answer
+  [[ $answer == [yY]* ]] || die "Nothing was changed. The old copy is $APP_DIR/backend/chroma_store_old on the server."
+  "${SSH[@]}" "$SERVER" "rm -rf '$APP_DIR/backend/chroma_store_old'"
+}
+
 command=${1:-update}
 [ $# -eq 0 ] || shift
 case "$command" in
   update)   check_pushed; remote backup code env backend frontend service nginx check ;;
+  release)
+    check_pushed
+    "${SSH[@]}" "$SERVER" true || die "Could not sign in to $SERVER."
+    if library_differs; then
+      clear_old_library
+      upload_library
+      remote backup code env backend frontend library service nginx check
+    else
+      remote backup code env backend frontend service nginx check
+    fi ;;
   setup)    check_pushed; remote system code env backend; upload_library; remote library frontend service nginx https check ;;
   library)  upload_library; remote library service check ;;
   settings) remote settings env service check ;;

@@ -86,3 +86,10 @@ def test_scientist_gives_up_the_seat_when_there_is_no_research_to_cite():
 
 def test_science_notes_say_so_when_there_are_none():
     assert "None on file" in science.as_context(science.notes_for("Who was Urmila?"))
+
+
+def test_every_character_has_a_manner_and_speaks_without_the_guides_sections(fake_llm):
+    assert all("speaks like this: " in p.guidance and "{" not in p.guidance for p in PERSONAS if p.id != "ishvara")
+    answer_question("Were you afraid?", FakeHybridIndex(), persona_id="hanuman")
+    prompt = fake_llm.calls[-1]
+    assert "The reader says to Hanuman" in prompt and "As a scientist might think" not in prompt

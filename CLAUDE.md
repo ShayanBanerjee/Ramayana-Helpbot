@@ -113,6 +113,8 @@ special here: the transcript stays on screen, and its conversation id now belong
   nothing clears `score_threshold` (better a weak answer than a hard "no context" on a borderline question).
   Tokenization (`_tokenize`) includes the Devanagari Unicode block so Sanskrit/Hindi terms aren't dropped by a
   latin-only word regex.
+- `src/keywords.py`: the same scores as `rank_bm25`, about a hundred times faster (a test compares them). `HybridIndex` also remembers the last 512
+  searches until `refresh()`. The overview's counts are kept for `STATS_CACHE_SECONDS`.
 - `src/moderation.py` — `check()` returns `None`, `BLOCKED` or `DISTRESS`, and calls OpenAI's moderation endpoint (`omni-moderation-latest`, a
   separate free classifier from the chat model) and is the very first check in `answer_question()`, ahead of
   intent classification — a hateful/abusive message short-circuits to `MODERATION_BLOCKED_RESPONSE` with
@@ -181,7 +183,8 @@ special here: the transcript stays on screen, and its conversation id now belong
 ### Points of view and science
 - `src/personas.py` (16 characters, including `ishvara`, the divine view) mirrors `frontend/src/personasData.js`;
   `src/science.py` mirrors `scienceData.js`. Tests fail if ids drift. Check every quotation against its cited PDF page.
-  God's voice is always labelled as composed from scripture. Science notes need a source link, and must claim neither
+  Characters use `VOICE_PROMPT_TEMPLATE` and `VOICE_FINAL_CHECK`, not the guides' template: they speak instead of reporting. An example
+  question in a prompt gets copied word for word, so describe what is wanted. God's voice is always labelled as composed from scripture. Science notes need a source link, and must claim neither
   that the ancients knew it nor that scripture is debunked.
 
 ### Guides, landmarks and the library
@@ -222,9 +225,11 @@ special here: the transcript stays on screen, and its conversation id now belong
   picture instruction only when it comes last in the prompt, after `FINAL_CHECK`.
 - `Feedback` is keyed by message id. SQLite reuses ids, so whatever deletes messages must delete their feedback first.
 - Superusers come from `backend/scripts/create_superuser.py` (`User.is_superuser`) or from `SUPERUSER_EMAIL` /
-  `SUPERUSER_PASSWORD` in `.env` (`src/superuser.py`, re-read when the file changes). Never print, log or commit a password.
-  Session ids are `"<id>.<stamp of the password hash>"`, so changing a password signs out old sessions. `is_admin` = either
-  kind of superuser, or in `ADMIN_EMAILS`; those addresses can't be signed up, since emails aren't verified.
+  `SUPERUSER_PASSWORD` in `.env` (`src/superuser.py`, re-read when the file changes). Ranks: `is_owner` (superuser) > admin with `powers` (`src/roles.py`) > reader.
+  Guard routes with `superuser_required` or `power_required("…")`; `tests/test_roles.py` lists what every dashboard route needs, so a new one goes there.
+  `ADMIN_EMAILS` are admins with all powers, not superusers. Admins never see a superuser's account or chats. `useRank()` hides controls; only the server refuses. Never print, log or commit a password.
+  Session ids are `"<id>.<stamp of the password hash>"`, so changing a password signs out old sessions. `is_admin` = has any
+  power now; `is_staff` also while admins are suspended. The addresses in `ADMIN_EMAILS` can't be signed up, since emails aren't verified.
 - `src/admin.py` / `Dashboard.jsx` (lazy-loaded): a session is `(user_id, guest_session_id, conversation_id)`, addressed by
   its first message id. CSV cells go through `_cell()`, because readers write them and spreadsheets run formulas.
 - The start page scrolls at the reader's pace: nothing is pinned or tied to the wheel (scenes that were made it ~19 screens
@@ -236,9 +241,9 @@ special here: the transcript stays on screen, and its conversation id now belong
 ### The answer page, tiers and restrictions
 - `Exchange.jsx` draws one question and its answer (and holds `AnimatedMarkdown`); `answerText.js`'s `readAnswer()` splits the model's text into
   answer, `lenses` and follow-ups by heading, so the headings in `prompts.LENSES` and there must match. The two reflections are thinking, never
-  findings: they are drawn apart from the answer, say so, and are skipped for a heavy heart, a child or a character. The third follow-up
+  findings: one sentence each, folded under the answer (`Lenses`; the reader found more too prominent), and skipped for a heavy heart, a child or a character. The third follow-up
   is sent as the reader's own words, so it must be written in the first person.
-- `lampsData.js` is the start page's "One line, three lamps" (quotations come from the checked `quietData.js`) and the comparison with web search.
+- `lampsData.js` is the start page's "One old line, today" (quotations come from the checked `quietData.js`) and the comparison with web search.
   `sourceNames.js` holds `SOURCE_DISPLAY_NAMES`. `shareCard.js` draws a quotation as a PNG in the browser.
 - Settings with a `tier` exist once each for guest, member and pro (`_for_each` in `site_settings.py`); read them through `tier_of(user)`.
 - `src/gate.py`: visits and restrictions. A restriction stops asking and new accounts, never reading, never superusers, and never the network of

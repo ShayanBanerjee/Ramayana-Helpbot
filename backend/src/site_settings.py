@@ -48,14 +48,15 @@ SETTINGS = {
                 "A stronger model costs you 3 or 10 times as much an answer, and readers still pay one credit. Pro readers can also choose for themselves.", choices=_MODELS),
     **_for_each("council", "Councils and the full Sabha", (True, True, True), "Several guides at once. For a guest, one counts as a single question."),
     **_for_each("memory", "Follows back", (6, 6, 20), "Earlier messages a follow-up question can reach back to.", low=0, high=40, unit="messages"),
-    "maintenance": Setting("Access", "Pause new questions", False, "Reading stays open. Superusers can still ask."),
+    "maintenance": Setting("Access", "Pause new questions", False, "Reading stays open. Admins can still ask."),
+    "admins_suspended": Setting("Access", "Suspend every admin", False, "Takes away all their powers at once, until you turn it off. Superusers keep theirs."),
     # ---- what readers see
     "announcement": Setting("Front page", "Announcement", "", "A line above the page, such as a festival greeting. Empty hides it.", high=200),
     "featured": Setting("Front page", "Featured stories", "", "Story ids that lead the feed. Choose them under Stories.", high=600),
     "sponsor_text": Setting("Sponsor", "What the advertisement says", "", "Shown to the tiers you choose under Tiers. Empty leaves a space marked as reserved.", high=160),
     "sponsor_link": Setting("Sponsor", "Where it leads", "", "A full address beginning https://. Empty shows it without a link.", high=300),
     # ---- how answers are written
-    "lenses": Setting("Answers", "Science and modern life beside each answer", True, "Two short reflections, labelled as thinking. Left out for a reader in pain, a child, and when a character speaks."),
+    "lenses": Setting("Answers", "Passing thoughts under an answer", True, "One line from a scientist's side and one from today, folded away until opened. Left out for a reader in pain, a child, and when a character speaks."),
     "answer_length": Setting("Answers", "Length of an answer", "normal", "Longer answers cost a little more.",
                              choices=(("short", "Short"), ("normal", "Normal"), ("long", "Long"))),
     "humour": Setting("Answers", "Humour", True, "Never used with a heavy heart, whatever is chosen here."),

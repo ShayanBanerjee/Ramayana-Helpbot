@@ -2,20 +2,21 @@ import csv
 import io
 import json
 import re
+import time
 from collections import Counter
 from datetime import datetime, timedelta
 
-from flask import Blueprint, Response, current_app, jsonify, request, send_file, url_for
+from flask import Blueprint, Response, abort, current_app, jsonify, request, send_file, url_for
 from flask_login import current_user
 from sqlalchemy import case, func, or_
 
-from src import accounts, billing, discounts, finance, gate, plans, site_settings, upkeep
+from src import accounts, billing, discounts, finance, gate, plans, roles, site_settings, upkeep
 from src.extensions import db, oauth
 from src.llm import settings as llm_settings
 from src.models import (
     CachedAnswer, Discount, Event, Feedback, GuestSession, Message, Payment, Restriction, User, Visit, utcnow,
 )
-from src.permissions import admin_required
+from src.permissions import admin_required, power_required, superuser_required
 from src.security import body, text
 from src.superuser import superuser_email
 
@@ -26,6 +27,17 @@ PAGE_SIZE = 25
 
 # One sitting of one reader. Messages from before conversations existed form one session per reader.
 SESSION = (Message.user_id, Message.guest_session_id, Message.conversation_id)
+
+
+def _owner_ids() -> list:
+    """Superusers' accounts, which admins don't see."""
+    return [i for (i,) in db.session.query(User.id).filter(or_(User.is_superuser.is_(True), func.lower(User.email) == superuser_email()))]
+
+
+def _visible(query, column):
+    """Leaves superusers out of what an admin is shown."""
+    hidden = [] if current_user.is_owner else _owner_ids()
+    return query.filter(or_(column.is_(None), column.notin_(hidden))) if hidden else query
 
 
 def _days() -> int:
@@ -72,11 +84,22 @@ def _period(start, end) -> dict:
 
 
 @admin_bp.get("/stats")
-@admin_required
+@power_required("insights")
 def stats():
     """Everything on the dashboard's overview, for the last `days` days (default 30)."""
+    days, keep = _days(), current_app.config["STATS_CACHE_SECONDS"]
+    ready = current_app.extensions.setdefault("stats", {})
+    made, found = ready.get(days, (0, None))
+    if found is None or time.monotonic() - made > keep:
+        found = _stats(days)
+        ready[days] = (time.monotonic(), found)
+    if "conversations" not in current_user.powers:
+        found = {**found, "top_questions": []}
+    return jsonify(found)
+
+
+def _stats(days) -> dict:
     # Naive UTC throughout: created_at comes from SQLite's CURRENT_TIMESTAMP, which is naive.
-    days = _days()
     now = datetime.utcnow()
     midnight = now.replace(hour=0, minute=0, second=0, microsecond=0)
     start = midnight - timedelta(days=days - 1)
@@ -105,7 +128,8 @@ def stats():
     # What the pipeline recorded about each answer (Message.meta_json) can't be queried in SQL.
     intents, guides, voices, modes, books, models = (Counter() for _ in range(6))
     seconds, tokens, answers, quotes, misquotes = [], 0, 0, 0, 0
-    for raw_meta, raw_sources in db.session.query(Message.meta_json, Message.sources_json).filter(
+    older = []  # from before the books were noted beside the answer
+    for message_id, raw_meta in db.session.query(Message.id, Message.meta_json).filter(
         Message.role == "assistant", Message.created_at >= start
     ).yield_per(500):
         meta = _meta(raw_meta)
@@ -127,7 +151,13 @@ def stats():
         checked = meta.get("quotes") or {}
         quotes += checked.get("checked", 0)
         misquotes += len(checked.get("missing", []))
-        books.update({s.get("source_file") for s in json.loads(raw_sources or "[]")})
+        if "books" in meta:
+            books.update(meta["books"])
+        elif meta.get("intent") == "ramayana":
+            older.append(message_id)
+    for at in range(0, len(older), 500):
+        for (raw_sources,) in db.session.query(Message.sources_json).filter(Message.id.in_(older[at:at + 500])):
+            books.update({s.get("source_file") for s in json.loads(raw_sources or "[]")})
 
     def ranked(counter, n=12):
         return [{"name": name, "count": count} for name, count in counter.most_common(n) if name]
@@ -137,7 +167,7 @@ def stats():
     guest_total = guests.count()
     claimed = guests.filter(GuestSession.claimed_by_user_id.isnot(None)).count()
 
-    return jsonify({
+    return {
         "days": days,
         "current": current,
         "previous": _period(start - timedelta(days=days), start),
@@ -164,8 +194,9 @@ def stats():
         "voices": ranked(voices, 16),
         "books": ranked(books),
         "models": ranked(models),
+        "failed": Event.query.filter(Event.kind == "answer_failed", Event.created_at >= start).count(),
         "top_questions": [{"question": wording[key], "count": n} for key, n in asked.most_common(12)],
-    })
+    }
 
 
 def _reader(user_id, guest_id, users) -> dict:
@@ -176,7 +207,7 @@ def _reader(user_id, guest_id, users) -> dict:
 
 
 @admin_bp.get("/sessions")
-@admin_required
+@power_required("conversations")
 def sessions():
     """Sessions, newest first. Query: `days`, `page`, `q` (words in any message), and `show`:
     all | down | up | comments | distress."""
@@ -192,6 +223,7 @@ def sessions():
         *SESSION, func.min(Message.id), func.min(Message.created_at), func.max(Message.created_at),
         func.sum(case((Message.role == "user", 1), else_=0)), up, down, comments, distress,
     ).outerjoin(Feedback, Feedback.message_id == Message.id).group_by(*SESSION).having(func.max(Message.created_at) >= start)
+    query = _visible(query, Message.user_id)
     wanted = {"down": down, "up": up, "comments": comments, "distress": distress}.get(show)
     if wanted is not None:
         query = query.having(wanted > 0)
@@ -213,10 +245,12 @@ def sessions():
 
 
 @admin_bp.get("/sessions/<int:first_message_id>")
-@admin_required
+@power_required("conversations")
 def session_transcript(first_message_id):
     """One session from its first question to its last, with the reader's feedback on each answer."""
     first = db.get_or_404(Message, first_message_id)
+    if first.user_id and not current_user.is_owner and first.user_id in _owner_ids():
+        abort(404)
     messages = Message.query.filter_by(
         user_id=first.user_id, guest_session_id=first.guest_session_id, conversation_id=first.conversation_id
     ).order_by(Message.created_at.asc(), Message.id.asc())
@@ -234,7 +268,7 @@ def _cell(value) -> str:
 
 
 @admin_bp.get("/export.csv")
-@admin_required
+@superuser_required
 def export():
     """Every question of the period with its answer and feedback, one row each."""
     start = datetime.utcnow() - timedelta(days=_days())
@@ -271,6 +305,11 @@ def export():
 # ---------- settings ----------
 
 
+def _settings() -> list:
+    """All of them for a superuser; the front page's for an admin."""
+    return [s for s in site_settings.describe() if current_user.is_owner or s["key"] in roles.STORY_SETTINGS]
+
+
 def _change(changes: dict) -> dict:
     changed = site_settings.put(changes)
     for key, (old, new) in changed.items():
@@ -279,32 +318,35 @@ def _change(changes: dict) -> dict:
 
 
 @admin_bp.get("/settings")
-@admin_required
+@power_required("stories")
 def get_settings():
-    return jsonify({"settings": site_settings.describe()})
+    return jsonify({"settings": _settings()})
 
 
 @admin_bp.post("/settings")
-@admin_required
+@power_required("stories")
 def change_settings():
     """`{key: value, ...}`. All of them are saved, or none."""
+    changes = body()
+    if not current_user.is_owner and set(changes) - set(roles.STORY_SETTINGS):
+        return jsonify({"error": "Only a superuser can change that."}), 403
     try:
-        _change(body())
+        _change(changes)
     except ValueError as problem:
         return jsonify({"error": str(problem)}), 400
-    return jsonify({"settings": site_settings.describe()})
+    return jsonify({"settings": _settings()})
 
 
 # ---------- people ----------
 
 
 @admin_bp.get("/people")
-@admin_required
+@power_required("readers")
 def people():
     """Accounts, newest first. Query: `q` (name or email), `show`: all | member | pro | active |
     restricted | closed, `page`."""
     page, q, show = max(request.args.get("page", 1, type=int), 1), (request.args.get("q") or "").strip(), request.args.get("show")
-    query = User.query
+    query = _visible(User.query, User.id)
     if q:
         query = query.filter(or_(User.name.icontains(q, autoescape=True), User.email.icontains(q, autoescape=True)))
     now = utcnow()
@@ -325,12 +367,21 @@ def people():
     } for u in found]})
 
 
+def _off_limits(user) -> bool:
+    """Your own account, the one in .env and, for an admin, anybody who isn't an ordinary reader."""
+    return user.id == current_user.id or user.email.lower() == superuser_email() or (user.is_staff and not current_user.is_owner)
+
+
 def _person(user_id):
-    """The account to act on. The .env superuser and your own account are off limits here."""
+    """The account to act on, or why not."""
     user = db.get_or_404(User, user_id)
-    if user.id == current_user.id or user.email.lower() == superuser_email():
+    if _off_limits(user):
         return None, (jsonify({"error": "You can't change this account from here."}), 400)
     return user, None
+
+
+# What an admin who looks after readers may do. The rest could take money, access or an account away.
+READER_CARE = ("grant", "restrict", "unrestrict", "sign_out")
 
 
 def _days_in(payload, most=3660) -> int:
@@ -343,8 +394,15 @@ def _days_in(payload, most=3660) -> int:
 def _act(user, payload) -> dict:
     """Does one thing to one account and writes it in the diary. ValueError with a message if it can't."""
     action, reply, note = payload.get("action"), {}, ""
+    most = 3660
+    if not current_user.is_owner:
+        if action not in READER_CARE:
+            raise ValueError("Only a superuser can do this.")
+        most = roles.MOST_DAYS
     if action == "grant":
-        days = _days_in(payload)
+        days = _days_in(payload, most)
+        if not current_user.is_owner and (user.pro_until or utcnow()) + timedelta(days=days) > utcnow() + timedelta(days=most, minutes=1):
+            raise ValueError(f"An admin can give Pro up to {most} days ahead.")
         user.pro_until = max(user.pro_until or utcnow(), utcnow()) + timedelta(days=days)
         note = f", {days} days"
     elif action == "revoke":
@@ -352,9 +410,9 @@ def _act(user, payload) -> dict:
     elif action in ("close", "reopen"):
         user.disabled = action == "close"
     elif action == "restrict":
-        if user.is_admin:
+        if user.is_owner:
             raise ValueError("A superuser can't be restricted.")
-        days = _days_in(payload)
+        days = _days_in(payload, most)
         user.restricted_until = utcnow() + timedelta(days=days)
         note = f", {days} days"
     elif action == "unrestrict":
@@ -368,8 +426,8 @@ def _act(user, payload) -> dict:
     elif action == "sign_out":
         user.sign_out_everywhere()
     elif action == "reset_link":
-        if user.is_admin:  # whoever holds the link becomes them
-            raise ValueError("Admins reset their password on the server, with scripts/create_superuser.py.")
+        if user.is_owner:  # whoever holds the link becomes them
+            raise ValueError("Superusers reset their password on the server, with scripts/create_superuser.py.")
         reply["link"] = accounts.make_reset_link(user)
     else:
         raise ValueError("Unknown action")
@@ -379,7 +437,7 @@ def _act(user, payload) -> dict:
 
 
 @admin_bp.post("/people/<int:user_id>")
-@admin_required
+@power_required("readers")
 def change_person(user_id):
     """`{action, days?, limit?}`: grant (Pro for `days`), revoke, close, reopen, restrict (no questions for
     `days`), unrestrict, credits (their own `limit`, or null), sign_out or reset_link."""
@@ -397,7 +455,7 @@ BULK = ("grant", "revoke", "close", "reopen", "restrict", "unrestrict", "sign_ou
 
 
 @admin_bp.post("/people/bulk")
-@admin_required
+@power_required("readers")
 def change_people():
     """`{ids, action, days?}` for up to 100 accounts. Your own and the .env one are passed over."""
     payload = body()
@@ -409,7 +467,7 @@ def change_people():
     done, skipped = 0, 0
     try:
         for user in User.query.filter(User.id.in_(ids)).all():
-            if user.id == current_user.id or user.email.lower() == superuser_email() or (user.is_admin and payload["action"] == "restrict"):
+            if _off_limits(user) or (user.is_owner and payload["action"] == "restrict"):
                 skipped += 1
                 continue
             _act(user, payload)
@@ -444,10 +502,13 @@ def _visit(v, rules) -> dict:
 
 
 @admin_bp.get("/people/<int:user_id>")
-@admin_required
+@power_required("readers")
 def person(user_id):
     """One reader, closely: what they ask, how it went, and where they come from."""
     user = db.get_or_404(User, user_id)
+    if user.is_owner and not current_user.is_owner:
+        abort(404)
+    reads = "conversations" in current_user.powers
     theirs = Message.query.filter(Message.user_id == user.id)
     guides, up, down = Counter(), 0, 0
     for m in theirs.filter(Message.role == "assistant").order_by(Message.id.desc()).limit(500):
@@ -460,8 +521,8 @@ def person(user_id):
     visits = Visit.query.filter_by(user_id=user.id).order_by(Visit.last_seen.desc()).limit(12)
     return jsonify({
         "by_day": _days_of(theirs), "guides": [{"name": k, "count": n} for k, n in guides.most_common(5) if n], "up": up, "down": down,
-        "sessions": _sessions_of(theirs), "visits": [_visit(v, rules) for v in visits],
-        "paid": sum(p.amount - p.refunded for p in Payment.query.filter_by(user_id=user.id)) / 100,
+        "sessions": _sessions_of(theirs) if reads else [], "visits": [_visit(v, rules) for v in visits],
+        "paid": sum(p.amount - p.refunded for p in Payment.query.filter_by(user_id=user.id)) / 100 if current_user.is_owner else 0,
     })
 
 
@@ -471,7 +532,7 @@ EARLIER = "earlier"  # guests from before addresses were noted, or whose address
 
 
 @admin_bp.get("/audience")
-@admin_required
+@power_required("readers")
 def audience():
     """Guests, members and Pro readers side by side, by what they are today."""
     since, now = utcnow() - timedelta(days=_days()), utcnow()
@@ -493,7 +554,7 @@ def audience():
 
 
 @admin_bp.get("/guests")
-@admin_required
+@power_required("readers")
 def guests():
     """Everybody without an account, by the address they came from. Query: `days`, `page`, `q` (part of an
     address or a device), `sort`: recent | questions."""
@@ -535,16 +596,16 @@ def _guest_ids(key):
 
 
 @admin_bp.get("/guests/<key>")
-@admin_required
+@power_required("readers")
 def guest(key):
     theirs = Message.query.filter(Message.guest_session_id.in_(_guest_ids(key).scalar_subquery()))
     rules = Restriction.query.all()
     visits = Visit.query.filter_by(user_id=0, address_key=key).order_by(Visit.last_seen.desc()).limit(12)
-    return jsonify({"by_day": _days_of(theirs), "sessions": _sessions_of(theirs, 12), "visits": [_visit(v, rules) for v in visits]})
+    return jsonify({"by_day": _days_of(theirs), "sessions": _sessions_of(theirs, 12) if "conversations" in current_user.powers else [], "visits": [_visit(v, rules) for v in visits]})
 
 
 @admin_bp.delete("/guests/<key>")
-@admin_required
+@superuser_required
 def delete_guest(key):
     """Everything written from one address without an account. `{confirm: true}`."""
     if body().get("confirm") is not True:
@@ -562,22 +623,22 @@ def delete_guest(key):
 
 
 @admin_bp.get("/restrictions")
-@admin_required
+@power_required("readers")
 def restrictions():
     now = utcnow()
     return jsonify({"restrictions": [{
         "id": r.id, "network": r.cidr, "covers": r.covers, "reason": r.reason, "until": _iso(r.until), "since": r.created_at.isoformat(),
-        "over": bool(r.until and r.until <= now),
+        "over": bool(r.until and r.until <= now), "yours": current_user.is_owner or r.set_by == current_user.id,
     } for r in Restriction.query.order_by(Restriction.id.desc())]})
 
 
 @admin_bp.post("/restrictions")
-@admin_required
+@power_required("readers")
 def add_restriction():
     """`{address, covers: guests | everyone, days?, reason?}`"""
     payload = body()
     try:
-        row = gate.restrict(text(payload, "address"), payload.get("covers"), payload.get("days"), text(payload, "reason"))
+        row = gate.restrict(text(payload, "address"), payload.get("covers"), payload.get("days"), text(payload, "reason"), current_user)
     except ValueError as problem:
         return jsonify({"error": str(problem)}), 400
     accounts.log("restrict", current_user.email, f"{row.cidr}, {row.covers}, {f'until {row.until:%Y-%m-%d}' if row.until else 'until lifted'}")
@@ -585,9 +646,11 @@ def add_restriction():
 
 
 @admin_bp.delete("/restrictions/<int:rule_id>")
-@admin_required
+@power_required("readers")
 def lift_restriction(rule_id):
     row = db.get_or_404(Restriction, rule_id)
+    if not current_user.is_owner and row.set_by != current_user.id:
+        return jsonify({"error": "Somebody else set this one, so it is theirs to lift."}), 403
     cidr = row.cidr
     db.session.delete(row)
     db.session.commit()
@@ -599,27 +662,27 @@ def lift_restriction(rule_id):
 
 
 def _discounts():
-    return jsonify({"discounts": discounts.listing(), "price": site_settings.get("pro_price_inr"), "can_buy": billing.ready()})
+    return jsonify({"discounts": [{**d, "yours": current_user.is_owner or d.pop("set_by") == current_user.id} for d in discounts.listing()], "price": site_settings.get("pro_price_inr"), "can_buy": billing.ready()})
 
 
 @admin_bp.get("/discounts")
-@admin_required
+@power_required("offers")
 def get_discounts():
     return _discounts()
 
 
 @admin_bp.get("/discounts/outlook")
-@admin_required
+@power_required("offers")
 def discount_outlook():
     """What `?percent=` off would leave, before anything is saved."""
     return jsonify(discounts.outlook(min(max(request.args.get("percent", 0, type=int), 0), 90)))
 
 
 @admin_bp.post("/discounts")
-@admin_required
+@power_required("offers")
 def add_discount():
     try:
-        row = discounts.create(body())
+        row = discounts.create(body(), current_user)
     except ValueError as problem:
         return jsonify({"error": str(problem)}), 400
     what = f"{row.percent}% off" if row.percent else f"{row.gift_days} days of Pro"
@@ -628,10 +691,12 @@ def add_discount():
 
 
 @admin_bp.post("/discounts/<int:discount_id>")
-@admin_required
+@power_required("offers")
 def change_discount(discount_id):
     """`{off: bool}`. One in use can't be deleted: subscribers and accounts still point to it."""
     row = db.get_or_404(Discount, discount_id)
+    if not current_user.is_owner and row.set_by != current_user.id:
+        return jsonify({"error": "Somebody else made this one, so it is theirs to change."}), 403
     row.off = body().get("off") is True
     db.session.commit()
     accounts.log("discount_off" if row.off else "discount_on", current_user.email, row.code or f"for everybody, {row.percent}% off")
@@ -639,7 +704,7 @@ def change_discount(discount_id):
 
 
 @admin_bp.delete("/people/<int:user_id>")
-@admin_required
+@superuser_required
 def delete_person(user_id):
     user, refused = _person(user_id)
     if refused:
@@ -655,13 +720,56 @@ def delete_person(user_id):
     return jsonify({"ok": True})
 
 
+# ---------- admins: made, changed and unmade by a superuser ----------
+
+
+@admin_bp.get("/admins")
+@superuser_required
+def admins():
+    """Everybody with powers, what the powers are, and what each admin has done with them lately."""
+    named = current_app.config.get("ADMIN_EMAILS", [])
+    staff = User.query.filter(or_(User.powers_json.isnot(None), User.is_superuser.is_(True), func.lower(User.email).in_([*named, superuser_email()]))).order_by(User.id)
+    since = utcnow() - timedelta(days=30)
+    done = dict(db.session.query(Event.actor, func.count()).filter(Event.created_at >= since, Event.kind != "answer_failed").group_by(Event.actor))
+    return jsonify({
+        "powers": roles.describe(), "suspended": site_settings.get("admins_suspended"),
+        "limits": {"days": roles.MOST_DAYS, "percent": roles.MOST_PERCENT, "uses": roles.MOST_USES},
+        "admins": [{
+            "id": u.id, "name": u.name, "email": u.email, "role": "superuser" if u.is_owner else "admin", "powers": list(u.given_powers),
+            "fixed": u.is_owner or u.email.lower() in named, "you": u.id == current_user.id, "closed": bool(u.disabled),
+            "last_seen": _iso(u.last_seen_at), "actions": done.get(u.email, 0),
+        } for u in staff if u.is_staff],
+    })
+
+
+@admin_bp.post("/admins")
+@superuser_required
+def set_admin():
+    """`{email, powers: [...]}`. An empty list makes them an ordinary reader again."""
+    payload = body()
+    email = text(payload, "email").strip().lower()
+    try:
+        powers = roles.tidy(payload.get("powers"))
+    except ValueError as problem:
+        return jsonify({"error": str(problem)}), 400
+    user = User.query.filter(func.lower(User.email) == email).first()
+    if user is None:
+        return jsonify({"error": "Nobody has an account with that address. Ask them to sign up first."}), 404
+    if user.is_owner or email in current_app.config.get("ADMIN_EMAILS", []):
+        return jsonify({"error": "This account's powers come from the server's settings, so they are changed there."}), 400
+    user.powers_json = json.dumps(powers) if powers else None
+    db.session.commit()
+    accounts.log("admin_set" if powers else "admin_end", current_user.email, f"{user.email}: {', '.join(powers)}" if powers else user.email)
+    return admins()
+
+
 # ---------- workflow ----------
 
 STAGES = ("listen", "read", "write", "first_word")
 
 
 @admin_bp.get("/workflow")
-@admin_required
+@power_required("insights")
 def workflow():
     """How answers are being made: time at each step, what was reused, and what went wrong."""
     since = datetime.utcnow() - timedelta(days=_days())
@@ -717,26 +825,26 @@ def live():
 
 
 @admin_bp.get("/finance")
-@admin_required
+@superuser_required
 def finance_report():
     return jsonify(finance.report(_days()))
 
 
 @admin_bp.get("/database")
-@admin_required
+@superuser_required
 def database():
     return jsonify(upkeep.overview())
 
 
 @admin_bp.get("/database/<table>")
-@admin_required
+@superuser_required
 def database_table(table):
     found = upkeep.rows(table, max(request.args.get("page", 1, type=int), 1))
     return jsonify(found) if found else (jsonify({"error": "No such table"}), 404)
 
 
 @admin_bp.post("/database")
-@admin_required
+@superuser_required
 def database_task():
     """`{task}`: backup, check, optimise or forget_answers."""
     task = body().get("task")
@@ -762,7 +870,7 @@ def database_task():
 
 
 @admin_bp.get("/backups/<name>")
-@admin_required
+@superuser_required
 def download_backup(name):
     path = upkeep.backup_path(name)
     if not path:
@@ -772,7 +880,7 @@ def download_backup(name):
 
 
 @admin_bp.get("/connections")
-@admin_required
+@superuser_required
 def connections():
     """Which outside services are set up, and the addresses to paste into their consoles. Says whether
     a key is there, never what it is."""
@@ -803,7 +911,7 @@ def connections():
 
 
 @admin_bp.get("/events")
-@admin_required
+@superuser_required
 def events():
     page = max(request.args.get("page", 1, type=int), 1)
     found = Event.query.order_by(Event.id.desc()).limit(PAGE_SIZE).offset((page - 1) * PAGE_SIZE)

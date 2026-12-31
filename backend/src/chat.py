@@ -16,7 +16,7 @@ from src import accounts, billing, cache, discounts, gate, ledger, plans, site_s
 from src.extensions import db, oauth
 from src.llm import explain_failure
 from src.models import GUEST_COOKIE_NAME, Feedback, GuestSession, Message, User, utcnow
-from src.permissions import admin_required
+from src.permissions import power_required
 from src.rag import answer_question
 from src.security import address_key, body, limited, text
 
@@ -499,7 +499,7 @@ def ingest_pdfs_into_vectorstore(pdf_paths, vectorstore):
 
 
 @chat_bp.post("/ingest")
-@admin_required
+@power_required("library")
 def ingest():
     """Upload PDFs into the index. Admins only: whatever is added here becomes searchable by every reader."""
     request.max_content_length = current_app.config["MAX_UPLOAD_LENGTH"]

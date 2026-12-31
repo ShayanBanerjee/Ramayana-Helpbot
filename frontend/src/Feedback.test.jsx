@@ -78,13 +78,34 @@ describe("Dashboard", () => {
         { id: 6, role: "assistant", content: "The son of the wind.", ts: "2026-12-31T01:00:09", meta: { agent: "katha", seconds: 9 }, feedback: { rating: "down", comment: "Say more" } },
       ] },
     });
-    render(<Dashboard onClose={() => {}} />);
-    expect(await screen.findAllByText(/50% more/)).toHaveLength(2); // questions, and questions a session
+    render(<Dashboard user={{ role: "superuser", powers: [] }} onClose={() => {}} />);
+    expect(await screen.findByText(/That is 50% more than the 30 days before/)).toBeInTheDocument();
     expect(screen.getByText("75%")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Who is Hanuman?" }));
     fireEvent.click(await screen.findByRole("button", { name: /really/ }));
     expect(api.adminSessions).toHaveBeenCalledWith(expect.objectContaining({ q: "Who is Hanuman?", days: 30 }));
     expect(await screen.findByText("The son of the wind.")).toBeInTheDocument();
     expect(screen.getByText("Say more")).toBeInTheDocument();
+  });
+
+  it("draws the count that is chosen, and leads from a problem to where it can be looked at", async () => {
+    api.adminStats.mockResolvedValue({ data: { ...STATS, failed: 2, intents: [{ name: "distress", count: 1 }] } });
+    api.adminSessions.mockResolvedValue({ data: { total: 0, page: 1, pages: 0, sessions: [] } });
+    render(<Dashboard user={{ role: "superuser", powers: [] }} onClose={() => {}} />);
+    fireEvent.click(await screen.findByRole("button", { name: /^New accounts/ }));
+    expect(screen.getByText("New accounts a day")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "1 message from a reader in distress" }));
+    await waitFor(() => expect(api.adminSessions).toHaveBeenCalledWith(expect.objectContaining({ show: "distress" })));
+  });
+
+  it("shows an admin only what their powers open", async () => {
+    api.adminStats.mockClear();
+    api.adminAudience.mockResolvedValue({ data: { tiers: [] } });
+    api.adminPeople.mockResolvedValue({ data: { total: 0, pages: 0, people: [] } });
+    render(<Dashboard user={{ role: "admin", powers: ["readers"] }} onClose={() => {}} />);
+    const nav = screen.getByRole("navigation", { name: "Dashboard sections" });
+    expect([...nav.querySelectorAll("button")].map((b) => b.textContent.trim())).toEqual(["People", "Restrictions"]);
+    expect(api.adminStats).not.toHaveBeenCalled();
+    expect(await screen.findByText("Nobody matches.")).toBeInTheDocument();
   });
 });
