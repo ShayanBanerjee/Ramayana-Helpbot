@@ -50,6 +50,7 @@ ok "the service won't start without a library"  '! run run service'
 ok "the library arrives whole"                  'run library && grep -q "7 passages" "$T/out"'
 ok "http first, then a certificate, then https" 'run run frontend service nginx https check && grep -q "certbot certonly" "$LOG" && grep -q "listen 443" "$NGINX/sites-available/grantha"'
 ok "nothing is left unfilled in the templates"  '! grep -rn "__" "$NGINX" "$SYSTEMD"'
+ok "browsers are told to check for a new page"  'grep -A4 "location / {" "$NGINX/snippets/grantha-site.conf" | grep -q no-cache'
 ok "nginx's own default page is gone"           '[ ! -L "$NGINX/sites-enabled/default" ]'
 
 python3 -c 'import sqlite3,sys; d=sqlite3.connect(sys.argv[1]); d.execute("create table t(x)"); d.commit()' "$(mkdir -p "$A/backend/instance"; echo "$A/backend/instance/ramayana_helpbot.db")"

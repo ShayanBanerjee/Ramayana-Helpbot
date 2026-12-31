@@ -21,7 +21,7 @@ check_config() {
 }
 
 # Only what the server needs, without macOS's extra files.
-tar_dir() { COPYFILE_DISABLE=1 tar cf - -C "$1" lib.sh server.sh env.py steps templates; }
+tar_dir() { COPYFILE_DISABLE=1 tar --no-xattrs -cf - -C "$1" lib.sh server.sh env.py steps templates; }
 
 count_passages() {
   python3 - "$1/chroma.sqlite3" <<'PY'

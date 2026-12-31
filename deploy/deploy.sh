@@ -33,7 +33,8 @@ case "${1:-update}" in -h|--help|help) usage; exit ;; esac
 check_config
 
 # One connection for the whole run, so a key's passphrase is asked for once.
-SSH=(ssh -o ControlMaster=auto -o ControlPath=/tmp/grantha-%C -o ControlPersist=120)
+SSH=(ssh -o ControlMaster=auto -o ControlPath=/tmp/grantha-%C -o ControlPersist=120
+     -o ServerAliveInterval=20 -o ServerAliveCountMax=6)   # a question left waiting must not lose the connection
 
 # Runs steps on the server. This folder is sent along, so the steps and templates always match this copy.
 remote() {
