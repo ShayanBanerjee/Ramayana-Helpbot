@@ -7,6 +7,7 @@ from flask import Flask
 from flask_cors import CORS
 from sqlalchemy import event, inspect, text
 
+from src import security
 from src.config import DevConfig
 from src.extensions import db, login_manager, oauth
 from src.models import User
@@ -21,6 +22,7 @@ def create_app(config_object=None):
 
     CORS(app, supports_credentials=True, origins=[app.config["FRONTEND_URL"]])
 
+    security.init_app(app)
     db.init_app(app)
     login_manager.init_app(app)
     oauth.init_app(app)
@@ -32,9 +34,12 @@ def create_app(config_object=None):
         # somebody else made, and setting its password is what signs them out.
         sync_superuser(only_if_changed=True)
         number, _, stamp = str(user_id).partition(".")
-        user = db.session.get(User, int(number))
-        # Sessions from before stamps existed stay valid for readers, but not for an admin.
-        if user and stamp != user.session_stamp and (stamp or user.is_admin):
+        user = db.session.get(User, int(number)) if number.isdigit() else None
+        if user is None or user.disabled:
+            return None
+        # Sessions from before stamps existed stay valid for readers, but not for an admin, nor after
+        # "sign out everywhere".
+        if stamp != user.session_stamp and (stamp or user.is_admin or user.session_epoch):
             return None
         return user
 
@@ -56,11 +61,13 @@ def create_app(config_object=None):
 
     from src.admin import admin_bp
     from src.auth import auth_bp
+    from src.billing import billing_bp
     from src.chat import chat_bp
 
     app.register_blueprint(auth_bp, url_prefix="/api/auth")
     app.register_blueprint(chat_bp, url_prefix="/api")
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
+    app.register_blueprint(billing_bp, url_prefix="/api/billing")
 
     return app
 
@@ -78,18 +85,21 @@ def _tune_sqlite():
 def _add_missing_columns():
     """create_all() never alters a table that exists, and this project has no migration tool. Adding
     a nullable column is safe to do in place, and is all that has been needed so far."""
-    if "is_superuser" not in {c["name"] for c in inspect(db.engine).get_columns("users")}:
-        db.session.execute(text("ALTER TABLE users ADD COLUMN is_superuser BOOLEAN"))
-        db.session.commit()
-    columns = {c["name"] for c in inspect(db.engine).get_columns("messages")}
-    if "conversation_id" not in columns:
-        db.session.execute(text("ALTER TABLE messages ADD COLUMN conversation_id VARCHAR(36)"))
-        db.session.execute(text("CREATE INDEX IF NOT EXISTS ix_messages_conversation_id ON messages (conversation_id)"))
-        db.session.commit()
+    inspector = inspect(db.engine)
+    for table in db.metadata.sorted_tables:
+        have = {c["name"] for c in inspector.get_columns(table.name)}
+        for column in table.columns:
+            if column.name not in have:
+                kind = column.type.compile(db.engine.dialect)
+                db.session.execute(text(f"ALTER TABLE {table.name} ADD COLUMN {column.name} {kind}"))
+                db.session.commit()
+                for index in table.indexes:
+                    if column.name in index.columns:
+                        index.create(db.engine, checkfirst=True)
 
 
 def _register_oauth_providers(app):
-    if app.config.get("GOOGLE_CLIENT_ID"):
+    if app.config.get("GOOGLE_CLIENT_ID") and app.config.get("GOOGLE_CLIENT_SECRET"):
         oauth.register(
             name="google",
             client_id=app.config["GOOGLE_CLIENT_ID"],
@@ -97,7 +107,7 @@ def _register_oauth_providers(app):
             server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
             client_kwargs={"scope": "openid email profile"},
         )
-    if app.config.get("FACEBOOK_CLIENT_ID"):
+    if app.config.get("FACEBOOK_CLIENT_ID") and app.config.get("FACEBOOK_CLIENT_SECRET"):
         oauth.register(
             name="facebook",
             client_id=app.config["FACEBOOK_CLIENT_ID"],
@@ -125,6 +135,7 @@ def _init_rag(app):
 
     app.extensions["vectorstore"] = vectorstore
     app.extensions["hybrid_index"] = hybrid_index
+    threading.Thread(target=hybrid_index.warm_up, name="warm-up", daemon=True).start()
 
 
 if __name__ == "__main__":

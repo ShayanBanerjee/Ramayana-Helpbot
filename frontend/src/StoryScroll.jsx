@@ -1,9 +1,10 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ART, artUrl } from "./libraryData";
 
-// The Ramayana as one long painted scroll, unrolled sideways as the reader scrolls down, the way
-// the patachitra singers of Bengal unroll theirs. Without scroll-driven animation, or with reduced
-// motion, it is an ordinary strip to swipe.
+// The Ramayana as one long painted scroll, the way the patachitra singers of Bengal unroll theirs.
+// The reader unrolls it, by the arrows, a swipe or the keyboard. It never takes over the page's own
+// scrolling.
 const SCENES = [
   { image: "birth", title: "Four sons", text: "A childless king is given four princes. One of them is more than he seems.", cta: "Read what came first", open: { entry: "rishyashringa" } },
   { image: "kaikeyi", title: "A promise falls due", text: "On the eve of the coronation, a queen asks for two old boons.", cta: "Hear Kaikeyi", open: { persona: "kaikeyi" } },
@@ -22,35 +23,39 @@ const SCENES = [
 ];
 
 export default function StoryScroll({ onOpen }) {
-  const ref = useRef(null);
+  const strip = useRef(null);
+  const [at, setAt] = useState(0);
 
-  // The strip moves with the page's scroll, so tabbing to a scene that is off to the side has to
-  // scroll the page to where that scene is in view.
-  const reveal = (e, i) => {
-    const section = ref.current;
-    const page = section.closest(".chat");
-    if (!page || !e.target.matches(":focus-visible") || getComputedStyle(section).viewTimelineName !== "--phad") return;
-    const top = section.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
-    page.scrollTop = top + (section.offsetHeight - page.clientHeight) * (i / (SCENES.length - 1));
+  const track = () => {
+    const el = strip.current;
+    const room = el.scrollWidth - el.clientWidth;
+    setAt(room > 0 ? el.scrollLeft / room : 0);
   };
+  const unroll = (way) => strip.current.scrollBy({ left: way * strip.current.clientWidth * 0.8, behavior: "smooth" });
 
   return (
-    <section className="phad" ref={ref} style={{ "--scenes": SCENES.length }} aria-label={`The Ramayana in ${SCENES.length} paintings`}>
-      <div className="phadStage">
-        <ol className="phadStrip">
-          {SCENES.map((s, i) => (
-            <li key={s.image} className="phadScene">
-              <img src={artUrl(s.image)} alt={ART[s.image].alt} width={ART[s.image].w} height={ART[s.image].h} loading="lazy" />
-              <div className="phadText">
-                <h3>{s.title}</h3>
-                <p>{s.text}</p>
-                <button type="button" className="sceneBtn" onFocus={(e) => reveal(e, i)} onClick={() => onOpen(s.open)}>{s.cta}</button>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="phadProgress" aria-hidden="true"><i /></div>
+    <div className="phad" role="group" aria-label={`The Ramayana in ${SCENES.length} paintings`}>
+      <ol className="phadStrip" ref={strip} onScroll={track}>
+        {SCENES.map((s) => (
+          <li key={s.image} className="phadScene">
+            <img src={artUrl(s.image, true)} alt={ART[s.image].alt} width={ART[s.image].w} height={ART[s.image].h} loading="lazy" />
+            <div className="phadText">
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+              <button type="button" className="quietBtn" onClick={() => onOpen(s.open)}>{s.cta}</button>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="phadBar">
+        <span className="phadProgress" aria-hidden="true"><i style={{ "--at": at }} /></span>
+        <button type="button" className="roundBtn" title="Back along the scroll" disabled={at <= 0.01} onClick={() => unroll(-1)}>
+          <ChevronLeft size={20} />
+        </button>
+        <button type="button" className="roundBtn" title="Unroll the scroll" disabled={at >= 0.99} onClick={() => unroll(1)}>
+          <ChevronRight size={20} />
+        </button>
       </div>
-    </section>
+    </div>
   );
 }

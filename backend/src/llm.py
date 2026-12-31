@@ -14,12 +14,14 @@ everybody. Waiting at the gate keeps each running answer fast.
 import os
 import re
 import threading
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Iterator, Optional
+
+from src import ledger
 
 # provider -> (base_url, default model, default concurrency)
 PROVIDERS = {
-    "openai": (None, "gpt-4o-mini", 24),
+    "openai": (None, "gpt-6-luna", 24),
     "ollama": ("http://127.0.0.1:11434/v1", "qwen3.5:9b", 4),
     "lmstudio": ("http://127.0.0.1:1234/v1", "local-model", 4),
     "llamacpp": ("http://127.0.0.1:8081/v1", "local-model", 4),
@@ -58,6 +60,20 @@ def settings() -> Settings:
     )
 
 
+# GPT-5 and later think before they write, and bill for it. Grantha's answers are held to retrieved
+# passages, so that thought buys little: "none" starts the answer sooner and costs less. Older models
+# reject the setting. OPENAI_REASONING_EFFORT=low is there to try.
+_REASONING_MODEL = re.compile(r"^gpt-(?:[5-9]|\d\d)")
+
+
+def openai_options(model: str) -> dict:
+    if not _REASONING_MODEL.match(model):
+        return {"temperature": 0.2}
+    effort = os.getenv("OPENAI_REASONING_EFFORT") or "none"
+    # A model that is reasoning accepts only its default temperature.
+    return {"reasoning_effort": effort, **({"temperature": 0.4} if effort == "none" else {})}
+
+
 # Reasoning models may think aloud before answering; readers should only get the answer.
 _THINK_RE = re.compile(r"<think>.*?(?:</think>|\Z)", re.DOTALL)
 
@@ -81,14 +97,13 @@ class LLM:
         self.config = config
         self.model_name = config.model
         self._gate = threading.BoundedSemaphore(config.max_concurrency)
-        extra = {}
+        extra = {"temperature": 0.2} if config.is_local else openai_options(config.model)
         if config.is_local:
             # Asks hybrid reasoning models (Qwen 3.x and friends) to answer directly: a silent minute
             # of thought before each word is no use in a chat. Servers ignore what they don't support.
             extra["extra_body"] = {"reasoning_effort": "none", "chat_template_kwargs": {"enable_thinking": False}}
         self._chat = ChatOpenAI(
             model=config.model,
-            temperature=0.2,
             api_key=config.api_key,
             base_url=config.base_url,
             timeout=config.timeout,
@@ -100,6 +115,7 @@ class LLM:
     def invoke(self, prompt) -> Reply:
         with self._gate:
             resp = self._chat.invoke(prompt)
+        ledger.record(self.model_name, resp.usage_metadata)
         return Reply(strip_thinking(resp.content), resp.usage_metadata)
 
     def stream(self, prompt) -> Iterator[Reply]:
@@ -116,6 +132,7 @@ class LLM:
                 if len(visible) > sent:
                     yield Reply(visible[sent:])
                     sent = len(visible)
+        ledger.record(self.model_name, usage)
         visible = strip_thinking(raw)
         yield Reply(visible[sent:], usage)
 
@@ -124,9 +141,12 @@ _instances = {}
 _instances_lock = threading.Lock()
 
 
-def get_llm() -> LLM:
-    """The shared client: one connection pool and one gate per configuration."""
+def get_llm(model: str = "") -> LLM:
+    """The shared client: one connection pool and one gate per configuration. `model` overrides the
+    one in .env, for OpenAI only: a local server has just the model it was started with."""
     config = settings()
+    if model and not config.is_local:
+        config = replace(config, model=model)
     with _instances_lock:
         if config not in _instances:
             _instances[config] = LLM(config)

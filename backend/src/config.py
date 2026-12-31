@@ -1,4 +1,5 @@
 import os
+from datetime import timedelta
 
 BACKEND_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -15,11 +16,29 @@ class BaseConfig:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = os.getenv("SESSION_COOKIE_SECURE", "false").lower() == "true"
 
+    # "Remember me": a signed cookie that outlives the browser. It carries the account's session stamp,
+    # so a new password or "sign out everywhere" ends it too.
+    REMEMBER_COOKIE_NAME = "grantha_remember"
+    REMEMBER_COOKIE_DURATION = timedelta(days=30)
+    REMEMBER_COOKIE_HTTPONLY = True
+    REMEMBER_COOKIE_SAMESITE = "Lax"
+    REMEMBER_COOKIE_SECURE = SESSION_COOKIE_SECURE
+
+    # Every request but a PDF upload is a few lines of JSON.
+    MAX_CONTENT_LENGTH = 64 * 1024
+    MAX_UPLOAD_LENGTH = 25 * 1024 * 1024
+    RATE_LIMITS = True
+
     GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID", "")
     GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET", "")
 
     FACEBOOK_CLIENT_ID = os.getenv("FACEBOOK_CLIENT_ID", "")
     FACEBOOK_CLIENT_SECRET = os.getenv("FACEBOOK_CLIENT_SECRET", "")
+
+    RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "")
+    RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "")
+    RAZORPAY_PLAN_ID = os.getenv("RAZORPAY_PLAN_ID", "")
+    RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "")
 
     # Admin panel access: an allowlist rather than a DB flag, so granting/
     # revoking access is a config change, not a migration. Empty by default
@@ -40,7 +59,7 @@ class BaseConfig:
     PDF_DIR = os.getenv("PDF_DIR", "./data")
 
     OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
-    OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
+    OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
 
     RETRIEVAL_K = int(os.getenv("RETRIEVAL_K", "6"))
     RETRIEVAL_FETCH_K = int(os.getenv("RETRIEVAL_FETCH_K", "20"))
@@ -50,6 +69,9 @@ class BaseConfig:
     # with a polite "busy" instead of joining a queue nobody can see. Keep it below gunicorn's
     # --threads, so that pages and logins still load when chat is full.
     CHAT_MAX_CONCURRENT = int(os.getenv("CHAT_MAX_CONCURRENT", "12"))
+
+    # How long a ready answer to a common question may be reused, in hours. 0 turns reuse off.
+    ANSWER_CACHE_HOURS = float(os.getenv("ANSWER_CACHE_HOURS", "168"))
 
     # Skips loading the embedding model / Chroma / cross-encoder at app-init
     # time. Tests inject fake RAG components instead, since pulling real ML
@@ -80,4 +102,7 @@ class TestConfig(BaseConfig):
     SKIP_RAG_INIT = True
     ADMIN_EMAILS = []
     SUPERUSER_EMAIL = SUPERUSER_PASSWORD = ""
+    RATE_LIMITS = False  # the suite signs up hundreds of people from one address
+    GOOGLE_CLIENT_ID = GOOGLE_CLIENT_SECRET = FACEBOOK_CLIENT_ID = FACEBOOK_CLIENT_SECRET = ""
+    RAZORPAY_KEY_ID = RAZORPAY_KEY_SECRET = RAZORPAY_PLAN_ID = RAZORPAY_WEBHOOK_SECRET = ""
     ENV_FILE = None  # never the developer's own .env

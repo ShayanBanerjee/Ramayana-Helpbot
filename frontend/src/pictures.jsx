@@ -47,10 +47,18 @@ const PHOTO_ALT = {
   vrindavan: "Kesi Ghat at Vrindavan, seen across the Yamuna",
 };
 
+// Places that have no photograph yet are shown by a painting of their story, credited as a painting.
+const PLACE_ART = {
+  gangasagar: "ganga", kalighat: "shiva-devi", tamluk: "garuda", triveni: "madhu-kaitabha", phulia: "durga",
+  nabadwip: "brahma-calves", kenduli: "storm", bakreshwar: "viradha", tarapith: "raktabija", sitakunda: "forest",
+  kamakhya: "naraka",
+};
+
 export function picture(id) {
   if (id.startsWith("place:")) {
     const name = id.slice(6);
     const photo = PHOTOS[name];
+    if (!photo) return picture(PLACE_ART[name]);
     return { src: `/places/${name}.jpg`, small: `/places/${name}-sm.jpg`, alt: PHOTO_ALT[name] || "", photo, w: photo.w, h: photo.h };
   }
   const art = ART[id];

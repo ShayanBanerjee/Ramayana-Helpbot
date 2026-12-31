@@ -2,7 +2,7 @@ import React, { useLayoutEffect, useSyncExternalStore } from "react";
 import { Check, X } from "lucide-react";
 import { live } from "./live";
 import { voiceById } from "./voices";
-import { AgentIcon } from "./Sabha";
+import AgentIcon from "./AgentIcon";
 import { splitFollowUps } from "./answerText";
 import Prose from "./Prose";
 

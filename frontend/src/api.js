@@ -41,16 +41,33 @@ async function chat(question, options = {}, onEvent = () => {}) {
 }
 
 export const api = {
+  site: () => client.get("/site"),
+
   me: () => client.get("/auth/me"),
-  signup: (name, email, password) => client.post("/auth/signup", { name, email, password }),
-  login: (email, password) => client.post("/auth/login", { email, password }),
+  signup: (name, email, password, remember) => client.post("/auth/signup", { name, email, password, remember }),
+  login: (email, password, remember) => client.post("/auth/login", { email, password, remember }),
   logout: () => client.post("/auth/logout"),
+  resetPassword: (token, password) => client.post("/auth/reset", { token, password }),
+  updateMe: (changes) => client.patch("/auth/me", changes),
+  changePassword: (current, password) => client.post("/auth/password", { current, password }),
+  logoutEverywhere: () => client.post("/auth/logout-everywhere"),
+  activity: () => client.get("/auth/activity"),
+  disconnect: (provider) => client.delete(`/auth/identities/${provider}`),
+  deleteMe: (proof) => client.delete("/auth/me", { data: proof }),
+  exportUrl: "/api/auth/export",
+
+  plans: () => client.get("/billing"),
+  checkout: () => client.post("/billing/checkout"),
+  cancelPlan: () => client.post("/billing/cancel"),
 
   conversations: () => client.get("/chat/conversations"),
   history: (conversation) => client.get("/chat/history", { params: { conversation } }),
   // options: { conversation_id }, plus one of { agent }, { persona }, { mode: "council" | "sabha" }, or none for automatic
   chat,
   feedback: (messageId, rating, comment) => client.post("/chat/feedback", { message_id: messageId, rating, comment }),
+  saveAnswer: (messageId, saved) => client.post("/chat/save", { message_id: messageId, saved }),
+  saved: () => client.get("/chat/saved"),
+  search: (q) => client.get("/chat/search", { params: { q } }),
   clearChat: (conversation) => client.post("/chat/clear", { conversation_id: conversation }),
   ingest: (files) => {
     const form = new FormData();
@@ -58,15 +75,28 @@ export const api = {
     return client.post("/ingest", form, { headers: { "Content-Type": "multipart/form-data" } });
   },
 
-  googleLoginUrl: "/api/auth/google",
-  facebookLoginUrl: "/api/auth/facebook",
+  // A full page visit, not a request: signing in with a provider needs a real redirect.
+  providerUrl: (provider, { remember, link } = {}) =>
+    `/api/auth/${provider}${link ? "?link=1" : remember ? "?remember=1" : ""}`,
 
   adminStats: (days) => client.get("/admin/stats", { params: { days } }),
   adminSessions: (params) => client.get("/admin/sessions", { params }),
   adminSession: (id) => client.get(`/admin/sessions/${id}`),
   adminExportUrl: (days) => `/api/admin/export.csv?days=${days}`,
-  getAdLevel: () => client.get("/admin/ad-level"),
-  setAdLevel: (level) => client.post("/admin/ad-level", { level }),
+  adminLive: () => client.get("/admin/live"),
+  adminWorkflow: (days) => client.get("/admin/workflow", { params: { days } }),
+  adminFinance: (days) => client.get("/admin/finance", { params: { days } }),
+  adminPeople: (params) => client.get("/admin/people", { params }),
+  adminChangePerson: (id, change) => client.post(`/admin/people/${id}`, change),
+  adminDeletePerson: (id, email) => client.delete(`/admin/people/${id}`, { data: { email } }),
+  adminSettings: () => client.get("/admin/settings"),
+  adminSaveSettings: (changes) => client.post("/admin/settings", changes),
+  adminDatabase: () => client.get("/admin/database"),
+  adminDatabaseTask: (task) => client.post("/admin/database", { task }),
+  adminTable: (name, page) => client.get(`/admin/database/${name}`, { params: { page } }),
+  adminBackupUrl: (name) => `/api/admin/backups/${name}`,
+  adminConnections: () => client.get("/admin/connections"),
+  adminEvents: (page) => client.get("/admin/events", { params: { page } }),
 };
 
 export default api;

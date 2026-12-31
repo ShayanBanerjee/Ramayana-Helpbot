@@ -1,4 +1,4 @@
-"""Production entrypoint: `gunicorn wsgi:app` (see deploy/grantha.service)."""
+"""Production entrypoint: `gunicorn wsgi:app` (see deploy/templates/grantha.service)."""
 from dotenv import load_dotenv
 
 load_dotenv()  # must run before ProdConfig reads env vars at class-definition time

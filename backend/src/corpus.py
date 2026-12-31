@@ -30,6 +30,9 @@ BHAGAVATA = "srimad_bhagavatam_dutt.pdf"
 BHAGAVATA_STUDY = "bhagavata_purana_study_sinha.pdf"
 VISHNU_DUTT = "vishnu_purana_dutt.pdf"
 MARKANDEYA = "markandeya_purana_dutt.pdf"
+DEVI_BHAGAVATA = "devi_bhagavata_purana.pdf"
+AGNI = "agni_puranam_dutt.pdf"
+RIG_VEDA_2 = "rigveda_griffith_vol2.pdf"
 
 RAMAYANA_TEXTS = (VALMIKI, UTTARA_KANDA, ADHYATMA, RAMCHARITMANAS, UTTARA_RAMA_CHARITA)
 ADVAITA_TEXTS = (
@@ -40,9 +43,9 @@ VAISHNAVA_PURANAS = (BHAGAVATA, BHAGAVATA_STUDY, VISHNU_DUTT)
 
 # Published before 1931 — safe to quote at length.
 PUBLIC_DOMAIN_SOURCES = frozenset(RAMAYANA_TEXTS + ADVAITA_TEXTS + VAISHNAVA_PURANAS) | {
-    "devi_bhagavata_purana.pdf",
-    "markandeya_purana_dutt.pdf",
-    "agni_puranam_dutt.pdf",
+    DEVI_BHAGAVATA,
+    MARKANDEYA,
+    AGNI,
     "garuda_puranam_dutt.pdf",
     "rigveda_griffith_vol1.pdf",
     "rigveda_griffith_vol2.pdf",

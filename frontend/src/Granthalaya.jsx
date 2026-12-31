@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { ART, LIBRARY, LIBRARY_SECTIONS, artUrl, libraryFor } from "./libraryData";
 import { agentById } from "./agentsData";
-import { AgentIcon } from "./Sabha";
+import AgentIcon from "./AgentIcon";
 import { Mandala } from "./DivineAmbience";
 import Room from "./Room";
 

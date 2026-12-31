@@ -60,7 +60,7 @@ export default function Room({
                 </div>
                 <Credit id={art} />
               </header>
-              {tabs && (
+              {tabs?.length > 1 && (
                 <div className="roomBar">
                   <div className="shlokaTabs" ref={tabsRef}>
                     {tabs.map((t) => (

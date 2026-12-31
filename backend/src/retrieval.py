@@ -9,6 +9,7 @@ passage together. Combining BM25 (keyword recall) + vector search (semantic
 recall) + cross-encoder re-ranking (precision) is the standard way to raise
 both recall and precision over naive top-k vector search.
 """
+import heapq
 import math
 import re
 import threading
@@ -68,7 +69,7 @@ class HybridIndex:
         self._reranker_model_name = reranker_model
         self._reranker = None
         self._keyword_index = (None, [])
-        self._corpus_docs: List[Document] = []
+        self._by_page: dict = {}
         # Sub-agents and readers retrieve concurrently, but the embedder and cross-encoder are not
         # thread-safe (their fast tokenizers raise "Already borrowed"), and torch already spreads one
         # batch over every core. One at a time is both the safe and the fast way.
@@ -80,7 +81,16 @@ class HybridIndex:
         tokenized = [_tokenize(d.page_content) for d in docs]
         # Built aside and swapped in together, so a question asked mid-upload never sees half an index.
         self._keyword_index = (BM25Okapi(tokenized) if tokenized else None, docs)
-        self._corpus_docs = docs
+        by_page: dict = {}
+        for d in docs:
+            page = d.metadata.get("page")
+            by_page.setdefault((d.metadata.get("source_file"), page + 1 if isinstance(page, int) else page), []).append(d)
+        self._by_page = by_page
+
+    @property
+    def size(self) -> int:
+        """Chunks indexed. Changes when a book is added."""
+        return len(self._keyword_index[1])
 
     @property
     def _bm25(self):
@@ -92,18 +102,27 @@ class HybridIndex:
             self._reranker = CrossEncoder(self._reranker_model_name)
         return self._reranker
 
+    def warm_up(self):
+        """Loads the re-ranker and runs every model once, so the first reader after a start doesn't wait for it."""
+        try:
+            self.retrieve("Who is Rama?")
+        except Exception as error:
+            print(f"Warm-up skipped: {error}")
+
     def _bm25_candidates(self, query: str, n: int, prefer_sources: Sequence[str] = ()) -> List[Document]:
         bm25, docs = self._keyword_index
         if not bm25 or not docs:
             return []
-        scores = bm25.get_scores(_tokenize(query))
-        ranked_idx = [i for i in sorted(range(len(scores)), key=lambda i: scores[i], reverse=True) if scores[i] > 0]
-        picked = ranked_idx[:n]
+        scores = bm25.get_scores(_tokenize(query)).tolist()
+
+        def best(indices):
+            # Only the top few are wanted, so don't sort the whole library for them.
+            return [i for i in heapq.nlargest(n, indices, key=scores.__getitem__) if scores[i] > 0]
+
+        picked = best(range(len(scores)))
         if prefer_sources:
             preferred = set(prefer_sources)
-            picked += [
-                i for i in ranked_idx if docs[i].metadata.get("source_file") in preferred
-            ][:n]
+            picked += best(i for i, d in enumerate(docs) if d.metadata.get("source_file") in preferred)
         return [docs[i] for i in dict.fromkeys(picked)]
 
     def _vector_candidates_with_scores(
@@ -118,13 +137,7 @@ class HybridIndex:
 
     def passages(self, landmarks: Sequence[Tuple[str, int]]) -> List[Document]:
         """Every chunk of the given (source_file, printed page) pairs, in the order given."""
-        by_page: dict = {tuple(mark): [] for mark in landmarks}
-        for d in self._corpus_docs if by_page else ():
-            page = d.metadata.get("page")
-            key = (d.metadata.get("source_file"), page + 1 if isinstance(page, int) else page)
-            if key in by_page:
-                by_page[key].append(d)
-        return [d for docs in by_page.values() for d in docs]
+        return [d for mark in dict.fromkeys(map(tuple, landmarks)) for d in self._by_page.get(mark, ())]
 
     def retrieve(
         self,

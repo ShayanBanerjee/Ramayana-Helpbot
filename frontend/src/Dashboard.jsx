@@ -1,102 +1,22 @@
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowDownRight, ArrowLeft, ArrowUpRight, Download, LifeBuoy, MessageSquareText, Search, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import {
+  Activity, ArrowLeft, BookHeart, Cable, Database as DatabaseIcon, Download, Gauge, IndianRupee, LifeBuoy, MessageSquareText, NotebookPen, Search,
+  SlidersHorizontal, ThumbsDown, ThumbsUp, Users, X,
+} from "lucide-react";
 import api from "./api";
 import Prose from "./Prose";
 import useDismiss from "./useDismiss";
 import { voiceById } from "./voices";
 import { splitFollowUps } from "./answerText";
+import { Columns, Pager, Ranking, Tile, dayLabel, number, percent, when } from "./dashParts";
+import { Connections, Controls, Database, Diary, Finance, LiveStrip, People, Stories, Workflow } from "./DashPanels";
 
 const PERIODS = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"]];
 const SHOW = [["all", "All sessions"], ["down", "Thumbs down"], ["up", "Thumbs up"], ["comments", "With comments"], ["distress", "Reader in distress"]];
 const INTENTS = { ramayana: "About the texts", smalltalk: "Small talk", off_topic: "Off topic", blocked: "Blocked by moderation", distress: "Reader in distress", unknown: "Not recorded" };
-const AD_LEVELS = [
-  { level: 0, label: "No ads", blurb: "Nothing rendered anywhere." },
-  { level: 1, label: "Some ads", blurb: "One passive banner, in the sidebar only." },
-  { level: 2, label: "More ads", blurb: "A banner in the sidebar and on the landing page. Never a popup." },
-];
-
-const number = (n) => (n ?? 0).toLocaleString();
-const percent = (x) => (x == null ? "–" : `${Math.round(x * 100)}%`);
-const utc = (iso) => new Date(iso + "Z"); // the server sends UTC without a zone
-const when = (iso) => utc(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-const dayLabel = (day) => new Date(day + "T00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" });
-const voiceName = (id) => voiceById(id)?.name || id;
+const voiceName = (id) => voiceById(id)?.name || (id === "general" ? "Automatic" : id);
 const bookName = (file) => file.replace(/\.pdf$/, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 
-function Tile({ label, value, now, before, note }) {
-  const change = before ? (now - before) / before : null;
-  return (
-    <div className="dashTile">
-      <span>{label}</span>
-      <b>{value}</b>
-      {change !== null && Math.abs(change) >= 0.005 ? (
-        <small>
-          {change > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
-          {percent(Math.abs(change))} {change > 0 ? "more" : "less"} than the period before
-        </small>
-      ) : (
-        <small>{note || (before === undefined ? "" : before ? "Same as the period before" : "Nothing in the period before")}</small>
-      )}
-    </div>
-  );
-}
-
-/** One series over time: thin columns, a tooltip on each, and the numbers as a table. */
-function Columns({ title, points, unit }) {
-  const [at, setAt] = useState(null);
-  const top = Math.max(1, ...points.map((p) => p.value));
-  const every = Math.ceil(points.length / 6);
-  return (
-    <figure className="dashCard dashColumns">
-      <figcaption>{title}</figcaption>
-      <div className="dashPlot" onMouseLeave={() => setAt(null)}>
-        <span className="dashMax">{number(top)}</span>
-        {points.map((p, i) => (
-          <div key={p.label} className={"dashCol" + (i === at ? " on" : "")} onMouseEnter={() => setAt(i)}>
-            {p.value > 0 && <i style={{ height: `${(p.value / top) * 100}%` }} />}
-          </div>
-        ))}
-        {at !== null && (
-          <div className="dashTip" style={{ left: `${((at + 0.5) / points.length) * 100}%` }} data-side={at > points.length / 2 ? "left" : "right"}>
-            <b>{number(points[at].value)}</b> {unit}
-            <span>{points[at].label}</span>
-          </div>
-        )}
-      </div>
-      <div className="dashAxis" aria-hidden="true">
-        {points.map((p, i) => i % every === 0 && <span key={p.label} style={{ left: `${((i + 0.5) / points.length) * 100}%` }}>{p.label}</span>)}
-      </div>
-      <details className="dashTable">
-        <summary>Show as a table</summary>
-        <table>
-          <tbody>
-            {points.filter((p) => p.value > 0).map((p) => <tr key={p.label}><th>{p.label}</th><td>{number(p.value)}</td></tr>)}
-          </tbody>
-        </table>
-      </details>
-    </figure>
-  );
-}
-
-/** A ranking. Every bar carries its name and number, so it is its own table. */
-function Ranking({ title, rows, name = (x) => x, empty = "Nothing yet in this period." }) {
-  const top = Math.max(1, ...rows.map((r) => r.count));
-  return (
-    <figure className="dashCard">
-      <figcaption>{title}</figcaption>
-      {rows.length === 0 && <p className="dashEmpty">{empty}</p>}
-      <ol className="dashRank">
-        {rows.map((r) => (
-          <li key={r.name}>
-            <span>{name(r.name)}</span>
-            <b>{number(r.count)}</b>
-            <i style={{ width: `${(r.count / top) * 100}%` }} />
-          </li>
-        ))}
-      </ol>
-    </figure>
-  );
-}
 
 function Overview({ stats: s, onSearch }) {
   const { current: now, previous: before, guests, quotes, seconds } = s;
@@ -282,54 +202,23 @@ function Sessions({ days, initialSearch }) {
           </li>
         ))}
       </ul>
-      {data?.pages > 1 && (
-        <div className="dashPager">
-          <button type="button" className="quietBtn" disabled={page <= 1} onClick={() => setPage(page - 1)}>Newer</button>
-          <span>Page {data.page} of {data.pages}</span>
-          <button type="button" className="quietBtn" disabled={page >= data.pages} onClick={() => setPage(page + 1)}>Older</button>
-        </div>
-      )}
+      {data && <Pager page={page} pages={data.pages} onPage={setPage} />}
     </>
   );
 }
 
-function Settings({ adLevel, onAdLevelChange }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
-  const choose = async (level) => {
-    if (level === adLevel || saving) return;
-    setSaving(true);
-    setError(null);
-    try {
-      await api.setAdLevel(level);
-      onAdLevelChange(level);
-    } catch {
-      setError("Could not update the ad level. Try again.");
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <div className="dashCard">
-      <figcaption>Advertisements</figcaption>
-      {error && <p className="authError">{error}</p>}
-      <div className="adminAdLevels">
-        {AD_LEVELS.map((l) => (
-          <button key={l.level} type="button" className={"adminAdLevelBtn" + (adLevel === l.level ? " active" : "")} aria-pressed={adLevel === l.level} onClick={() => choose(l.level)} disabled={saving}>
-            <span>{l.label}</span>
-            <small>{l.blurb}</small>
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
+const TABS = [
+  ["overview", "Overview", Gauge], ["sessions", "Sessions", MessageSquareText], ["people", "People", Users], ["workflow", "Workflow", Activity],
+  ["finance", "Finance", IndianRupee], ["stories", "Stories", BookHeart], ["controls", "Controls", SlidersHorizontal],
+  ["database", "Database", DatabaseIcon], ["connections", "Connections", Cable], ["diary", "Diary", NotebookPen],
+];
+const WITH_PERIOD = ["overview", "sessions", "workflow", "finance"];
 
 /**
  * For superusers. App.jsx shows the way in only to them, and every route behind it checks again on
  * the server (@admin_required).
  */
-export default function Dashboard({ onClose, adLevel, onAdLevelChange }) {
+export default function Dashboard({ onClose }) {
   const [tab, setTab] = useState("overview");
   const [days, setDays] = useState(30);
   const [stats, setStats] = useState(null);
@@ -359,38 +248,38 @@ export default function Dashboard({ onClose, adLevel, onAdLevelChange }) {
     <div className="dash" role="dialog" aria-modal="true" aria-label="Dashboard" tabIndex={-1} ref={panelRef}>
       <header className="dashHead">
         <h2>Dashboard</h2>
-        <nav>
-          {[["overview", "Overview"], ["sessions", "Sessions"], ["settings", "Settings"]].map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tab === id}
-              onClick={() => {
-                setSearch("");
-                go(id);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        {tab !== "settings" && (
+        <LiveStrip />
+        {WITH_PERIOD.includes(tab) && (
           <div className="dashTools">
             <select value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label="Period">
               {PERIODS.map(([n, label]) => <option key={n} value={n}>{label}</option>)}
             </select>
-            <a href={api.adminExportUrl(days)} download><Download size={15} /> Spreadsheet</a>
+            {(tab === "overview" || tab === "sessions") && <a href={api.adminExportUrl(days)} download><Download size={15} /> Spreadsheet</a>}
           </div>
         )}
         <button className="shlokaCloseBtn" onClick={onClose} title="Close"><X size={18} /></button>
       </header>
-      <div className="dashBody" ref={bodyRef}>
-        <div className="dashInner">
-          {tab === "overview" && error && <p className="authError">Could not load the statistics. Try again in a moment.</p>}
-          {tab === "overview" && !stats && !error && <p className="dashEmpty">Counting…</p>}
-          {tab === "overview" && stats && <Overview stats={stats} onSearch={(q) => { setSearch(q); go("sessions"); }} />}
-          {tab === "sessions" && <Sessions key={search} days={days} initialSearch={search} />}
-          {tab === "settings" && <Settings adLevel={adLevel} onAdLevelChange={onAdLevelChange} />}
+      <div className="dashMain">
+        <nav className="dashNav" aria-label="Dashboard sections">
+          {TABS.map(([id, label, Icon]) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setSearch(""); go(id); }}><Icon size={18} /> {label}</button>
+          ))}
+        </nav>
+        <div className="dashBody" ref={bodyRef}>
+          <div className="dashInner" key={tab}>
+            {tab === "overview" && error && <p className="authError">Could not load the statistics. Try again in a moment.</p>}
+            {tab === "overview" && !stats && !error && <p className="dashEmpty">Counting…</p>}
+            {tab === "overview" && stats && <Overview stats={stats} onSearch={(q) => { setSearch(q); go("sessions"); }} />}
+            {tab === "sessions" && <Sessions key={search} days={days} initialSearch={search} />}
+            {tab === "people" && <People />}
+            {tab === "workflow" && <Workflow days={days} />}
+            {tab === "finance" && <Finance days={days} onControls={() => go("controls")} />}
+            {tab === "stories" && <Stories />}
+            {tab === "controls" && <Controls />}
+            {tab === "database" && <Database />}
+            {tab === "connections" && <Connections />}
+            {tab === "diary" && <Diary />}
+          </div>
         </div>
       </div>
     </div>

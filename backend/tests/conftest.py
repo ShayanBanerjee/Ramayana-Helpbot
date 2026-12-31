@@ -4,6 +4,8 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pytest
+from flask import g
+from flask.testing import FlaskClient
 from langchain_core.documents import Document
 
 from app import create_app
@@ -83,9 +85,20 @@ def _reset_oauth_registry():
     _oauth._clients = {}
 
 
+class FreshClient(FlaskClient):
+    """The `app` fixture holds one app context open, so `g` would carry the signed-in user from one
+    request, and one client, to the next. On a real server each request starts clean."""
+
+    def open(self, *args, **kwargs):
+        for name in ("_login_user", "site_settings"):
+            g.pop(name, None)
+        return super().open(*args, **kwargs)
+
+
 @pytest.fixture()
 def app():
     application = create_app(TestConfig)
+    application.test_client_class = FreshClient
     with application.app_context():
         yield application
         _db.session.remove()

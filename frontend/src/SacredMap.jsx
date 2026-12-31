@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Maximize2, Minus, Pause, Play, Plus } from "lucide-react";
 import Room from "./Room";
 import RIVERS from "./mapRivers.json";
 import { Credit, Picture, picture } from "./pictures";
+import { legendAt } from "./legendsData";
 import { MAP_H, MAP_W, PLACE_GROUPS, SACRED_PLACES, at, kmBetween, placeById, placesIn } from "./sacredGeography";
 
 const ROAD = placesIn("road");
-const MAX_ZOOM = 6;
-const NEAR = 2.6; // how close the map comes to a place
+const MAX_ZOOM = 9;
+const NEAR = 2.6; // how close the map comes to a place, unless its group says otherwise
 const STOP_MS = 9000; // how long the journey rests at each place
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
@@ -20,6 +21,21 @@ const LETTERING = [
   { text: "Narmada", lat: 23.15, lon: 77.9, turn: -13, size: 15, river: true },
   { text: "Godavari", lat: 19.35, lon: 76.6, turn: 6, size: 15, river: true },
   { text: "Kaveri", lat: 11.45, lon: 78.05, turn: 0, size: 15, river: true },
+];
+
+// The old countries, roughly where the epics put them. Regions, not borders.
+const REALMS = [
+  { text: "Kosala", lat: 27.35, lon: 81.3 },
+  { text: "Videha", lat: 26.2, lon: 85.4 },
+  { text: "Magadha", lat: 24.75, lon: 85.6 },
+  { text: "Vanga", lat: 24.45, lon: 90.1 },
+  { text: "Kamarupa", lat: 26.65, lon: 90.6 },
+  { text: "Kalinga", lat: 20.6, lon: 84.6 },
+  { text: "Kuru", lat: 29.35, lon: 76.4 },
+  { text: "Avanti", lat: 22.6, lon: 75.3 },
+  { text: "Vidarbha", lat: 20.7, lon: 77.9 },
+  { text: "Dandaka", lat: 18.75, lon: 80.6 },
+  { text: "Kishkindha", lat: 14.55, lon: 76.2 },
 ];
 
 // A gentle curve from stop to stop, leaning alternately, like a road drawn by hand.
@@ -94,7 +110,7 @@ function MapView({ group, active, onPick }) {
 
   useEffect(() => {
     setFree(false);
-    setView(active ? { ...at(active), z: NEAR } : { x: MAP_W / 2, y: MAP_H / 2, z: 1 });
+    setView(active ? { ...at(active), z: PLACE_GROUPS.find((g) => g.id === active.group).near || NEAR } : { x: MAP_W / 2, y: MAP_H / 2, z: 1 });
   }, [active]);
 
   /** Zoom about a point of the frame, so what is under the fingers stays there. */
@@ -207,7 +223,11 @@ function MapView({ group, active, onPick }) {
               </text>
             );
           })}
-          {group !== "beyond" && (
+          {REALMS.map((l) => {
+            const p = at(l);
+            return <text key={l.text} className="realm" x={p.x} y={p.y} fontSize={line(17)}>{l.text}</text>;
+          })}
+          {(group === "road" || group === "near") && (
             <g className="mapRoad">
               {SEGMENTS.map((d, i) => (
                 <React.Fragment key={d}>
@@ -258,7 +278,7 @@ function MapView({ group, active, onPick }) {
 }
 
 /** Sacred Geography: walk Rama's road on the map, or wander to the other places of the tradition. */
-export default function SacredMap({ onClose, onAsk, initial = null }) {
+export default function SacredMap({ onClose, onAsk, onLegend = () => {}, initial = null }) {
   const [activeId, setActiveId] = useState(placeById(initial)?.id || "ayodhya");
   const [travelling, setTravelling] = useState(false);
   const stageRef = useRef(null);
@@ -285,20 +305,21 @@ export default function SacredMap({ onClose, onAsk, initial = null }) {
 
   const ask = () => {
     onAsk(
-      group === "beyond"
+      group === "beyond" || group === "bengal"
         ? `What do the scriptures say about ${place.name}?`
         : `What happens at ${place.name} (${place.modern}) in the Ramayana?`
     );
     onClose();
   };
 
+  const legend = legendAt(place.id);
   const from = group === "road" && index > 0 ? list[index - 1] : null;
 
   return (
     <Room
       title="Sacred Geography"
       sanskrit="तीर्थयात्रा"
-      subtitle="Walk with Rama from Ayodhya to Lanka, then on to the rivers, peaks and cities of the Puranas."
+      subtitle="Walk with Rama from Ayodhya to Lanka, then east to Bengal and on to the peaks and cities of the Puranas."
       art="place:kishkindha"
       focus="50% 60%"
       tabs={PLACE_GROUPS}
@@ -340,6 +361,13 @@ export default function SacredMap({ onClose, onAsk, initial = null }) {
               </button>
             </span>
           </div>
+          {legend && (
+            <button type="button" className="legendLink" onClick={() => { onClose(); onLegend(legend.id); }}>
+              <BookOpen size={18} />
+              <span><b>{legend.title}</b>{legend.line}</span>
+              <ChevronRight size={18} />
+            </button>
+          )}
           {group === "road" && (
             <button
               type="button"

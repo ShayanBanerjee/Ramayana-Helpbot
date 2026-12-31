@@ -1,0 +1,410 @@
+[
+ {
+  "id": "akal-bodhan",
+  "match": "akal ?bodhan|durga ?puja|navarat|(?=.*\\brama?\\b)(?=.*\\bdurga\\b)",
+  "region": "bengal",
+  "place": "phulia",
+  "image": "durga",
+  "title": "The goddess woken early",
+  "line": "Why Bengal worships Durga in autumn, on Rama's account.",
+  "story": [
+   "Rama is on the shore and the war is going badly. He needs the Goddess, but it is autumn, when the gods are asleep. Her season is spring. So he does what anyone does in an emergency: he wakes her up and apologises afterwards.",
+   "Bengal's poet Krittibas, who came from Phulia, tells it best. Rama must offer a hundred and eight blue lotuses. He counts them out and finds a hundred and seven, because the Goddess has hidden one to see what he will do. People have always called him lotus-eyed. He reaches for an arrow to give her one of his eyes, and she catches his hand.",
+   "That is why the great autumn festival is called Akal Bodhan, the untimely awakening. All of Kolkata still wakes her at the wrong time of year, with drums, and she has never yet complained."
+  ],
+  "scripture": {
+   "text": "Valmiki doesn't tell this. The Devi Bhagavata has its own version: Narada teaches Rama the nine-night vow in the month of Asvin, and on the eighth night the Goddess appears on a lion.",
+   "quote": "Râma, I am satisfied with your worship; ask from me what you desire.",
+   "cite": "Devi Bhagavata Purana, Vijnanananda, p. 196"
+  },
+  "told": "The lotuses and the eye are from Krittibas's Bengali Ramayana, 15th century.",
+  "ask": "Why did Rama worship Durga in autumn before fighting Ravana?"
+ },
+ {
+  "id": "behula",
+  "match": "behula|lakhindar|lakshmindar|chand sa[uo]dagar",
+  "region": "bengal",
+  "place": "triveni",
+  "image": "madhu-kaitabha",
+  "title": "Behula's raft",
+  "line": "A bride, a dead husband, and an argument with heaven.",
+  "story": [
+   "The merchant Chand will not worship Manasa, the goddess of snakes. She drowns his ships and kills six of his sons, and still he won't. For the wedding night of the seventh, Lakhindar, he builds a room of iron with no gap in it. The builder has been persuaded to leave one, the width of a hair.",
+   "By custom a man killed by snakebite is not burned but floated on the river, in case someone downstream knows a cure. His bride Behula climbs onto the raft with him. She drifts for months past village after village that calls her mad. Near Triveni she meets Neta, who washes clothes for the gods, and follows her up to heaven.",
+   "There she dances so well that the gods give her husband back, on one condition: her father-in-law must worship Manasa. Chand agrees. He offers the flower with his left hand and his face turned away. Manasa accepts it. Both of them claim to have won."
+  ],
+  "scripture": {
+   "text": "Behula is not in the Sanskrit books. Manasa is: the Devi Bhagavata tells how her husband scolds her for waking him in time for his evening prayers, and how the Sun himself comes down to take her side.",
+   "cite": "Devi Bhagavata Purana, Vijnanananda, p. 735"
+  },
+  "told": "From the Manasa-mangal poems, sung across Bengal and Assam in the rains, when snakes come indoors.",
+  "ask": "Who is the goddess Manasa, and what do the Puranas say about her?"
+ },
+ {
+  "id": "kapila",
+  "match": "gangasagar|ganga ?sagar",
+  "region": "bengal",
+  "place": "gangasagar",
+  "image": "ganga",
+  "title": "Sixty thousand rude princes",
+  "line": "Where the Ganga finally reached the people she came for.",
+  "story": [
+   "King Sagara's sacrificial horse is stolen, and he sends sixty thousand sons to find it. They dig up the earth to look. They find it at last beside a sage deep in meditation, and conclude, with the confidence of a very large group, that he is the thief.",
+   "The sage is Kapila. He opens his eyes, and there are sixty thousand heaps of ash.",
+   "It takes generations to put right. Bhagiratha, their descendant, prays until the Ganga agrees to come down from heaven. He walks ahead of her across the whole of India to this shore, where she touches the ashes and sets them free."
+  ],
+  "scripture": {
+   "text": "The Ramayana tells it to Rama as a story of his own ancestors. Sinha's study of the Bhagavata names Ganga Sagar as Kapila's seat (p. 69).",
+   "quote": "Soon as the flood their dust bedewed, / Their spirits gained beatitude",
+   "cite": "Valmiki Ramayana, Griffith, p. 204"
+  },
+  "told": "Pilgrims bathe here at Makar Sankranti in January. Every other holy place many times, the saying goes, but Gangasagar once. The sea has taken Kapila's temple more than once, and it has been rebuilt further inland each time.",
+  "ask": "What happened to the sixty thousand sons of Sagara, and how did the Ganga free them?"
+ },
+ {
+  "id": "kalighat",
+  "match": "kalighat|shakti ?pee?th",
+  "region": "bengal",
+  "place": "kalighat",
+  "image": "shiva-devi",
+  "title": "Where a grief came to rest",
+  "line": "Shiva would not put her down.",
+  "story": [
+   "Sati's father insulted her husband, and she would not go on living in a body he had given her. Shiva took her up on his shoulder and walked. He walked across the whole country, out of his mind, and the worlds began to shake with it.",
+   "Nobody could ask him to stop. So Vishnu followed behind and, piece by piece, took the weight away. Where each part of her fell, the ground became a place of the Goddess. At Kalighat, people say, it was the toes of her right foot.",
+   "It is a strange map: the holy places of a whole land, drawn by a husband who couldn't let go."
+  ],
+  "scripture": {
+   "text": "The Devi Bhagavata tells how Vishnu cut the body with arrows. Later tellings give him his discus.",
+   "quote": "Wherever the parts fell, S’ankara remained there in so many different forms.",
+   "cite": "Devi Bhagavata Purana, Vijnanananda, p. 527"
+  },
+  "told": "The lists of these Shakti Pithas differ on which part fell where, and even on how many there are; fifty-one is the usual count. The present temple was finished in 1809.",
+  "ask": "What happened after Sati died, and how did the Shakti Pithas come to be?"
+ },
+ {
+  "id": "bamakhepa",
+  "match": "bama ?khepa|bamakshepa|tarapith",
+  "region": "bengal",
+  "place": "tarapith",
+  "image": "raktabija",
+  "title": "The saint who ate first",
+  "line": "Tara's mad son, and the priests who had to serve him lunch.",
+  "story": [
+   "Bamakhepa lived by the cremation ground at Tarapith in the 19th century and called the goddess Tara simply Mother. He behaved accordingly. One day he walked in and ate her offering before it had been offered. The priests, who had standards, beat him.",
+   "That night, the story goes, the goddess came to the temple's patron, the Rani of Natore, in a dream. She was hungry. Her son had been beaten and hadn't eaten, she said, so how could she? From then on, by order of the management, Bama was fed first.",
+   "They called him khepa, the mad one. Bengal uses the word for its saints with great affection, and only slightly as a complaint."
+  ],
+  "scripture": {
+   "text": "No indexed book tells of Tarapith itself. It is counted by many among the places made holy by Sati's body.",
+   "cite": "Devi Bhagavata Purana, Vijnanananda, p. 527"
+  },
+  "told": "Local memory of a real man, Bamacharan Chattopadhyay, who died in 1911. Another tradition says the sage Vasishtha worshipped Tara here long before him.",
+  "ask": "What do the scriptures say about loving God as a mother?"
+ },
+ {
+  "id": "jayadeva",
+  "match": "jayadev|gita ?govind",
+  "region": "bengal",
+  "place": "kenduli",
+  "image": "storm",
+  "title": "The line Krishna wrote himself",
+  "line": "A poet loses his nerve, and gets some help.",
+  "story": [
+   "Jayadeva is writing the Gita Govinda, and Krishna has to win back Radha, who is furious, with reason. The line that comes to him has God asking her to place her foot on his head. He can't write that. He puts down his pen and goes to bathe.",
+   "A little later he is back. He asks his wife Padmavati for the manuscript, writes a line, eats his lunch and goes to lie down. She sits down to eat what he left. Then Jayadeva walks in, wet from the river, and asks why she has started without him.",
+   "They look at the page together. The line is there, in his own handwriting. He looks at the plate, and understands that his wife has just eaten the leavings of God, and that he himself has missed lunch."
+  ],
+  "scripture": {
+   "text": "The line stands in the tenth canto of Jayadeva's Gita Govinda, 12th century. The poem is not among the books Grantha has indexed.",
+   "cite": null
+  },
+  "told": "Kenduli in Birbhum and Kenduli in Odisha both claim the poet. At Birbhum's, Baul singers gather by the Ajay river every January and sing all night.",
+  "ask": "How do the scriptures describe Krishna giving in to those who love him?"
+ },
+ {
+  "id": "nimai",
+  "match": "\\bnimai\\b|chaitanya|nabadwip|navadvip",
+  "region": "bengal",
+  "place": "nabadwip",
+  "image": "brahma-calves",
+  "title": "The guest who couldn't get dinner",
+  "line": "Three attempts at one pot of rice.",
+  "story": [
+   "A travelling brahmin stops at a house in Nabadwip, cooks his rice, closes his eyes and offers it to Krishna. When he opens them, the toddler of the house is eating it. Everyone apologises. He cooks again. He closes his eyes. The toddler has got out of the neighbours' house and is eating it again.",
+   "By the third pot it is midnight and the child has been shut in a room and guarded. The family falls asleep. The brahmin offers the rice, and there is the boy. This time the child says: you keep calling me. What am I supposed to do?",
+   "The boy was Nimai, who grew up to be Chaitanya, and set half of Bengal singing in the streets."
+  ],
+  "scripture": {
+   "text": "The tale is from Vrindavana Dasa's Chaitanya Bhagavata, 16th century, which is not indexed here. Vivekananda speaks of “our great Chaitanya of Bengal” in the lectures that are.",
+   "cite": "Jnana Yoga, Vivekananda, p. 291"
+  },
+  "told": "Chaitanya was born in Nabadwip in 1486. His followers hold him to be Krishna himself, come back to learn what Radha felt.",
+  "ask": "What do the Puranas say about singing the names of God?"
+ },
+ {
+  "id": "ashtavakra",
+  "match": "ashtavakra|bakreshwar",
+  "region": "bengal",
+  "place": "bakreshwar",
+  "image": "viradha",
+  "title": "Never laugh at a sage's knees",
+  "line": "Ashtavakra, and the demon who found him funny.",
+  "story": [
+   "Ashtavakra's body was bent in eight places, which is what his name means. He was also the cleverest man in most rooms, and patient about it up to a point.",
+   "A handsome celestial once saw him and burst out laughing. The sage told him to go and find out how it feels, and he became Kabandha: a monster with no head, a mouth in his belly and arms a league long. He had to wait in the forest until Rama came and cut off those arms, and that was the cure.",
+   "At Bakreshwar, people say, Ashtavakra worshipped Shiva beside the hot springs until his body was made straight. The temple gives him the better seat: worship goes to the devotee first, and then to the god."
+  ],
+  "scripture": {
+   "text": "Kabandha tells his own story to Rama in the Adhyatma Ramayana. Valmiki gives the curse to a different sage.",
+   "quote": "I laughed out on seeing the Muni Ashtavakra.",
+   "cite": "Adhyatma Ramayana, Baij Nath, p. 95"
+  },
+  "told": "The springs and the healing belong to local tradition. Bakreshwar's hottest spring is close to 70°C, so admire that one from the side.",
+  "ask": "Who was Kabandha before he became a demon, and how did Rama free him?"
+ },
+ {
+  "id": "tamralipta",
+  "match": "tamralipt|tamluk",
+  "region": "bengal",
+  "place": "tamluk",
+  "image": "garuda",
+  "title": "A port on the tortoise's face",
+  "line": "The Purana that drew India on a shell.",
+  "story": [
+   "Ask the Markandeya Purana for a map and it draws you a tortoise. The whole land of Bharata lies on its shell, facing east, with every country and people assigned a place: this one on a foot, that one on the tail. Tamralipta is in the mouth, which for a trading port seems fair.",
+   "Tamralipta is Tamluk, now some way inland and very quiet. For a thousand years it was one of the great harbours of the eastern sea. The Chinese pilgrim Faxian spent two years here copying scriptures, then sailed for home by way of Lanka.",
+   "Local people tell of its king Tamradhvaja, who caught the Pandavas' sacrificial horse and would not give it back until Krishna and Arjuna had come to ask."
+  ],
+  "scripture": {
+   "text": "Tamralipta is listed at the tortoise's mouth. “Banga” is on the south-eastern side.",
+   "cite": "Markandeya Purana, Dutt, p. 262"
+  },
+  "told": "The king and the horse are from the Jaimini version of the Mahabharata's horse sacrifice. Tamluk's Bargabhima temple is counted among the Shakti Pithas.",
+  "ask": "How does the Markandeya Purana describe the lands of Bharata on the body of a tortoise?"
+ },
+ {
+  "id": "sitakunda",
+  "match": "sita ?kund",
+  "region": "bengal",
+  "place": "sitakunda",
+  "image": "forest",
+  "title": "Sita's bath",
+  "line": "A spring at the edge of Bengal that remembers her.",
+  "story": [
+   "North of Chittagong, in Bangladesh, there is a hill with a temple to Shiva on top and a town below called Sitakunda, Sita's pool.",
+   "People say that Rama, Sita and Lakshmana came this way in the exile, and that a sage who knew they were coming made pools for them to bathe in. If so, it was a remarkable detour. The poem has them walking the other way.",
+   "But half the villages of the subcontinent have a stone where Sita sat or a spring where she washed. It isn't bad geography. It is people who loved someone making sure that she had passed their door."
+  ],
+  "scripture": {
+   "text": "Valmiki's road runs south and west from Ayodhya, and never comes near here.",
+   "cite": "Valmiki Ramayana, Griffith, p. 576"
+  },
+  "told": "Chandranath hill is also held to be a Shakti Pitha. Pilgrims climb it by a long stair at Shivaratri.",
+  "ask": "What route did Rama, Sita and Lakshmana take in their exile?"
+ },
+ {
+  "id": "kamakhya",
+  "match": "kamakhya",
+  "region": "bengal",
+  "place": "kamakhya",
+  "image": "naraka",
+  "title": "The rooster that saved a goddess",
+  "line": "How a demon nearly married Kamakhya.",
+  "story": [
+   "The demon king Naraka asked the goddess Kamakhya to marry him. She said yes, if he could build a stone stair from the foot of the hill to her temple in one night, before the cock crowed.",
+   "He nearly did it. With a few steps left and the sky still dark, the goddess had a word with a rooster. It crowed. Naraka, a man who respected the terms of a contract, threw down his stones, and then chased the bird a long way across Assam.",
+   "The stair is still there, and it still stops short."
+  ],
+  "scripture": {
+   "text": "The Devi Bhagavata puts Kamakhya above every other place of the Goddess.",
+   "quote": "There is no other place better than this on the earth.",
+   "cite": "Devi Bhagavata Purana, Vijnanananda, p. 551"
+  },
+  "told": "The stair and the rooster are Assamese tradition. Each June the temple closes for three days at Ambubachi, when the earth herself is held to be menstruating, and opens again to great crowds.",
+  "ask": "Why is Kamakhya holy, according to the Devi Bhagavata Purana?"
+ },
+ {
+  "id": "gayasura",
+  "match": "gayasur",
+  "region": "north",
+  "place": "gaya",
+  "image": "trivikrama",
+  "title": "A demon too good for the world",
+  "line": "He asked to be holy. It worked far too well.",
+  "story": [
+   "Gaya is a demon, and a sincere one. His penance is so severe that Vishnu offers him a boon, and he asks to be the holiest thing there is. Granted. The trouble starts at once, and the gods find their arrangements upset.",
+   "So Brahma visits him politely and asks for his body, as ground for a sacrifice. Gaya lies down. But he keeps moving, so the gods put a stone on him and sit on it, and it takes Vishnu's own weight to hold him still.",
+   "Gaya, hurt, says what many decent people have wanted to say: you only had to ask. I would have stopped. In return he wants one thing, that anyone who prays for their dead here should be heard. Families have come ever since."
+  ],
+  "scripture": {
+   "text": "Told in the Agni Purana's chapters in praise of Gaya.",
+   "cite": "Agni Purana, Dutt, pp. 469 and 472"
+  },
+  "told": "The Vishnupad temple is built around a footprint in rock, held to be the foot that kept him down.",
+  "ask": "Tell me the story of the demon Gayasura and why Gaya is holy"
+ },
+ {
+  "id": "harishchandra",
+  "match": "harish ?chandra",
+  "region": "north",
+  "place": "varanasi",
+  "image": "gods-feast",
+  "title": "The king who took a job",
+  "line": "Harishchandra keeps his word past all reason.",
+  "story": [
+   "King Harishchandra promises the sage Vishvamitra whatever he asks, and Vishvamitra asks for the kingdom. Then he points out that a gift needs a fee on top.",
+   "To pay it, the king sells his wife, then himself, and ends as servant to a keeper of the cremation ground, collecting shrouds from the dead. One night a woman brings her child, killed by a snake. In the light of the pyres they know one another.",
+   "When the gods finally appear and offer him heaven, he says he belongs to somebody else and must ask his master first. Then he won't go without his people. The gods, who have been testing him, are the ones who end up looking small."
+  ],
+  "scripture": {
+   "text": "Told at length by the wise birds of the Markandeya Purana.",
+   "cite": "Markandeya Purana, Dutt, pp. 43, 52 and 55"
+  },
+  "told": "One of Kashi's two burning ghats carries his name. Its fires are kept by the Dom community, heirs of the master in the story.",
+  "ask": "Tell me how King Harishchandra kept his word"
+ },
+ {
+  "id": "nidhivan",
+  "match": "nidhi ?van",
+  "region": "north",
+  "place": "vrindavan",
+  "image": "kaliya",
+  "title": "The grove that locks at dusk",
+  "line": "Everyone goes home, including the monkeys.",
+  "story": [
+   "Nidhivan is a small wood of low, twisted trees in the middle of Vrindavan. Every evening the priests make up a bed in its little shrine and leave out sweets, water, bangles and a twig for cleaning the teeth. Then they lock the gates.",
+   "By morning, they'll tell you, the bed has been slept in and the twig has been used. Krishna comes here every night to dance, and the trees are the cowherd women, who take their own shapes after dark.",
+   "Nobody stays to check. People will give you the names of those who tried. The neighbours, it is said, have no windows on that side, or keep them shut."
+  ],
+  "scripture": {
+   "text": "The dance by night on the bank of the Yamuna is from the Bhagavata Purana. The locked grove is not.",
+   "cite": null
+  },
+  "told": "A living tradition of Vrindavan. Ask politely, and be out by sunset.",
+  "ask": "What does the Bhagavata Purana say about Krishna's dance with the gopis?"
+ },
+ {
+  "id": "jagannath",
+  "match": "jagannath",
+  "region": "north",
+  "place": "puri",
+  "image": "place:puri",
+  "title": "The god without hands",
+  "line": "What happens when you open the door too soon.",
+  "story": [
+   "King Indradyumna wants an image carved from a log that the sea has brought. An old carpenter turns up and takes the job on one condition: three weeks behind a locked door, and nobody looks.",
+   "For days there is hammering. Then there is silence. The queen is worried that the old man has died in there, and the king, a kind husband, opens the door. The carpenter is gone. The gods stand there unfinished, with great round eyes and no proper hands.",
+   "The king is in despair until he is told to leave them just as they are. He would need no hands to hold the world, says the god, and no feet to go wherever he is called."
+  ],
+  "scripture": {
+   "text": "The Agni Purana promises much to anyone who bows to Jagannatha, Balabhadra and Subhadra.",
+   "cite": "Agni Purana, Dutt, p. 484"
+  },
+  "told": "Told in Odisha in many versions; the carpenter is Vishvakarma, or Vishnu himself. Every so many years, between eight and nineteen by the lunar calendar, new images are carved, and left unfinished on purpose.",
+  "ask": "What do the Puranas say about Jagannatha of Puri?"
+ },
+ {
+  "id": "squirrel",
+  "match": "squirrel",
+  "region": "south",
+  "place": "dhanushkodi",
+  "image": "varuna",
+  "title": "The smallest engineer",
+  "line": "Three stripes for services to bridge-building.",
+  "story": [
+   "The monkeys are building the bridge with mountains. In between their feet a squirrel is running to the water, rolling in the sand, running to the bridge, and shaking itself off into the gaps. A monkey carrying a hill asks it, with some force, to get out of the way.",
+   "The squirrel says it is helping. The monkeys fall about laughing. Rama doesn't. He picks it up and says that the work is measured by how much of yourself you brought, and strokes its back with three fingers.",
+   "So the palm squirrels of India have three stripes. The ones elsewhere, you will notice, did not come to help."
+  ],
+  "scripture": {
+   "text": "Valmiki tells of Nala and the bridge, and leaves out the squirrel, which is just the sort of thing that happens to small contributors.",
+   "quote": "Then the great bridge of wondrous strength / Was built, a hundred leagues in length.",
+   "cite": "Valmiki Ramayana, Griffith, p. 1587"
+  },
+  "told": "A folk tale loved all over India. A Tamil hymn over a thousand years old already mentions the squirrels.",
+  "ask": "How did Nala and the vanaras build the bridge to Lanka?"
+ },
+ {
+  "id": "sand-linga",
+  "match": "ramanathaswamy|ramesh?waram|sand (?:linga|shiva)",
+  "region": "south",
+  "place": "rameswaram",
+  "image": "allies",
+  "title": "Hanuman is late, and sulks",
+  "line": "Two lingas, and a tail that hurt for days.",
+  "story": [
+   "Rama wants to worship Shiva on the shore, and sends Hanuman to Kailasa for a linga. The right moment comes. Hanuman doesn't. So Sita shapes one out of sand, and they begin.",
+   "Hanuman arrives with a fine one, all the way from the Himalaya, to find the thing done. He is not at his best. Rama says he is welcome to remove the sand one and put his own there. Hanuman pulls. He wraps his tail round it and pulls with everything that once lifted a mountain, and lands on his back in the surf.",
+   "Rama sets Hanuman's linga beside it and makes a rule: his must be worshipped first. It still is. Nobody has ever apologised better."
+  ],
+  "scripture": {
+   "text": "Valmiki doesn't tell this. It belongs to the later books in praise of the bridge.",
+   "cite": null
+  },
+  "told": "The Ramanathaswamy temple keeps both lingas, and the order of worship.",
+  "ask": "What did Rama do at the seashore before the bridge was built?"
+ },
+ {
+  "id": "shabari",
+  "match": "\\bsh?abari\\b",
+  "region": "south",
+  "place": "pampa",
+  "image": "place:pampa",
+  "title": "Berries with a bite taken out",
+  "line": "The best worst manners in the whole tradition.",
+  "story": [
+   "Her teacher told Shabari that Rama would come one day. She was young then. Every morning she swept the path and picked fruit, in case it was today. She did this until she was old.",
+   "Then it is today. She has only wild berries, and some are sour, so she bites each one first and hands him the sweet ones. Lakshmana goes quite stiff. Rama eats them all, and says nothing he has been served anywhere was as good.",
+   "Every rule about food was broken in that hut, and nobody who loves the story has ever wanted it told differently."
+  ],
+  "scripture": {
+   "text": "The Adhyatma Ramayana gives her the fruit, and years of waiting on her teachers' word. It says nothing about tasting.",
+   "quote": "fruits which tasted like nectar and which she had collected for him",
+   "cite": "Adhyatma Ramayana, Baij Nath, p. 98"
+  },
+  "told": "The tasting comes from later devotional songs and poems.",
+  "ask": "Who was Shabari, and why did Rama visit her?"
+ },
+ {
+  "id": "loan",
+  "match": "tirumala|tirupati|venkatesh?war|srinivasa.*(?:loan|wedding)",
+  "region": "south",
+  "place": "tirumala",
+  "image": "place:tirumala",
+  "title": "The longest loan in the world",
+  "line": "God is still paying for his wedding.",
+  "story": [
+   "Vishnu comes to the hill of Venkata looking for Lakshmi, who has walked out after a quarrel. He falls in love with a princess, Padmavati, and her father expects a proper wedding.",
+   "He hasn't any money. Wealth was the wife who left. So he borrows from Kubera, treasurer of the gods, and signs for it, promising to pay the interest until the end of this age and the principal after that.",
+   "This is why pilgrims at Tirumala put so much into the offering vessel. They are helping with the payments. Anyone who has paid for a wedding understands the theology at once."
+  ],
+  "scripture": {
+   "text": "The Padma Purana mentions him, as Srinivasa who lives on Venkatadri, but not the loan.",
+   "cite": "Padma Purana, p. 1516"
+  },
+  "told": "From the temple's own tradition, the Venkatachala Mahatmya.",
+  "ask": "What do the Puranas say about Vishnu on the Venkata hill?"
+ },
+ {
+  "id": "drowned-city",
+  "match": "dwarka.*(?:sink|sank|drown|sea|under)|(?:sink|sank|drown).*dwarka",
+  "region": "south",
+  "place": "dwarka",
+  "image": "place:dwarka",
+  "title": "The city that went home to the sea",
+  "line": "Krishna gave the ocean notice.",
+  "story": [
+   "Krishna built Dwarka on land the ocean lent him. When his work was done he did what a good tenant does, and gave notice: tell everyone to leave, he said to his charioteer, for once I am gone the sea will want this back.",
+   "His own family had just destroyed itself in a drunken quarrel on the beach. He sat down under a tree. A hunter mistook his foot for a deer.",
+   "Then the water came up the streets, quite calmly, and closed over the roofs."
+  ],
+  "scripture": {
+   "text": "Krishna foretells it in the Vishnu Purana, and sends Arjuna to bring the people out.",
+   "quote": "the ocean shall inundate it",
+   "cite": "Vishnu Purana, Dutt, pp. 508 and 510"
+  },
+  "told": "Divers have found worked stone and old anchors off Dwarka. How old they are, and whether they have anything to do with the story, is still argued.",
+  "ask": "How does the Vishnu Purana describe the end of Dwarka?"
+ }
+]

@@ -94,7 +94,17 @@ def paint(folder):
     ink = np.exp(-(((blur(mask, 1.4) - 0.5) / 0.2) ** 2))[..., None] * 0.75
     out = sea * (1 - on_land) + land * on_land
     out = out * (1 - ink) + np.array([66, 34, 16.0]) * ink + rng.normal(0, 2.4, (HEIGHT, WIDTH, 1))
-    return Image.fromarray(out.clip(0, 255).astype("uint8"))
+    return soothe(Image.fromarray(out.clip(0, 255).astype("uint8")))
+
+
+def soothe(image):
+    """Rests the eyes: the indigo sea becomes the grey-green of old paper maps, the land a paler sand."""
+    rgb = np.asarray(image, float)
+    sea = ((rgb[..., 2] - rgb[..., 0] + 8) / 30).clip(0, 1)[..., None]
+    light = ((rgb.mean(axis=2) - 55) / 130).clip(0, 1)[..., None]
+    water = np.array([150, 183, 180.0]) * (1 - light) + np.array([236, 229, 204.0]) * light
+    land = rgb * 0.78 + np.array([250, 238, 214.0]) * 0.22
+    return Image.fromarray((water * sea + land * (1 - sea)).clip(0, 255).astype("uint8"))
 
 
 def rivers(folder):
@@ -115,7 +125,10 @@ if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     frontend = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "frontend")
-    paint(sys.argv[1]).save(os.path.join(frontend, "public", "sacred-map.jpg"), quality=76, optimize=True, progressive=True)
+    painted = paint(sys.argv[1])
+    painted.save(os.path.join(frontend, "public", "sacred-map.jpg"), quality=76, optimize=True, progressive=True)
+    painted.resize((700, round(700 * HEIGHT / WIDTH)), Image.LANCZOS).save(
+        os.path.join(frontend, "public", "sacred-map-sm.jpg"), quality=74, optimize=True, progressive=True)
     with open(os.path.join(frontend, "src", "mapRivers.json"), "w") as f:
         json.dump(rivers(sys.argv[1]), f, indent=1)
         f.write("\n")

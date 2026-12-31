@@ -62,3 +62,7 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+# Server address and domain for deploy/deploy.sh
+deploy/config*.sh
+!deploy/config.example.sh

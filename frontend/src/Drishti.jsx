@@ -1,32 +1,9 @@
 import React, { useState } from "react";
 import { MessageCircle, Network } from "lucide-react";
-import { ART, artUrl } from "./libraryData";
+import { ART } from "./libraryData";
 import { CIRCLES, PERSONAS, personaById } from "./personasData";
-import { Mandala } from "./DivineAmbience";
+import { PersonaCard, Portrait } from "./cards";
 import Room from "./Room";
-
-/** A painting where there is one; otherwise the first letter of their name, on a mandala. */
-export function Portrait({ persona, className = "", small = false }) {
-  if (persona.image) return <img className={className} src={artUrl(persona.image, small)} alt="" loading="lazy" style={{ objectPosition: persona.focus }} />;
-  return (
-    <span className={"portraitGlyph " + className} aria-hidden="true">
-      <Mandala />
-      <span lang="sa">{persona.devanagari}</span>
-    </span>
-  );
-}
-
-export function PersonaCard({ persona, onClick }) {
-  return (
-    <button type="button" className={"personaCard " + persona.circle} onClick={onClick}>
-      <Portrait persona={persona} className="libraryCardArt" small />
-      <span className="libraryCardText">
-        <b>{persona.name}</b>
-        <span>{persona.epithet}</span>
-      </span>
-    </button>
-  );
-}
 
 function Testimony({ persona: p, onAsk }) {
   const [question, setQuestion] = useState("");

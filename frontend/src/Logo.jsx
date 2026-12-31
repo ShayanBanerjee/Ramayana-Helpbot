@@ -6,7 +6,7 @@ import MARK from "./mark.json";
  * the grantha, the lotus what unfolds from reading it, the flame the understanding.
  *
  * Always drawn whole, in gold on its own dark red tile, so it looks the same on every surface and in
- * both themes. Under 30px it switches to a simpler cut with one pair of petals. The shapes live in
+ * both themes. The lamp lights the tile from within, and a fine gold rim closes it. Under 30px it switches to a simpler cut with one pair of petals. The shapes live in
  * mark.json; favicon.svg, icon-*.png, apple-touch-icon.png, share.jpg and the #boot splash in
  * index.html are copies, so change them together.
  */
@@ -29,13 +29,23 @@ export default function Logo({ size = 40, className = "", tile = true }) {
     <svg width={size} height={size} viewBox="0 0 48 48" className={`logo ${className}`} role="img" aria-label="Grantha">
       <defs>
         <radialGradient id={`${id}t`} cx=".5" cy=".3" r=".85">
-          <stop offset="0" stopColor="#84301a" />
-          <stop offset="1" stopColor="#36100a" />
+          <stop offset="0" stopColor="#953a1f" />
+          <stop offset="1" stopColor="#3a110a" />
+        </radialGradient>
+        <radialGradient id={`${id}g`}>
+          <stop offset="0" stopColor="#ffc766" stopOpacity=".62" />
+          <stop offset="1" stopColor="#ffc766" stopOpacity="0" />
         </radialGradient>
         {mask("a", [m.heart])}
         {mask("b", [m.heart, ...m.inner])}
       </defs>
-      {tile && <rect width="48" height="48" rx="11.5" fill={`url(#${id}t)`} />}
+      {tile && (
+        <>
+          <rect width="48" height="48" rx="11.5" fill={`url(#${id}t)`} />
+          <circle cx="24" cy="20" r="19" fill={`url(#${id}g)`} />
+          <rect x=".9" y=".9" width="46.2" height="46.2" rx="10.7" fill="none" stroke={GOLD} strokeOpacity=".42" strokeWidth=".7" />
+        </>
+      )}
       <g transform={`translate(24 24) scale(${scale}) translate(-24 -23.4)`}>
         <g mask={`url(#${id}b)`}>{m.outer.map((d) => <path key={d} d={d} fill={DEEP} />)}</g>
         <g mask={`url(#${id}a)`}>{m.inner.map((d) => <path key={d} d={d} fill={GOLD} />)}</g>

@@ -1,15 +1,18 @@
 import React, { Suspense, lazy, useEffect, useRef, useState } from "react";
 import {
   Upload,
+  Bookmark,
+  Search,
+  Settings as SettingsIcon,
+  Telescope,
   Paperclip,
   Send,
   Trash2,
   CheckCircle2,
   AlertTriangle,
   ScrollText,
+  HandCoins,
   Users,
-  Swords,
-  Feather,
   Sun,
   Moon,
   Menu,
@@ -20,10 +23,10 @@ import {
   Sparkles,
   Mail,
   Map as MapIcon,
+  MapPin,
   Headphones,
   LayoutDashboard,
   Landmark,
-  Orbit,
   LibraryBig,
   Eye,
   ChevronDown,
@@ -35,48 +38,68 @@ import {
 } from "lucide-react";
 import api from "./api";
 import AuthScreen from "./AuthScreen";
-import ShlokaLibrary from "./ShlokaLibrary";
-import PromptLibrary from "./PromptLibrary";
-import ContactPanel from "./ContactPanel";
-import AuraCleaning from "./AuraCleaning";
 import AdSlot from "./AdSlot";
-import AyodhyaSpecial from "./AyodhyaSpecial";
+import Landing from "./Landing";
 import Logo, { Brand } from "./Logo";
-import Sabha, { AgentIcon } from "./Sabha";
-import Granthalaya from "./Granthalaya";
-import AtmaVichara from "./AtmaVichara";
-import Manuscript from "./Manuscript";
-import Drishti, { PersonaCard } from "./Drishti";
-import Vijnana from "./Vijnana";
-import StoryScroll from "./StoryScroll";
-import CosmicSea from "./CosmicSea";
-import PuranaLeaves from "./PuranaLeaves";
-import PlaceMosaic from "./PlaceMosaic";
+import AgentIcon from "./AgentIcon";
 import Prose from "./Prose";
 import Feedback from "./Feedback";
 import LiveAnswer from "./LiveAnswer";
 import { live } from "./live";
 import { voiceById } from "./voices";
 import { splitFollowUps } from "./answerText";
-import { Embers, Mandala } from "./DivineAmbience";
+import { Embers } from "./DivineAmbience";
 import { agentById } from "./agentsData";
-import { PERSONAS, personaById } from "./personasData";
-import { SCIENCE } from "./scienceData";
-import { ART, LIBRARY, artUrl, questionOfTheDay } from "./libraryData";
+import { personaById } from "./personasData";
+import AnswerActions from "./AnswerActions";
+import { AUTH_ERRORS } from "./ProviderMarks";
 
-const SacredMap = lazy(() => import("./SacredMap"));
+// Each room is its own download, fetched when the page has gone quiet, so the first screen stays light.
+const ROOMS = {
+  AtmaVichara: () => import("./AtmaVichara"),
+  AuraCleaning: () => import("./AuraCleaning"),
+  AyodhyaSpecial: () => import("./AyodhyaSpecial"),
+  ContactPanel: () => import("./ContactPanel"),
+  Discover: () => import("./Discover"),
+  Drishti: () => import("./Drishti"),
+  Granthalaya: () => import("./Granthalaya"),
+  Legends: () => import("./Legends"),
+  Manuscript: () => import("./Manuscript"),
+  Palette: () => import("./Palette"),
+  Plans: () => import("./Plans"),
+  PromptLibrary: () => import("./PromptLibrary"),
+  Sabha: () => import("./Sabha"),
+  SacredMap: () => import("./SacredMap"),
+  Saved: () => import("./Saved"),
+  Settings: () => import("./Settings"),
+  ShlokaLibrary: () => import("./ShlokaLibrary"),
+  Vijnana: () => import("./Vijnana"),
+};
+const [
+  AtmaVichara, AuraCleaning, AyodhyaSpecial, ContactPanel, Discover, Drishti, Granthalaya, Legends, Manuscript,
+  Palette, Plans, PromptLibrary, Sabha, SacredMap, Saved, Settings, ShlokaLibrary, Vijnana,
+] = Object.values(ROOMS).map((load) => lazy(load));
 const Dashboard = lazy(() => import("./Dashboard")); // readers never need to download it
 
 const THEME_KEY = "ramayana_helpbot_theme";
 const VEIL_KEY = "ramayana_helpbot_veil";
 const MANUSCRIPT_KEY = "ramayana_helpbot_manuscript";
+const TEXT_KEY = "ramayana_helpbot_text";
+const CALM_KEY = "ramayana_helpbot_calm";
 
-// Shown as picture cards on the landing page; the rest are in the Granthalaya.
-const LANDING_ENTRIES = ["jaya-vijaya", "agni-pariksha", "golden-deer", "hanuman"].map((id) =>
-  LIBRARY.find((e) => e.id === id)
-);
+// Until the server has spoken, and if it never does.
+const SITE = { ad_level: 0, announcement: "", featured: [], paused: false, signups_open: true, guest_limit: 5, member_daily: 20, choices: [], providers: {} };
 
-const LANDING_VOICES = ["ravana", "sita", "vali", "ishvara"].map(personaById);
+/** What the address says on arrival: a note from Google or Facebook, or a link to choose a new password. Read once, then
+ *  taken out of the address bar, so that it isn't shared or replayed. */
+function arrival() {
+  const query = new URLSearchParams(window.location.search);
+  const token = window.location.hash.startsWith("#reset=") ? window.location.hash.slice(7) : null;
+  const error = query.get("auth_error");
+  const came = { error: error && (AUTH_ERRORS[error] || AUTH_ERRORS.failed), welcome: query.has("welcome"), token };
+  if (error || came.welcome || token) window.history.replaceState(null, "", window.location.pathname);
+  return came;
+}
 
 // Browsers only offer randomUUID on https and localhost.
 const newConversationId = () =>
@@ -191,48 +214,6 @@ function initials(name) {
   return ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase() || name[0].toUpperCase();
 }
 
-// A short rotation of authentic Rama/Hanuman salutations for the landing
-// greeting, rather than one fixed phrase forced to sit next to a raw first
-// name (which reads oddly for short names/initials). Cycles by day of
-// month rather than per-render/random, so it's stable across a visit but
-// still changes day to day.
-const SALUTATIONS = ["Jai Siya Ram", "Jai Shri Ram", "Jai Hanuman", "Ram Ram", "Jai Raghunandan"];
-function todaysSalutation() {
-  return SALUTATIONS[new Date().getDate() % SALUTATIONS.length];
-}
-
-/**
- * A short, necessary set of starting points — devotional in subject,
- * framed around what the text says and why it still matters.
- * Each chip is a bold "lead" phrase plus a muted continuation, ChatGPT-style.
- */
-const PROMPT_CARDS = [
-  {
-    icon: <Users size={15} />,
-    lead: "Who is Hanuman",
-    rest: "and what does his devotion teach us?",
-    prompt: "Who is Hanuman, and what does his devotion to Rama teach us?",
-  },
-  {
-    icon: <ScrollText size={15} />,
-    lead: "Rama's exile",
-    rest: "— what does it teach about duty over comfort?",
-    prompt: "What are the events leading to Rama's exile, and what does it teach about duty over comfort?",
-  },
-  {
-    icon: <Orbit size={15} />,
-    lead: "Worlds beyond ours",
-    rest: "— what does the Ramayana say about other lokas?",
-    prompt: "Does the Valmiki Ramayana describe multiple worlds or lokas, and what does it actually say about them?",
-  },
-  {
-    icon: <Swords size={15} />,
-    lead: "Dharma in the Ramayana",
-    rest: "— how is it defined through the story?",
-    prompt: "How does the Ramayana define dharma and duty through its story?",
-  },
-];
-
 /** The voices behind a council or Sabha answer, one at a time. */
 function CouncilViews({ views }) {
   const [active, setActive] = useState(0);
@@ -288,19 +269,26 @@ export default function App() {
   const [user, setUser] = useState(undefined); // undefined=loading, null=anonymous/guest, object=authed
   const [chat, setChat] = useState([]);
   const [guestInfo, setGuestInfo] = useState(null); // {remaining, limit} while anonymous, else null
-  const [authGate, setAuthGate] = useState(null); // null | "forced" | "voluntary"
+  const [came] = useState(arrival);
+  const [authGate, setAuthGate] = useState(came.token ? "reset" : null); // null | "forced" | "voluntary" | "login" | "reset"
+  const [site, setSite] = useState(SITE);
+  const [usage, setUsage] = useState(null); // credits, for those with an account
+  const [model, setModel] = useState(null); // null = the site's own | "quick" | "thoughtful" | "deep"
+  const [room, setRoom] = useState(null); // null | { settings?: tab } | { plans } | { saved } | { discover?: tab } | { universe: id }
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false); // the announcement, for this visit
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState(null); // {type: "ok"|"bad", text: string}
+  const [status, setStatus] = useState(came.error ? { type: "bad", text: came.error } : null); // {type: "ok"|"bad", text: string}
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [shlokasOpen, setShlokasOpen] = useState(false);
   const [promptsOpen, setPromptsOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
-  const [mapOpen, setMapOpen] = useState(null);
+  const [mapOpen, setMapOpen] = useState(null); // null | { place?: id }
+  const [legends, setLegends] = useState(null); // null | { id?: legend id }
   const [ayodhyaOpen, setAyodhyaOpen] = useState(false);
   const [auraOpen, setAuraOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
-  const [adLevel, setAdLevel] = useState(0);
   const [guide, setGuide] = useState(null); // null = automatic | an agent or persona id | "council" | "sabha"
   const [recent, setRecent] = useState([]); // [{ id, title, ts }], newest first
   const [sabhaOpen, setSabhaOpen] = useState(false);
@@ -310,6 +298,8 @@ export default function App() {
   const [voices, setVoices] = useState(null); // null | { persona?: id }
   const [scienceOpen, setScienceOpen] = useState(null); // null | { entry?: id }
   const [manuscript, setManuscript] = useState(() => localStorage.getItem(MANUSCRIPT_KEY) === "on");
+  const [textSize, setTextSize] = useState(() => localStorage.getItem(TEXT_KEY) || "normal");
+  const [calm, setCalm] = useState(() => localStorage.getItem(CALM_KEY) === "on");
   const [theme, setTheme] = useState(() => localStorage.getItem(THEME_KEY) || "system");
   const [veilOpacity, setVeilOpacity] = useState(() => {
     const stored = parseFloat(localStorage.getItem(VEIL_KEY));
@@ -324,18 +314,45 @@ export default function App() {
   useEffect(() => {
     api
       .me()
-      .then((res) => setUser(res.data.user))
+      .then((res) => {
+        setUser(res.data.user);
+        setUsage(res.data.usage || null);
+        if (came.welcome && res.data.user) setStatus({ type: "ok", text: `Welcome, ${res.data.user.name.split(" ")[0]}` });
+      })
       .catch(() => setUser(null));
   }, []);
 
   useEffect(() => {
-    // Public endpoint (no auth) — every visitor needs this to know what, if
-    // anything, to render; only *changing* it is admin-gated.
-    api
-      .getAdLevel()
-      .then((res) => setAdLevel(res.data.level))
-      .catch(() => {});
+    if (!window.requestIdleCallback || navigator.connection?.saveData) return undefined;
+    const idle = requestIdleCallback(() => Object.values(ROOMS).forEach((load) => load().catch(() => {})), { timeout: 8000 });
+    return () => cancelIdleCallback(idle);
   }, []);
+
+  useEffect(() => {
+    // Again after signing in or out: Pro readers see no advertisements.
+    api
+      .site()
+      .then((res) => setSite({ ...SITE, ...res.data }))
+      .catch(() => {});
+  }, [user?.id, user?.plan, adminOpen]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== "k" || !(e.metaKey || e.ctrlKey)) return;
+      e.preventDefault();
+      setPaletteOpen((open) => !open);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  useEffect(() => {
+    // The look a reader chose follows their account to a new device.
+    const { theme: t, text_size: size, calm: still } = user?.prefs || {};
+    if (t) setTheme(t);
+    if (size) setTextSize(size);
+    if (still !== undefined) setCalm(still);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user === undefined) return; // still resolving /auth/me
@@ -374,10 +391,34 @@ export default function App() {
     localStorage.setItem(MANUSCRIPT_KEY, manuscript ? "on" : "off");
   }, [manuscript]);
 
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-large", textSize === "large");
+    localStorage.setItem(TEXT_KEY, textSize);
+  }, [textSize]);
+
+  useEffect(() => {
+    document.documentElement.toggleAttribute("data-calm", calm);
+    localStorage.setItem(CALM_KEY, calm ? "on" : "off");
+  }, [calm]);
+
+  const changeLook = (change) => {
+    if ("theme" in change) setTheme(change.theme);
+    if ("textSize" in change) setTextSize(change.textSize);
+    if ("calm" in change) setCalm(change.calm);
+    if ("manuscript" in change) setManuscript(change.manuscript);
+    if ("veil" in change) setVeilOpacity(change.veil);
+    const prefs = {
+      ...(change.theme && { theme: change.theme }),
+      ...(change.textSize && { text_size: change.textSize }),
+      ...("calm" in change && { calm: change.calm }),
+    };
+    if (user && Object.keys(prefs).length) api.updateMe({ prefs }).catch(() => {}); // it is already right on this device
+  };
+
   const toggleTheme = () => {
     const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
     const effectiveCurrent = theme === "system" ? (prefersDark ? "dark" : "light") : theme;
-    setTheme(effectiveCurrent === "dark" ? "light" : "dark");
+    changeLook({ theme: effectiveCurrent === "dark" ? "light" : "dark" });
   };
 
   const isDark =
@@ -397,6 +438,7 @@ export default function App() {
       .then((res) => {
         setRecent(res.data.conversations || []);
         setGuestInfo(res.data.guest || null);
+        setUsage(res.data.usage || null);
       })
       .catch(() => {});
 
@@ -431,13 +473,20 @@ export default function App() {
     }
   };
 
+  const signedOut = () => {
+    setUser(null);
+    setUsage(null);
+    setModel(null);
+    setRoom(null);
+    setRecent([]);
+    newConversation();
+  };
+
   const logout = async () => {
     try {
       await api.logout();
     } finally {
-      setUser(null);
-      setRecent([]);
-      newConversation();
+      signedOut();
     }
   };
 
@@ -450,6 +499,7 @@ export default function App() {
   // `opts` says who should answer: { agent }, { persona }, { council: true } or { mode }. Without it
   // a typed question goes to whoever is picked under the box. A question from a card does too,
   // unless that is a character: a general question shouldn't be answered as Ravana.
+  // `suggested` marks wording that is ours, not the reader's: only those answers are kept to be reused.
   const send = async (q, opts = {}) => {
     const text = (q ?? question).trim();
     if (!text || busy) return;
@@ -472,9 +522,10 @@ export default function App() {
     setQuestion("");
 
     try {
-      const res = await api.chat(text, { conversation_id: conversationRef.current, ...who }, live.push);
+      const res = await api.chat(text, { conversation_id: conversationRef.current, ...who, ...(model && { model }), ...(opts.suggested && { suggested: true }) }, live.push);
       addMsg("assistant", res.data.answer, res.data.sources || [], { animate: !live.get().text, meta: res.data.meta, id: res.data.message_id });
       if (res.data.guest) setGuestInfo(res.data.guest);
+      if (res.data.usage) setUsage(res.data.usage);
       refreshRecent();
     } catch (e) {
       const data = e?.response?.data;
@@ -483,6 +534,16 @@ export default function App() {
         setGuestInfo(data.guest || { remaining: 0, limit: 5 });
         setAuthGate("forced");
         setQuestion(text); // hand the unanswered question back so it isn't lost
+        return;
+      }
+      if (["limit_reached", "paused", "busy"].includes(data?.error)) {
+        setChat((prev) => prev.slice(0, -1)); // the question was never taken, so hand it back
+        setQuestion(text);
+        setStatus({ type: "bad", text: data.message });
+        if (data.error === "limit_reached") {
+          setUsage(data.usage);
+          setRoom({ plans: true });
+        }
         return;
       }
       addMsg("assistant", data?.message || data?.error || "The connection dropped before the answer arrived. Please try again.");
@@ -532,8 +593,12 @@ export default function App() {
       <AuthScreen
         onAuthed={handleAuthed}
         gateReason={authGate}
-        onCancel={authGate === "voluntary" ? () => setAuthGate(null) : undefined}
-        guestLimit={guestInfo?.limit ?? 5}
+        onCancel={authGate === "forced" ? undefined : () => setAuthGate(null)}
+        guestLimit={guestInfo?.limit ?? site.guest_limit}
+        memberDaily={site.member_daily}
+        providers={site.providers}
+        signupsOpen={site.signups_open}
+        resetToken={authGate === "reset" ? came.token : null}
       />
     );
   }
@@ -601,24 +666,66 @@ export default function App() {
             <X size={14} />
           </button>
         )}
+        {(user?.plan === "pro" || user?.is_admin) && site.choices.length > 0 && (
+          <select className="guidePill" value={model || ""} onChange={(e) => setModel(e.target.value || null)} disabled={busy} aria-label="Model">
+            <option value="">Model: automatic</option>
+            {site.choices.map((c) => <option key={c.id} value={c.id}>{c.name}, {c.credits} {c.credits === 1 ? "credit" : "credits"}</option>)}
+          </select>
+        )}
       </div>
     </div>
   );
 
   const isLanding = chat.length === 0;
-  const today = questionOfTheDay();
-  const openStory = (to) => {
-    if (to.persona) setVoices(to);
-    else if (to.science) setScienceOpen({ entry: to.science });
-    else setLibrary({ entry: to.entry });
+  const ask = (text, opts) => send(text, { ...opts, suggested: true });
+  const openRoom = (to) => {
+    if ("settings" in to || to.plans || to.saved || to.discover || to.universe) setRoom(to);
+    else if (to.shlokas) setShlokasOpen(true);
+    else if (to.prompts) setPromptsOpen(true);
+    else if (to.sabha) setSabhaOpen(true);
+    else if (to.ayodhya) setAyodhyaOpen(true);
+    else if (to.contact) setContactOpen(true);
+    else if (to.persona || to.voices) setVoices({ persona: to.persona });
+    else if (to.science) setScienceOpen({ entry: to.science === true ? undefined : to.science });
+    else if ("place" in to) setMapOpen({ place: to.place });
+    else if ("legend" in to) setLegends({ id: to.legend });
+    else if (to.atma) setAtmaOpen(true);
+    else if (to.aura) setAuraOpen(true);
+    else setLibrary({ entry: to.entry, section: to.section });
   };
+
+  const signIn = () => setAuthGate("voluntary");
+  const nearlyOut = usage && !usage.unlimited && usage.remaining <= Math.max(3, usage.limit * 0.1);
+  const roomList = [
+    { label: "Discover", open: { discover: "today" } },
+    { label: "The universe", open: { discover: "universe" } },
+    { label: "From the scholars", open: { discover: "scholars" } },
+    { label: "Granthalaya, the library", open: {} },
+    { label: "Sacred Geography, the map", open: { place: null } },
+    { label: "Local legends", open: { legend: null } },
+    { label: "Drishti, every side of the story", open: { voices: true } },
+    { label: "Scripture and science", open: { science: true } },
+    { label: "Sanskrit Shlokas", open: { shlokas: true } },
+    { label: "Who am I?", open: { atma: true } },
+    { label: "Daily Aura Cleaning", open: { aura: true } },
+    { label: "Ayodhya Special", open: { ayodhya: true } },
+    { label: "Sabha of guides", open: { sabha: true } },
+    { label: "Prompt Library", open: { prompts: true } },
+    { label: "Saved answers", open: { saved: true } },
+    { label: "Plans", open: { plans: true } },
+    { label: "Settings", open: { settings: undefined } },
+    { label: "New conversation", run: newConversation },
+    { label: isDark ? "Light mode" : "Dark mode", run: toggleTheme },
+    ...(user?.is_admin ? [{ label: "Dashboard", run: () => setAdminOpen(true) }] : []),
+    user ? { label: "Log out", run: logout } : { label: "Log in or sign up", run: signIn },
+  ];
 
   return (
     <>
       <div className="bgArt" />
       <div className="bgVeil" style={{ opacity: veilOpacity }} />
       <div className="bgRays" aria-hidden="true" />
-      <Embers />
+      {!calm && <Embers />}
       {hiddenFileInput}
 
       <div className="app">
@@ -636,20 +743,22 @@ export default function App() {
           <nav className="sidebarNav">
             {user ? (
               <div className="userRow">
-                <div className="userAvatar">
-                  {user.avatar_url ? <img src={user.avatar_url} alt="" /> : initials(user.name)}
-                </div>
-                <div className="userMeta">
-                  <div className="userName">{user.name}</div>
-                  <div className="userEmail">{user.email}</div>
-                </div>
+                <button type="button" className="userOpen" onClick={() => setRoom({ settings: "profile" })} title="Your account">
+                  <span className="userAvatar">
+                    {user.avatar_url ? <img src={user.avatar_url} alt="" referrerPolicy="no-referrer" /> : initials(user.name)}
+                  </span>
+                  <span className="userMeta">
+                    <span className="userName">{user.name}{user.plan === "pro" && <i className="proMark">Pro</i>}</span>
+                    <span className="userEmail">{user.email}</span>
+                  </span>
+                </button>
                 <button className="logoutBtn" onClick={logout} title="Log out">
                   <LogOut size={14} />
                 </button>
               </div>
             ) : (
               <div className="guestRow">
-                <button className="navItem primary" onClick={() => setAuthGate("voluntary")}>
+                <button className="navItem primary" onClick={signIn}>
                   <UserIcon size={16} />
                   Log in / Sign up
                 </button>
@@ -657,12 +766,11 @@ export default function App() {
               </div>
             )}
 
-            {user?.is_admin && (
-              <button className="navItem" onClick={() => fileInputRef.current?.click()} disabled={busy}>
-                <Upload size={16} />
-                Upload PDFs
-              </button>
-            )}
+            <button className="navItem" onClick={() => setPaletteOpen(true)}>
+              <Search size={16} />
+              Find anything
+              <kbd>{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl "}K</kbd>
+            </button>
             <button className="navItem" onClick={newConversation} disabled={busy}>
               <SquarePen size={16} />
               New conversation
@@ -685,7 +793,17 @@ export default function App() {
                 </div>
               </>
             )}
+            {user && (
+              <button className="navItem" onClick={() => setRoom({ saved: true })}>
+                <Bookmark size={16} />
+                Saved answers
+              </button>
+            )}
             <div className="navSectionLabel">The story</div>
+            <button className="navItem" onClick={() => setRoom({ discover: "today" })}>
+              <Telescope size={18} />
+              Discover
+            </button>
             <button className="navItem" onClick={() => setVoices({})}>
               <Drama size={18} />
               Drishti: every side
@@ -697,6 +815,10 @@ export default function App() {
             <button className="navItem" onClick={() => setMapOpen({})}>
               <MapIcon size={18} />
               Sacred Geography
+            </button>
+            <button className="navItem" onClick={() => setLegends({})}>
+              <MapPin size={18} />
+              Local legends
             </button>
             <button className="navItem" onClick={() => setAyodhyaOpen(true)}>
               <Landmark size={18} />
@@ -729,6 +851,10 @@ export default function App() {
               Scripture and science
             </button>
             <div className="navSectionLabel">Grantha</div>
+            <button className="navItem" onClick={() => setRoom({ plans: true })}>
+              <HandCoins size={18} />
+              Plans
+            </button>
             <button className="navItem" onClick={() => setContactOpen(true)}>
               <Mail size={18} />
               Contact
@@ -739,44 +865,28 @@ export default function App() {
                 Dashboard
               </button>
             )}
+            {user?.is_admin && (
+              <button className="navItem" onClick={() => fileInputRef.current?.click()} disabled={busy}>
+                <Upload size={16} />
+                Upload PDFs
+              </button>
+            )}
             <p className="navHint">
               Every answer is grounded in the Ramayanas, the Gita, the Puranas, the Upanishads and the Vedanta
               texts indexed here, with source and page citations you can verify.
             </p>
           </nav>
 
-          <AdSlot slot="sidebar" level={adLevel} />
+          <AdSlot slot="sidebar" level={site.ad_level} />
 
           <div className="sidebarFooter">
-            <button
-              className="themeToggle"
-              type="button"
-              role="switch"
-              aria-checked={manuscript}
-              onClick={() => setManuscript((on) => !on)}
-            >
-              <ScrollText size={16} />
-              Manuscript mode
-              <span className={"switchTrack" + (manuscript ? " on" : "")} aria-hidden="true" />
-            </button>
-            <div className="sliderBlock">
-              <div className="sliderLabel">
-                <span>Background intensity</span>
-                <span>{Math.round(veilOpacity * 100)}%</span>
-              </div>
-              <input
-                className="opacitySlider"
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={veilOpacity}
-                onChange={(e) => setVeilOpacity(parseFloat(e.target.value))}
-              />
-            </div>
             <button className="themeToggle" onClick={toggleTheme}>
               {isDark ? <Sun size={16} /> : <Moon size={16} />}
               {isDark ? "Light mode" : "Dark mode"}
+            </button>
+            <button className="themeToggle" type="button" onClick={() => setRoom({ settings: undefined })}>
+              <SettingsIcon size={16} />
+              Settings
             </button>
           </div>
         </aside>
@@ -793,9 +903,14 @@ export default function App() {
             </div>
 
             <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              {nearlyOut && (
+                <button type="button" className="guestPill" onClick={() => setRoom({ plans: true })}>
+                  <b>{usage.remaining}</b> {usage.remaining === 1 ? "credit" : "credits"} left
+                </button>
+              )}
               {!user && (
                 <span className="guestPill" data-testid="guestCounterTopbar">
-                  <b>{guestInfo?.remaining ?? 5}</b>/{guestInfo?.limit ?? 5} free
+                  <b>{guestInfo?.remaining ?? site.guest_limit}</b>/{guestInfo?.limit ?? site.guest_limit} free
                 </span>
               )}
               {status?.type === "ok" && (
@@ -816,166 +931,17 @@ export default function App() {
             </div>
           </div>
 
-          {isLanding && <div className="scrollThread" aria-hidden="true" />}
+          {site.announcement && !dismissed && (
+            <div className="announcement" role="status">
+              <span>{site.announcement}</span>
+              <button type="button" onClick={() => setDismissed(true)} title="Hide this"><X size={16} /></button>
+            </div>
+          )}
+          {site.paused && <p className="announcement quiet" role="status">New questions are paused for a little while. Everything else is open.</p>}
+
           <div className={"chat" + (isLanding ? " isLanding" : "")} ref={chatRef}>
             {isLanding ? (
-              <div className="landingWrap">
-                <div className="hero">
-                  <img className="heroScene" src="/ramayana-bg.jpg" alt="" />
-                  <Logo size={104} className="heroLogo" />
-                  <p className="landingEyebrow" lang="sa">ॐ श्री रामाय नमः</p>
-                  <h1 className="landingTitle" data-testid="landingGreeting">
-                    {todaysSalutation()}
-                  </h1>
-                  <p className="landingSubtitle">
-                    Ask the Ramayana its hardest questions. Grantha answers from the texts themselves, and shows you
-                    the page.
-                  </p>
-                </div>
-
-                {renderComposer("landing")}
-
-                <section className="dayQuestion" aria-label="Question of the day">
-                  <button
-                    type="button"
-                    className="dayArt"
-                    aria-label={`Read ${today.entry.title}`}
-                    onClick={() => setLibrary({ entry: today.entry.id })}
-                  >
-                    {today.entry.image ? (
-                      <img src={artUrl(today.entry.image)} alt={ART[today.entry.image].alt} />
-                    ) : (
-                      <Mandala />
-                    )}
-                  </button>
-                  <div className="dayText">
-                    <p className="dayLabel">Today's question</p>
-                    <h2>{today.q}</h2>
-                    <div className="dayActions">
-                      <button type="button" className="btnPrimary" disabled={busy} onClick={() => send(today.q, { agent: today.agent })}>
-                        Ask {agentById(today.agent).name}
-                      </button>
-                      <button type="button" className="quietBtn" onClick={() => setLibrary({ entry: today.entry.id })}>
-                        Read the episode first
-                      </button>
-                    </div>
-                  </div>
-                </section>
-
-                <CosmicSea onOpen={openStory} />
-
-                <div className="landingSectionHead">
-                  <h2>The Ramayana, unrolled</h2>
-                </div>
-                <StoryScroll onOpen={openStory} />
-
-                <div className="landingSectionHead">
-                  <h2>Walk where it happened</h2>
-                  <button type="button" className="quietBtn" onClick={() => setMapOpen({})}>
-                    Open the map
-                  </button>
-                </div>
-                <PlaceMosaic onOpen={(place) => setMapOpen({ place })} onAyodhya={() => setAyodhyaOpen(true)} />
-
-                <div className="landingSectionHead">
-                  <h2>Hear their side</h2>
-                  <button type="button" className="quietBtn" onClick={() => setVoices({})}>
-                    All {PERSONAS.length} voices
-                  </button>
-                </div>
-                <div className="landingGallery">
-                  {LANDING_VOICES.map((p) => (
-                    <PersonaCard key={p.id} persona={p} onClick={() => setVoices({ persona: p.id })} />
-                  ))}
-                </div>
-
-                <div className="landingSectionHead">
-                  <h2>Older than the epic</h2>
-                  <button type="button" className="quietBtn" onClick={() => setLibrary({ section: "puranas" })}>
-                    More from the Puranas
-                  </button>
-                </div>
-                <PuranaLeaves onOpen={openStory} />
-
-                <div className="landingSectionHead">
-                  <h2>From the Granthalaya</h2>
-                  <button type="button" className="quietBtn" onClick={() => setLibrary({})}>
-                    See all {LIBRARY.length}
-                  </button>
-                </div>
-                <div className="landingGallery">
-                  {LANDING_ENTRIES.map((e) => (
-                    <button key={e.id} type="button" className="libraryCard" onClick={() => setLibrary({ entry: e.id })}>
-                      <img className="libraryCardArt" src={artUrl(e.image, true)} alt="" loading="lazy" />
-                      <span className="libraryCardText">
-                        <b>{e.title}</b>
-                        <span>{e.question}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <div className="landingSectionHead">
-                  <h2>Beside the science</h2>
-                  <button type="button" className="quietBtn" onClick={() => setScienceOpen({})}>
-                    See all {SCIENCE.length}
-                  </button>
-                </div>
-                <div className="scienceStrip">
-                  {SCIENCE.slice(0, 3).map((n) => (
-                    <button key={n.id} type="button" className="scienceCard" onClick={() => setScienceOpen({ entry: n.id })}>
-                      <b>{n.title}</b>
-                      <span>{n.scripture}</span>
-                    </button>
-                  ))}
-                </div>
-
-                <button type="button" className="atmaBanner" onClick={() => setAtmaOpen(true)}>
-                  <span className="atmaBannerRings" aria-hidden="true">
-                    <i /><i /><i /><i /><i />
-                  </span>
-                  <span>
-                    <b>Who am I?</b>
-                    <span>Five answers you may believe about yourself, and what Vedanta says is left without them.</span>
-                  </span>
-                </button>
-
-                <div className="landingSectionHead">
-                  <h2>Good places to start</h2>
-                </div>
-                <div className="suggestGrid">
-                  {PROMPT_CARDS.map((p) => (
-                    <button
-                      key={p.lead}
-                      className="suggestChip"
-                      onClick={() => send(p.prompt)}
-                      disabled={busy}
-                      type="button"
-                    >
-                      <span className="suggestIcon">{p.icon}</span>
-                      <span className="suggestText">
-                        <span className="suggestLead">{p.lead}</span>{" "}
-                        <span className="suggestRest">{p.rest}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
-
-                <AdSlot slot="landing" level={adLevel} />
-
-                <button className="auraBanner" onClick={() => setAuraOpen(true)} type="button">
-                  <span className="auraBannerIcon">
-                    <Headphones size={18} />
-                  </span>
-                  <span className="auraBannerText">
-                    <b>Daily Aura Cleaning</b>
-                    <span>10–15 minutes of uninterrupted Sanskrit chanting, for a quiet home and a quiet mind.</span>
-                  </span>
-                </button>
-
-                <div className="epigraphDivider" />
-                <p className="epigraph">धर्मो रक्षति रक्षितः — "Dharma protects those who protect it."</p>
-              </div>
+              <Landing composer={renderComposer("landing")} busy={busy} adLevel={site.ad_level} featured={site.featured} onAsk={ask} onOpen={openRoom} />
             ) : (
               <div className="chatColumn">
                 {chat.map((m, idx) => {
@@ -1093,7 +1059,12 @@ export default function App() {
                         </div>
                       )}
 
-                      {m.role === "assistant" && m.id && <Feedback key={m.id} messageId={m.id} initial={m.feedback} />}
+                      {m.role === "assistant" && m.id && (
+                        <div className="answerFoot">
+                          <Feedback key={m.id} messageId={m.id} initial={m.feedback} />
+                          <AnswerActions message={m} text={answer} />
+                        </div>
+                      )}
                     </div>
                   </div>
                   );
@@ -1122,53 +1093,52 @@ export default function App() {
         </main>
       </div>
 
-      {shlokasOpen && (
-        <ShlokaLibrary onClose={() => setShlokasOpen(false)} onAsk={(text) => send(text)} />
-      )}
-      {promptsOpen && (
-        <PromptLibrary onClose={() => setPromptsOpen(false)} onAsk={(text) => send(text)} />
-      )}
-      {library && (
-        <Granthalaya initialEntry={library.entry} initialSection={library.section} onClose={() => setLibrary(null)} onAsk={(text, opts) => send(text, opts)} />
-      )}
-      {voices && (
-        <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />
-      )}
-      {scienceOpen && (
-        <Vijnana initial={scienceOpen.entry} onClose={() => setScienceOpen(null)} onAsk={(text, opts) => send(text, opts)} />
-      )}
-      {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={(text, opts) => send(text, opts)} />}
-      {sabhaOpen && (
-        <Sabha
-          onClose={() => setSabhaOpen(false)}
-          selected={guide}
-          onSelect={setGuide}
-          onAsk={(text, opts) => send(text, opts)}
-        />
-      )}
-      {leaves && (
-        <Manuscript
-          sources={leaves.sources}
-          startAt={leaves.startAt}
-          displayName={displaySourceName}
-          onClose={() => setLeaves(null)}
-        />
-      )}
-      {contactOpen && <ContactPanel onClose={() => setContactOpen(false)} />}
-      {mapOpen && (
-        <Suspense fallback={null}>
-          <SacredMap initial={mapOpen.place} onClose={() => setMapOpen(null)} onAsk={(text) => send(text)} />
-        </Suspense>
-      )}
-      {ayodhyaOpen && (
-        <AyodhyaSpecial onClose={() => setAyodhyaOpen(false)} onAsk={(text) => send(text)} />
-      )}
-      {auraOpen && <AuraCleaning onClose={() => setAuraOpen(false)} />}
-      {adminOpen && (
-        <Suspense fallback={null}>
-          <Dashboard onClose={() => setAdminOpen(false)} adLevel={adLevel} onAdLevelChange={setAdLevel} />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        {room && "settings" in room && (
+          <Settings
+            initial={room.settings} user={user} usage={usage} providers={site.providers} look={{ theme, textSize, manuscript, calm, veil: veilOpacity }}
+            onLook={changeLook} onUser={setUser} onOpen={openRoom} onClose={() => setRoom(null)}
+            onDeleted={() => { signedOut(); setStatus({ type: "ok", text: "Your account and everything in it has been deleted." }); }}
+          />
+        )}
+        {room?.plans && <Plans user={user} onSignIn={() => { setRoom(null); signIn(); }} onClose={() => setRoom(null)} />}
+        {room?.saved && <Saved onOpenConversation={(id) => { setRoom(null); openConversation(id); }} onClose={() => setRoom(null)} />}
+        {(room?.discover || room?.universe) && (
+          <Discover key={room.discover || room.universe} initial={room.discover} entry={room.universe} featured={site.featured} onClose={() => setRoom(null)} onAsk={ask}
+            onOpen={(to) => { setRoom(null); openRoom(to); }} />
+        )}
+        {paletteOpen && (
+          <Palette rooms={roomList} onOpen={openRoom} onAsk={(text) => send(text)} onConversation={openConversation} onClose={() => setPaletteOpen(false)} />
+        )}
+        {shlokasOpen && <ShlokaLibrary onClose={() => setShlokasOpen(false)} onAsk={ask} />}
+        {promptsOpen && <PromptLibrary onClose={() => setPromptsOpen(false)} onAsk={ask} />}
+        {library && (
+          <Granthalaya initialEntry={library.entry} initialSection={library.section} onClose={() => setLibrary(null)} onAsk={ask} />
+        )}
+        {/* Readers type their own questions here, so these are not marked as suggested. */}
+        {voices && <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />}
+        {scienceOpen && <Vijnana initial={scienceOpen.entry} onClose={() => setScienceOpen(null)} onAsk={ask} />}
+        {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={ask} />}
+        {sabhaOpen && <Sabha onClose={() => setSabhaOpen(false)} selected={guide} onSelect={setGuide} onAsk={ask} />}
+        {leaves && (
+          <Manuscript
+            sources={leaves.sources}
+            startAt={leaves.startAt}
+            displayName={displaySourceName}
+            onClose={() => setLeaves(null)}
+          />
+        )}
+        {contactOpen && <ContactPanel onClose={() => setContactOpen(false)} />}
+        {mapOpen && (
+          <SacredMap initial={mapOpen.place} onClose={() => setMapOpen(null)} onAsk={ask} onLegend={(id) => setLegends({ id })} />
+        )}
+        {legends && (
+          <Legends initial={legends.id} onClose={() => setLegends(null)} onAsk={ask} onMap={(place) => setMapOpen({ place })} />
+        )}
+        {ayodhyaOpen && <AyodhyaSpecial onClose={() => setAyodhyaOpen(false)} onAsk={ask} />}
+        {auraOpen && <AuraCleaning onClose={() => setAuraOpen(false)} />}
+        {adminOpen && <Dashboard onClose={() => setAdminOpen(false)} />}
+      </Suspense>
     </>
   );
 }

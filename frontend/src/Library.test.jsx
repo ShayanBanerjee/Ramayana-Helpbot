@@ -10,15 +10,7 @@ import Sabha from "./Sabha";
 import { agentById } from "./agentsData";
 import { ART, KOSHAS, LIBRARY, artUrl } from "./libraryData";
 
-vi.mock("./api", () => ({
-  default: {
-    me: vi.fn(),
-    history: vi.fn(),
-    conversations: vi.fn(),
-    chat: vi.fn(),
-    getAdLevel: vi.fn().mockResolvedValue({ data: { level: 0 } }),
-  },
-}));
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 const click = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
@@ -107,7 +99,7 @@ describe("guides in the app", () => {
     render(<App />);
     const chatBox = await screen.findByPlaceholderText(/^Ask about/);
     click("Sabha of guides");
-    click(/Convene the council/);
+    fireEvent.click(await screen.findByRole("button", { name: /Convene the council/ })); // the room loads when opened
     fireEvent.change(chatBox, { target: { value: "Was it just?" } });
     fireEvent.click(document.querySelector(".sendBtn"));
     await waitFor(() => expect(api.chat).toHaveBeenCalledWith("Was it just?", expect.objectContaining({ mode: "council" }), expect.any(Function)));
@@ -118,6 +110,7 @@ describe("guides in the app", () => {
 
   it("remembers manuscript mode", async () => {
     render(<App />);
+    fireEvent.click(await screen.findByRole("button", { name: "Settings" }));
     fireEvent.click(await screen.findByRole("switch", { name: /Manuscript mode/ }));
     expect(document.documentElement).toHaveAttribute("data-manuscript");
     expect(localStorage.getItem("ramayana_helpbot_manuscript")).toBe("on");

@@ -11,18 +11,7 @@ import { ART } from "./libraryData";
 import { CIRCLES, PERSONAS } from "./personasData";
 import { SCIENCE } from "./scienceData";
 
-vi.mock("./api", async (original) => {
-  const real = (await original()).default;
-  return {
-    default: {
-      realChat: real.chat,
-      me: vi.fn(),
-      conversations: vi.fn(),
-      chat: vi.fn(),
-      getAdLevel: vi.fn().mockResolvedValue({ data: { level: 0 } }),
-    },
-  };
-});
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 const click = (name) => fireEvent.click(screen.getByRole("button", { name }));
 
@@ -141,8 +130,9 @@ describe("speaking with a character in the app", () => {
     });
     render(<App />);
     await screen.findByTestId("landingGreeting");
-    fireEvent.click(document.querySelector(".personaCard"));
-    click(PERSONAS.find((p) => p.id === "ravana").asks[0]);
+    click("Drishti: every side");
+    fireEvent.click(await screen.findByRole("button", { name: /^Ravana/ }));
+    fireEvent.click(await screen.findByRole("button", { name: PERSONAS.find((p) => p.id === "ravana").asks[0] }));
     await waitFor(() => expect(screen.getByText("Speaking with Ravana")).toBeInTheDocument());
     expect(await screen.findByText(/1 of 2 quotations not found/)).toBeInTheDocument();
 
@@ -151,6 +141,7 @@ describe("speaking with a character in the app", () => {
     click("Send");
     await waitFor(() => expect(api.chat).toHaveBeenCalledTimes(2));
     expect(api.chat.mock.calls[1][1].persona).toBe("ravana");
+    expect(api.chat.mock.calls[1][1]).not.toHaveProperty("suggested"); // typed words are never kept for reuse
 
     await waitFor(() => expect(screen.getByTitle("Back to automatic")).toBeEnabled());
     click("Back to automatic");

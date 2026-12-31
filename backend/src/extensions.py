@@ -11,4 +11,5 @@ db = SQLAlchemy()
 login_manager = LoginManager()
 oauth = OAuth()
 
-login_manager.session_protection = "strong"
+# "strong" would sign out a remembered reader whenever their phone changes network.
+login_manager.session_protection = "basic"

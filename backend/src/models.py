@@ -1,5 +1,6 @@
 import hashlib
 import json
+from datetime import datetime, timezone
 
 from flask import current_app
 from flask_login import UserMixin
@@ -8,8 +9,13 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from src.extensions import db
 from src.superuser import superuser_email
 
-GUEST_MESSAGE_LIMIT = 5
+GUEST_MESSAGE_LIMIT = 5  # the default; the superuser can change it (`guest_limit` in src/site_settings.py)
 GUEST_COOKIE_NAME = "guest_id"
+
+
+def utcnow() -> datetime:
+    """Naive UTC, like the CURRENT_TIMESTAMP that SQLite fills created_at with."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
 
 
 class User(UserMixin, db.Model):
@@ -23,10 +29,18 @@ class User(UserMixin, db.Model):
     provider = db.Column(db.String(32), nullable=False, default="local")  # local | google | facebook
     is_superuser = db.Column(db.Boolean, nullable=True)  # set only by scripts/create_superuser.py
     created_at = db.Column(db.DateTime, server_default=db.func.now())
+    # True once Google has vouched for the address. A password sign-up proves nothing about it.
+    email_verified = db.Column(db.Boolean, nullable=True)
+    session_epoch = db.Column(db.Integer, nullable=True)  # +1 signs out every device
+    disabled = db.Column(db.Boolean, nullable=True)
+    last_seen_at = db.Column(db.DateTime, nullable=True)
+    pro_until = db.Column(db.DateTime, nullable=True)  # paid or granted; the plan is simply whether this is ahead
+    prefs_json = db.Column(db.Text, nullable=True)
 
     messages = db.relationship(
         "Message", foreign_keys="Message.user_id", backref="user", lazy="dynamic", cascade="all, delete-orphan"
     )
+    identities = db.relationship("Identity", lazy="selectin", cascade="all, delete-orphan")
 
     def set_password(self, raw_password: str) -> None:
         self.password_hash = generate_password_hash(raw_password)
@@ -46,8 +60,24 @@ class User(UserMixin, db.Model):
 
     @property
     def session_stamp(self) -> str:
-        """Changes with the password, so that a new password signs out every older session."""
-        return hashlib.sha256((self.password_hash or "").encode()).hexdigest()[:16]
+        """Changes with the password and with the epoch, which signs out every older session."""
+        epoch = f":{self.session_epoch}" if self.session_epoch else ""
+        return hashlib.sha256(f"{self.password_hash or ''}{epoch}".encode()).hexdigest()[:16]
+
+    def sign_out_everywhere(self) -> None:
+        self.session_epoch = (self.session_epoch or 0) + 1
+
+    @property
+    def is_active(self) -> bool:  # Flask-Login turns away anyone inactive
+        return not self.disabled
+
+    @property
+    def is_pro(self) -> bool:
+        return bool(self.pro_until and self.pro_until > utcnow())
+
+    @property
+    def prefs(self) -> dict:
+        return json.loads(self.prefs_json) if self.prefs_json else {}
 
     def get_id(self) -> str:
         return f"{self.id}.{self.session_stamp}"
@@ -60,7 +90,48 @@ class User(UserMixin, db.Model):
             "avatar_url": self.avatar_url,
             "provider": self.provider,
             "is_admin": self.is_admin,
+            "plan": "pro" if self.is_pro else "member",
+            "pro_until": self.pro_until.isoformat() if self.is_pro else None,
+            "has_password": bool(self.password_hash),
+            "managed_in_env": self.email.lower() == superuser_email(),
+            "identities": [i.provider for i in self.identities],
+            "prefs": self.prefs,
         }
+
+
+class Identity(db.Model):
+    """One way of signing in through somebody else. Matched on the provider's own id for the person,
+    never on the email address, which can change hands."""
+
+    __tablename__ = "identities"
+
+    provider = db.Column(db.String(16), primary_key=True)
+    subject = db.Column(db.String(255), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, server_default=db.func.now())
+
+
+class LoginEvent(db.Model):
+    """What a reader sees under "Recent sign-ins". The address is kept only roughly, for 90 days."""
+
+    __tablename__ = "login_events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    method = db.Column(db.String(16), nullable=False)
+    device = db.Column(db.String(64), nullable=False)
+    network = db.Column(db.String(64), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class ResetToken(db.Model):
+    """A one-time link to choose a new password, made by a superuser. Only its hash is stored."""
+
+    __tablename__ = "reset_tokens"
+
+    token_hash = db.Column(db.String(64), primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False, index=True)
+    expires_at = db.Column(db.DateTime, nullable=False)
 
 
 class GuestSession(db.Model):
@@ -89,10 +160,10 @@ class GuestSession(db.Model):
 
     @property
     def remaining(self) -> int:
-        return max(0, GUEST_MESSAGE_LIMIT - self.message_count)
+        return max(0, site_settings.get("guest_limit") - self.message_count)
 
     def to_public_dict(self) -> dict:
-        return {"remaining": self.remaining, "limit": GUEST_MESSAGE_LIMIT}
+        return {"remaining": self.remaining, "limit": site_settings.get("guest_limit")}
 
 
 class Message(db.Model):
@@ -115,6 +186,8 @@ class Message(db.Model):
     meta_json = db.Column(db.Text, nullable=True)  # retrieval metadata: model, search_query, chunk_count, ...
     created_at = db.Column(db.DateTime, server_default=db.func.now())
 
+    saved = db.Column(db.Boolean, nullable=True)  # an answer the reader wants to keep at hand
+
     __table_args__ = (
         db.CheckConstraint(
             "(user_id IS NOT NULL AND guest_session_id IS NULL) OR "
@@ -129,6 +202,7 @@ class Message(db.Model):
         return {
             "id": self.id,
             "feedback": self.feedback.to_public_dict() if self.feedback else None,
+            "saved": bool(self.saved),
             "role": self.role,
             "content": self.content,
             "sources": json.loads(self.sources_json) if self.sources_json else [],
@@ -153,15 +227,87 @@ class Feedback(db.Model):
         return {"rating": self.rating, "comment": self.comment}
 
 
+class CachedAnswer(db.Model):
+    """A ready answer to one of the site's own suggested questions. See src/cache.py."""
+
+    __tablename__ = "cached_answers"
+
+    key = db.Column(db.String(64), primary_key=True)
+    answer = db.Column(db.Text, nullable=False)
+    sources_json = db.Column(db.Text, nullable=False)
+    meta_json = db.Column(db.Text, nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, index=True)
+
+
 class AppSetting(db.Model):
-    """A tiny key/value store for app-wide settings that must be shared
-    across every visitor and survive restarts (unlike a per-browser
-    localStorage value) — currently just the ad-display level. One row per
-    setting; read/write by key rather than modeling each setting as its own
-    column, since this is expected to stay small and admin-managed.
-    """
+    """What the superuser has changed from the defaults. Read and write through src/site_settings.py,
+    which knows every setting, its type and its limits."""
 
     __tablename__ = "app_settings"
 
     key = db.Column(db.String(64), primary_key=True)
     value = db.Column(db.Text, nullable=False)
+
+
+class UsageCounter(db.Model):
+    """How much one reader or one network has used in one period: ("user:7", "2026-12-31") -> 12."""
+
+    __tablename__ = "usage_counters"
+
+    who = db.Column(db.String(64), primary_key=True)
+    period = db.Column(db.String(10), primary_key=True)
+    used = db.Column(db.Integer, nullable=False, default=0)
+
+
+class ModelUsage(db.Model):
+    """What the language model was asked to do each day, by model. See src/ledger.py."""
+
+    __tablename__ = "model_usage"
+
+    day = db.Column(db.String(10), primary_key=True)
+    model = db.Column(db.String(64), primary_key=True)
+    calls = db.Column(db.Integer, nullable=False, default=0)
+    input_tokens = db.Column(db.Integer, nullable=False, default=0)
+    cached_tokens = db.Column(db.Integer, nullable=False, default=0)  # part of input_tokens
+    output_tokens = db.Column(db.Integer, nullable=False, default=0)
+
+
+class Subscription(db.Model):
+    """A Razorpay subscription. No card detail ever reaches this server."""
+
+    __tablename__ = "subscriptions"
+
+    id = db.Column(db.String(64), primary_key=True)  # Razorpay's id
+    user_id = db.Column(db.Integer, nullable=True, index=True)  # null once the account is deleted
+    status = db.Column(db.String(24), nullable=False)
+    current_end = db.Column(db.DateTime, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class Payment(db.Model):
+    """Money received. Kept, without the reader's name, after an account is deleted: accounts need it."""
+
+    __tablename__ = "payments"
+
+    id = db.Column(db.String(64), primary_key=True)  # Razorpay's id, so a repeated webhook changes nothing
+    subscription_id = db.Column(db.String(64), nullable=True, index=True)
+    user_id = db.Column(db.Integer, nullable=True, index=True)
+    amount = db.Column(db.Integer, nullable=False)  # paise
+    refunded = db.Column(db.Integer, nullable=False, default=0)
+    currency = db.Column(db.String(3), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+
+class Event(db.Model):
+    """The site's diary: what superusers changed, and answers that failed. Never edited."""
+
+    __tablename__ = "events"
+
+    id = db.Column(db.Integer, primary_key=True)
+    kind = db.Column(db.String(32), nullable=False, index=True)
+    actor = db.Column(db.String(255), nullable=True)
+    detail = db.Column(db.Text, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+
+from src import site_settings  # noqa: E402  (it needs AppSetting)

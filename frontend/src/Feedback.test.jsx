@@ -5,16 +5,7 @@ import Prose from "./Prose";
 import Dashboard from "./Dashboard";
 import api from "./api";
 
-vi.mock("./api", () => ({
-  default: {
-    feedback: vi.fn(),
-    adminStats: vi.fn(),
-    adminSessions: vi.fn(),
-    adminSession: vi.fn(),
-    setAdLevel: vi.fn(),
-    adminExportUrl: (days) => `/export?days=${days}`,
-  },
-}));
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 beforeEach(() => vi.clearAllMocks());
 

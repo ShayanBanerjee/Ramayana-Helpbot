@@ -1,8 +1,9 @@
 import re
+import time
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from src import art, science
+from src import art, legends, listener, science
 from src.agents import Agent, convene, convene_all, get_agent, route
 from src.corpus import may_show_passage
 from src.llm import get_llm
@@ -18,6 +19,7 @@ from src.prompts import (
     DISTRESS_RESPONSE,
     FINAL_CHECK,
     INTENT_CLASSIFIER_PROMPT,
+    LISTENER_TEMPLATE,
     MODERATION_BLOCKED_RESPONSE,
     OFF_TOPIC_RESPONSE,
     SMALLTALK_SYSTEM_PROMPT,
@@ -172,7 +174,7 @@ def contextualize_question(question: str, history: List[Dict[str, str]], llm=Non
         return question
 
     llm = llm or _make_llm()
-    turns = "\n".join(f"{h['role']}: {art.without_pictures(h['content'])}" for h in history[-6:])
+    turns = "\n".join(f"{h['role']}: {art.without_pictures(h['content'])}" for h in history)
     prompt = CONTEXTUALIZE_PROMPT.format(history=turns, question=question)
     resp = llm.invoke(prompt)
     rewritten = (resp.content or "").strip()
@@ -211,7 +213,7 @@ def _guidance_for(agent: Agent, question: str) -> str:
     return agent.guidance + "\n\n" + science.as_context(science.notes_for(question))
 
 
-def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, pictures: str = ""):
+def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, ending: str = ""):
     """Every sub-agent reads its own books and writes its own view at the same time, then one voice
     draws them together. One that fails is left out; the council only fails if nobody can speak.
     """
@@ -238,7 +240,7 @@ def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, pic
     council = [{"agent": a.id, "view": reply.content} for a, _, reply in spoke]
     views = "\n\n".join(f"### {a.name}\n{reply.content}" for a, _, reply in spoke)
     emit({"type": "stage", "stage": "weaving"})
-    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views) + pictures, emit)
+    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views) + ending, emit)
 
     all_scored = [pair for _, scored, _ in spoke for pair in scored]
     usage = _add_usage(*(_usage_from(r) for r in [*(reply for _, _, reply in spoke), closing]))
@@ -269,6 +271,7 @@ def answer_question(
     council: bool = False,
     persona_id: str = None,
     full_sabha: bool = False,
+    model: str = "",
     emit: Emit = _silent,
 ) -> Tuple[str, List[Dict[str, Any]], Dict[str, Any]]:
     """`agent_id` picks a specialist from src/agents.py; None (or an unknown id) routes
@@ -276,9 +279,12 @@ def answer_question(
     `council` asks three specialists at once; `full_sabha` asks five: the best guide, a devotee, a
     sceptic, a scientist and a character's own voice.
 
+    `model` writes the answer; the small jobs before it always go to the everyday model.
+
     `emit` receives progress events, from several threads: {"type": "stage" | "agent" | "token", ...}.
     """
     llm = _make_llm()
+    began = time.monotonic()
     emit({"type": "stage", "stage": "listening"})
     verdict, intent, search_query = _prepare(question, history, llm)
     if verdict == DISTRESS:
@@ -286,6 +292,8 @@ def answer_question(
     if verdict:
         return MODERATION_BLOCKED_RESPONSE, [], {"intent": "blocked"}
 
+    listened = time.monotonic()
+    writer = get_llm(model) if model else llm
     persona = get_persona(persona_id)
     # Choosing a voice or a council is itself a statement of topic: "Were you afraid?" is on topic for Ravana.
     if intent == "OFF_TOPIC" and not persona:
@@ -303,9 +311,17 @@ def answer_question(
     if cosmology:
         search_query = expand_cosmology_query(search_query)
 
-    meta = {"intent": "ramayana", "model": getattr(llm, "model_name", None), "search_query": search_query}
+    meta = {"intent": "ramayana", "model": getattr(writer, "model_name", None), "search_query": search_query}
     if cosmology:
         meta["cosmology"] = True
+    # Read from the reader's own words, not the rewritten search query, which has lost the mood.
+    audience = listener.read(question)
+    meta["listener"] = audience.id
+    tone = "\n\n" + LISTENER_TEMPLATE.format(guidance=audience.guidance)
+    legend = None if persona else legends.legend_for(question)
+    if legend:
+        meta["legend"] = legend["id"]
+        tone += "\n\n" + legends.guidance(legend)
 
     def retrieve(agent, query):
         return _retrieve_for(agent, query, hybrid_index, k, fetch_k, score_threshold)
@@ -313,13 +329,15 @@ def answer_question(
     if council or full_sabha:
         agents = [*convene_all(question), voice_for(question)] if full_sabha else convene(question)
         emit({"type": "stage", "stage": "council", "agents": [a.id for a in agents]})
-        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, llm, emit, pictures)
+        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, writer, emit, tone + pictures)
+        read = listened  # guides read and write at the same time, so it can't be split
         meta["council"] = views
         spoken = [answer, *(v["view"] for v in views)]
     else:
         agent = persona or get_agent(agent_id) or route(question) or route(search_query)
         emit({"type": "stage", "stage": "reading", "agent": agent.id if agent else None})
         scored_docs = retrieve(agent, search_query)
+        read = time.monotonic()
         prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(
             context=_build_context(scored_docs), question=question
         )
@@ -328,9 +346,12 @@ def answer_question(
             meta["persona" if persona else "agent"] = agent.id
         if cosmology:
             prompt += "\n\n" + COSMOLOGY_GUIDANCE
+        # A character keeps their own voice, except with someone who is hurting.
+        if not persona or audience.id == "heavy-heart":
+            prompt += tone
         prompt += "\n\n" + FINAL_CHECK + pictures
         emit({"type": "stage", "stage": "writing", "passages": len(scored_docs)})
-        resp = _write(llm, prompt, emit)
+        resp = _write(writer, prompt, emit)
         answer, usage = resp.content, _usage_from(resp)
         agents, spoken = [agent] if agent else [], [answer]
 
@@ -349,5 +370,7 @@ def answer_question(
         chunk_count=len(scored_docs),
         top_relevance=round(max((s for _, s in scored_docs), default=0.0), 3),
         tokens=usage,
+        timings={"listen": round(listened - began, 2), "read": round(read - listened, 2),
+                 "write": round(time.monotonic() - read, 2)},
     )
     return answer, _sources_from_scored_docs(scored_docs), meta

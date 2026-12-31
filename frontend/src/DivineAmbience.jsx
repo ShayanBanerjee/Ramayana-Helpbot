@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from "react";
 
 /**
- * Embers rising as if from temple lamps, drawn on one canvas behind the app.
+ * Embers rising as if from temple lamps, and a few petals falling, drawn on one canvas behind the app.
  * Decorative only: hidden from assistive tech, never drawn under reduced
  * motion, paused while the tab is hidden, and capped at 30fps.
  */
@@ -16,6 +16,9 @@ export function Embers() {
 
     let w, h, raf;
     let last = 0;
+    let read = -Infinity;
+    let rgb = "240,180,80";
+    let petalRgb = "214,128,96";
     const spawn = (anywhere) => ({
       x: Math.random() * w,
       y: anywhere ? Math.random() * h : h + 12,
@@ -33,6 +36,15 @@ export function Embers() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     resize();
+    const petal = (anywhere) => ({
+      x: Math.random() * w,
+      y: anywhere ? Math.random() * h : -16,
+      r: 4 + Math.random() * 4,
+      v: 13 + Math.random() * 12,
+      sway: 24 + Math.random() * 40,
+      phase: Math.random() * Math.PI * 2,
+    });
+    const petals = Array.from({ length: Math.min(12, Math.round(w / 110)) }, () => petal(true));
     const embers = Array.from({ length: Math.min(46, Math.round(w / 28)) }, () => spawn(true));
 
     const draw = (t) => {
@@ -41,7 +53,12 @@ export function Embers() {
       const dt = Math.min((t - last) / 1000, 0.1);
       last = t;
       ctx.clearRect(0, 0, w, h);
-      const rgb = getComputedStyle(document.documentElement).getPropertyValue("--ember-rgb").trim() || "240,180,80";
+      if (t - read > 1000) {
+        read = t; // the theme can change, but not thirty times a second
+        const style = getComputedStyle(document.documentElement);
+        rgb = style.getPropertyValue("--ember-rgb").trim() || rgb;
+        petalRgb = style.getPropertyValue("--petal-rgb").trim() || petalRgb;
+      }
       for (const e of embers) {
         e.y -= e.v * dt;
         if (e.y < -12) Object.assign(e, spawn(false));
@@ -55,6 +72,16 @@ export function Embers() {
         ctx.fillStyle = `rgba(${rgb},${glow})`;
         ctx.beginPath();
         ctx.arc(x, e.y, e.r, 0, 7);
+        ctx.fill();
+      }
+      ctx.fillStyle = `rgba(${petalRgb},0.42)`;
+      for (const p of petals) {
+        p.y += p.v * dt;
+        if (p.y > h + 16) Object.assign(p, petal(false));
+        const turn = t / 2600 + p.phase;
+        ctx.beginPath();
+        // Seen edge-on as it turns over, the way a petal is.
+        ctx.ellipse(p.x + Math.sin(t / 3400 + p.phase) * p.sway, p.y, p.r, p.r * (0.3 + 0.3 * Math.abs(Math.sin(turn))), turn, 0, 7);
         ctx.fill();
       }
     };

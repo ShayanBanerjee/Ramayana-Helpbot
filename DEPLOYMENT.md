@@ -1,192 +1,99 @@
-# Deploying Grantha to a Hostinger VPS (askgrantha.com)
+# Deploying Grantha
 
-Target: Hostinger **KVM 2** (2 vCPU / 8 GB RAM), **Ubuntu 26.04 LTS**. Recent Ubuntu releases ship a
-Python newer than this project supports (it needs 3.10–3.11), so we install Python 3.11 with `uv` instead of
-relying on the system Python. (Ubuntu 22.04 also works: its system Python 3.10 is fine — use `python3 -m venv`.) Architecture: nginx serves the built React app and proxies
-`/api/*` to gunicorn (1 worker + threads) on `127.0.0.1:8080`.
+One command from your own computer does the work: `deploy/deploy.sh`. The server needs Ubuntu 22.04 or newer and 8 GB of
+memory (a Hostinger KVM 2 is enough). nginx serves the built pages and passes `/api/` to gunicorn, which runs one worker with many
+threads, so that the models are loaded once.
 
-## 1. Buy and create the VPS
-1. hPanel → VPS → choose **KVM 2** (try the 1-month term first, move to 24 months once it runs well).
-2. OS: **Ubuntu 26.04 64-bit, no control panel**. Pick the data center nearest your users.
-3. Set a root password and add your SSH public key. Note the server's **IPv4 address**.
+| Command | What it does |
+|---|---|
+| `deploy/deploy.sh` | backs up, then puts the pushed branch on the server and checks that it answers |
+| `deploy/deploy.sh setup` | the first time: everything from packages to HTTPS |
+| `deploy/deploy.sh library` | uploads this computer's search index and switches to it |
+| `deploy/deploy.sh settings` | edits `backend/.env` on the server, then restarts |
+| `deploy/deploy.sh backup` | backs up accounts and chats, and copies the backup here |
+| `deploy/deploy.sh rollback` | goes back to the version before the last update |
+| `deploy/deploy.sh status`, `logs` | is it running, and what is it saying |
+| `deploy/deploy.sh run STEP…` | only the steps you name |
 
-## 2. Point the domain (GoDaddy → DNS)
-In GoDaddy's DNS manager for `askgrantha.com`, set:
-| Type | Name | Value |
+Each step is a short file in `deploy/steps/`, and can be repeated safely. A step that fails stops the run, and the message says what to do.
+nginx and the service come from `deploy/templates/`: change them there, not on the server, or the next update undoes it.
+`deploy/test.sh` tries all of this on a pretend server in about 15 seconds; run it after changing anything in `deploy/`.
+
+## Settings
+```bash
+cp deploy/config.example.sh deploy/config.sh      # then fill in SERVER, DOMAIN and CERT_EMAIL
+```
+`config.sh` is never committed. It holds no secrets: keys and passwords live only in `backend/.env` on the server. For a second
+server, make another file and run `CONFIG=deploy/config.staging.sh deploy/deploy.sh`.
+
+## The first time
+1. **Server:** create it with Ubuntu and no control panel, and add your SSH key for `root`.
+2. **Domain:** point the `A` records of both `@` and `www` at the server's address, and delete any "parked" records. Wait until
+   `dig +short yourdomain.com` shows the address.
+3. **Library:** the books and the search index aren't in git. Have `backend/chroma_store/` on this computer (`cd backend && python ingest.py`).
+4. ```bash
+   deploy/deploy.sh user      # as root: makes the user the site runs as, and asks for a password
+   deploy/deploy.sh setup     # asks for that password, the OpenAI key, and the superuser's email and password
+   ```
+5. Set a **monthly spend limit** in OpenAI's own dashboard.
+6. Open the site, ask "Who is Hanuman?", sign up and reload: the conversation should be under "Recent".
+
+## Updating
+Push to the branch named in `config.sh`, then run `deploy/deploy.sh`. The site is away for as long as the models take to load, usually
+under a minute or two. New database columns are added at the first start.
+
+`rollback` changes only the code. Accounts and chats stay as they are, because older versions ignore newer columns. To put a
+backup back: stop the service, copy the file over `backend/instance/ramayana_helpbot.db`, delete the `-wal` and `-shm` files beside it, start the service.
+
+## Moving the first live server to this script
+The site that went live in November 2026 was set up by hand. Once:
+```bash
+deploy/deploy.sh update       # new code, and nginx from the templates; certbot's edited file is kept in ~/grantha-backups
+deploy/deploy.sh library      # the new index. The old one contained a private document
+deploy/deploy.sh settings     # OPENAI_MODEL=gpt-6-luna, SUPERUSER_EMAIL and SUPERUSER_PASSWORD
+```
+Readers have to sign in once more. When the site works, delete `backend/chroma_store_old` on the server. Old `.tgz` backups and Hostinger snapshots
+from before this may hold the private document too: take a new snapshot, then delete them.
+
+## Backups
+Every update makes one first, and the newest 10 stay on the server in `~/grantha-backups`. That doesn't survive losing the server, so run
+`deploy/deploy.sh backup` now and then, or turn on Hostinger's snapshots. The dashboard's Database page can make and download them too.
+
+## Google, Facebook and admins
+Dashboard, Connections shows what is missing and the addresses to register. Put the values in with `deploy/deploy.sh settings`.
+- **Google:** in the Google Auth Platform, fill in Branding (home page `https://askgrantha.com`, privacy policy
+  `https://askgrantha.com/privacy.html`), create a Web client with redirect URI
+  `https://askgrantha.com/api/auth/google/callback`, and set the audience to "In production". Only name, email and picture are asked for.
+- **Facebook:** create an app with Facebook Login. Valid OAuth redirect URI `https://askgrantha.com/api/auth/facebook/callback`, privacy policy
+  as above, data deletion request URL `https://askgrantha.com/api/auth/facebook/deletion`, then switch the app to Live.
+- **More admins:** `ADMIN_EMAILS` in the settings, or `python scripts/create_superuser.py --email you@example.com` in `backend/`
+  on the server, which keeps the password out of files (`--revoke` takes the power away).
+
+## Selling Pro
+1. Make a Razorpay account and finish their verification. Stay in **Test mode** for steps 2 to 5.
+2. Subscriptions, Plans: monthly, ₹299 (the amount must equal "Pro price" under Dashboard, Controls, or nothing is sold).
+3. Webhooks: `https://askgrantha.com/api/billing/webhook`, a long random secret, all `subscription.*` events and `refund.processed`.
+4. Put the four `RAZORPAY_` values in with `deploy/deploy.sh settings`.
+5. Buy it with one of Razorpay's test cards. The account should turn Pro within a minute, and Finance should show ₹299.
+6. Repeat 2 to 4 in Live mode.
+
+**What the finance page assumes.** Change each under Controls once you know better:
+
+| Figure | Default | Where it comes from |
 |---|---|---|
-| A | `@` | your VPS IPv4 |
-| A | `www` | your VPS IPv4 |
-Delete any default "parked" A/CNAME records. Propagation takes minutes to a few hours (`dig askgrantha.com`).
+| Price | ₹299 with GST | chosen so that the margin holds even in the worst case |
+| GST | 18% | set to 0 if you are not registered; ask an accountant |
+| Razorpay | 3.6% | 2% + 1% for subscriptions, with GST; their pages disagree about the subscription fee, so check your contract |
+| Dollar | ₹92.40 | December 2026 |
+| Server | ₹900 a month | a guess: put your real bill in |
+| Credit | $0.0007 | until 50 answers have been measured, then the real cost |
 
-## 3. First login and hardening
-```bash
-ssh root@<VPS_IP>
-apt update && apt -y upgrade
-adduser grantha && usermod -aG sudo grantha          # app/admin user
-rsync --archive --chown=grantha:grantha ~/.ssh /home/grantha   # reuse your SSH key
-ufw allow OpenSSH && ufw allow 'Nginx Full' && ufw --force enable
-# swap as a safety net against out-of-memory kills while models load
-fallocate -l 4G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
-```
-Log out and back in as `grantha` for the rest.
-
-## 4. Install system packages and Python 3.11
-```bash
-sudo apt install -y nginx git build-essential curl certbot python3-certbot-nginx
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
-curl -LsSf https://astral.sh/uv/install.sh | sh && source ~/.local/bin/env
-uv python install 3.11
-```
-
-## 5. Get the code
-```bash
-sudo mkdir -p /opt/grantha && sudo chown grantha:grantha /opt/grantha
-git clone -b dev https://github.com/ShayanBanerjee/Ramayana-Helpbot.git /opt/grantha   # use main once merged
-cd /opt/grantha/backend
-uv venv --python 3.11 .venv && source .venv/bin/activate
-uv pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU-only: far smaller than the default
-uv pip install -r requirements.txt
-python --version   # must be 3.11.x
-```
-If the repo is private, clone with a deploy key or a GitHub token instead.
-
-## 6. Configure the backend
-```bash
-cp .env.example .env && nano .env
-```
-Set at least:
-```
-OPENAI_API_KEY=sk-...
-SECRET_KEY=<python -c "import secrets; print(secrets.token_hex(32))">
-FRONTEND_URL=https://askgrantha.com
-SESSION_COOKIE_SECURE=true
-ADMIN_EMAILS=shayanbanerjee96@gmail.com
-GOOGLE_CLIENT_ID= / GOOGLE_CLIENT_SECRET=      # optional, see step 10
-```
-`wsgi.py` refuses to start with the placeholder `SECRET_KEY`. Also set an **OpenAI monthly spend limit**
-in the OpenAI dashboard before launch.
-
-## 7. Corpus: upload PDFs and ingest
-The PDFs and `chroma_store/` are gitignored, so copy the corpus from your laptop:
-```bash
-# from your laptop, in the repo root
-rsync -avP backend/data/ grantha@<VPS_IP>:/opt/grantha/backend/data/
-# then on the VPS
-cd /opt/grantha/backend && source .venv/bin/activate
-python ingest.py        # slow (~61k chunks); first run also downloads the embedding model
-```
-(Alternative: rsync your already-built `backend/chroma_store/` instead of re-ingesting — same
-embedding model required.) After the models are cached you can add `HF_HUB_OFFLINE=1` to `.env`.
-
-## 8. Build the frontend, install the services
-```bash
-cd /opt/grantha/frontend && npm ci && npm run build        # outputs frontend/dist
-
-sudo cp /opt/grantha/deploy/grantha.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now grantha
-journalctl -u grantha -f          # wait for the models to load, then Ctrl+C
-
-sudo cp /opt/grantha/deploy/nginx-grantha.conf /etc/nginx/sites-available/grantha
-sudo ln -s /etc/nginx/sites-available/grantha /etc/nginx/sites-enabled/grantha
-sudo rm -f /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
-```
-Nginx must be able to read `/opt/grantha/frontend/dist` (default perms are fine).
-
-## 9. HTTPS (once DNS resolves to the VPS)
-```bash
-sudo certbot --nginx -d askgrantha.com -d www.askgrantha.com --redirect -m you@example.com --agree-tos
-sudo certbot renew --dry-run
-```
-
-## 10. OAuth (optional) and admin
-- Google console → OAuth client → add redirect URI `https://askgrantha.com/api/auth/google/callback`.
-- Facebook app → Valid OAuth Redirect URI `https://askgrantha.com/api/auth/facebook/callback`.
-- Superuser (dashboard, sessions, uploads): set `SUPERUSER_EMAIL` and `SUPERUSER_PASSWORD` (12 characters or more) in
-  `backend/.env` on the server and `chmod 600` the file. Edits to it take effect without a restart. Or, to keep the
-  password out of files, run `python scripts/create_superuser.py --email you@example.com` in `backend/` with the venv
-  active: it asks for a password; run it again to reset it, or with `--revoke` to take the power away. Addresses in `ADMIN_EMAILS` are admins too,
-  and can't be claimed on the sign-up page.
-
-## 11. Smoke test
-```bash
-curl https://askgrantha.com/api/health
-```
-Then in a browser: landing page loads with the new logo (and a smooth fade-in on reload) → ask "Who is Hanuman?" → ask "Does the Valmiki
-Ramayana describe multiple worlds?" → sign up → reload: the page is clean,
-and the conversation is under "Recent".
-
-## Release of 2026-12-31: new index, streaming, dashboard, paintings
-Allow about 5 minutes of downtime. This replaces the search index, because the old one contained a private document.
-
-**A. On the Mac, from the repo root** (the site stays up; about 490 MB):
-```bash
-rsync -avP --delete backend/chroma_store/ grantha@<VPS_IP>:/opt/grantha/backend/chroma_store_new/
-```
-
-**B. On the server, as `grantha`:**
-```bash
-ssh grantha@<VPS_IP>
-cd /opt/grantha
-git status --short                      # should print nothing; if not, stop and look
-python3 -c "import sqlite3; c=sqlite3.connect('backend/chroma_store_new/chroma.sqlite3'); print(c.execute('pragma quick_check').fetchone(), c.execute('select count(*) from embeddings').fetchone())"
-                                        # expect ('ok',) (60727,)
-sudo systemctl stop grantha
-tar czf ~/grantha-accounts-$(date +%F).tgz -C backend instance     # accounts and chats
-cp /etc/nginx/sites-available/grantha ~/nginx-grantha.before
-git pull --ff-only
-cd backend && source .venv/bin/activate && uv pip install -r requirements.txt
-nano .env                               # OPENAI_MODEL=gpt-4.1-mini, check ADMIN_EMAILS has your email, and add
-                                        # SUPERUSER_EMAIL= and SUPERUSER_PASSWORD= (12 characters or more)
-chmod 600 .env
-cd ../frontend && npm ci && npm run build && cd ..
-mv backend/chroma_store backend/chroma_store_old && mv backend/chroma_store_new backend/chroma_store
-sudo cp deploy/grantha.service /etc/systemd/system/ && sudo systemctl daemon-reload
-```
-
-**C. Turn on streaming in nginx.** Run `sudo nano /etc/nginx/sites-available/grantha`. In the server block that has
-`listen 443`, paste the whole `location = /api/chat { ... }` block from `deploy/nginx-grantha.conf` above
-`location /api/`. Don't replace the file: certbot has edited it. Then:
-```bash
-sudo nginx -t && sudo systemctl reload nginx
-sudo systemctl start grantha
-journalctl -u grantha -f                # wait for the models to load, then Ctrl+C
-```
-
-**D. Check:** `curl https://askgrantha.com/api/health`, then ask "How did the Ganga come down to earth?" on the site. The
-words should arrive bit by bit, usually with a painting, and a reload should show a clean page with the conversation
-under "Recent". Log in with the two superuser values from `.env` (admins already signed in must do so once more) and open **Dashboard** in the sidebar: your question should be in it.
-
-**E. Delete the old index**, only once D works. This cannot be undone:
-```bash
-rm -rf /opt/grantha/backend/chroma_store_old
-ls ~/*.tgz                              # earlier backups that include chroma_store hold the private document too
-```
-Hostinger snapshots taken before this release also contain it. Take a new snapshot, then delete the older ones.
-
-**To go back** (before E): stop the service, `mv backend/chroma_store backend/chroma_store_new`,
-`mv backend/chroma_store_old backend/chroma_store`, `git checkout 0369872`, rebuild the frontend, start the service.
-The added database columns and table are harmless to the old version.
-
-## Updating later
-```bash
-cd /opt/grantha && git pull
-cd backend && source .venv/bin/activate && uv pip install -r requirements.txt
-cd ../frontend && npm ci && npm run build
-sudo systemctl restart grantha
-```
-The first start of a new release adds any missing database columns and tables by itself; back up `backend/instance/` first. If `deploy/` changed, copy the service file again (then `sudo systemctl daemon-reload`)
-and compare your nginx file with `deploy/nginx-grantha.conf` by hand: certbot has edited the live one, so don't overwrite it.
-Answers only stream if the `location = /api/chat` block is present in the HTTPS server section.
-
-## Backups (do this before you have real users)
-Back up `backend/instance/` (SQLite users + chats) and `backend/chroma_store/` nightly, e.g. a cron'd
-`tar` + `rclone` to cheap object storage, or enable Hostinger's weekly snapshots.
+With these, one Pro month leaves about 45% of the price after tax if a reader spends every credit, and about 78% if they spend a third.
+Model prices are in `backend/src/ledger.py`: compare them with OpenAI's price page before you sell.
 
 ## Troubleshooting
-- **502 from nginx** → gunicorn still loading models or crashed: `journalctl -u grantha -n 100`.
+- **502 from nginx** → still loading its models, or crashed: `deploy/deploy.sh logs`.
 - **`pip`/`uv` build errors or missing wheels** → you are on the wrong Python: `python --version` inside the venv must be 3.11.x.
-- **Killed / out-of-memory** → confirm the service uses `--workers 1`, check `free -h`, keep the swap file.
+- **Killed / out-of-memory** → confirm `deploy/templates/grantha.service` still says `--workers 1`, check `free -h`, keep the swap file.
 - **Login works then logs out** → `SESSION_COOKIE_SECURE=true` requires HTTPS; confirm certbot finished.
 - **OAuth redirect_uri_mismatch** → the registered URI must be exactly `https://askgrantha.com/api/auth/<provider>/callback`.

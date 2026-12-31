@@ -4,24 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import App from "./App";
 import api from "./api";
 
-vi.mock("./api", () => ({
-  default: {
-    me: vi.fn(),
-    history: vi.fn(),
-    conversations: vi.fn(),
-    chat: vi.fn(),
-    clearChat: vi.fn(),
-    ingest: vi.fn(),
-    logout: vi.fn(),
-    login: vi.fn(),
-    signup: vi.fn(),
-    googleLoginUrl: "/api/auth/google",
-    facebookLoginUrl: "/api/auth/facebook",
-    adminStats: vi.fn(),
-    getAdLevel: vi.fn().mockResolvedValue({ data: { level: 0 } }),
-    setAdLevel: vi.fn(),
-  },
-}));
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -35,6 +18,7 @@ describe("Guest flow", () => {
     api.conversations.mockResolvedValueOnce({
       data: { conversations: [], guest: { remaining: 10, limit: 10 } },
     });
+    api.conversations.mockResolvedValueOnce({ data: { conversations: [], guest: { remaining: 9, limit: 10 } } });
     api.chat.mockResolvedValueOnce({
       data: {
         answer: "Hanuman is Rama's devoted companion.",
@@ -123,7 +107,7 @@ describe("Guest flow", () => {
     api.login.mockResolvedValueOnce({
       data: { user: { id: 1, name: "Sita Devi", email: "sita@example.com" } },
     });
-    fireEvent.click(screen.getByText(/log in instead/i));
+    fireEvent.click(screen.getByRole("button", { name: "Log in" }));
     fireEvent.change(screen.getByPlaceholderText(/^email$/i), { target: { value: "sita@example.com" } });
     fireEvent.change(screen.getByPlaceholderText(/^password$/i), { target: { value: "supersecret1" } });
     fireEvent.submit(screen.getByPlaceholderText(/^password$/i).closest("form"));

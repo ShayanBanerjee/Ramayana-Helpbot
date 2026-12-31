@@ -61,7 +61,7 @@ export default function ContactPanel({ onClose }) {
           </li>
         ))}
       </ul>
-      <p className="epigraph roomEpigraph">जय सीताराम</p>
+      <p className="roomEpigraph">जय सीताराम</p>
     </Room>
   );
 }

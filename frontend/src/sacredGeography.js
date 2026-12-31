@@ -2,7 +2,8 @@
 // turns them into a position on /sacred-map.jpg, which backend/scripts/make_map.py draws in the same
 // projection and bounds. `nudge` moves a marker by a few pixels where two places nearly touch.
 // Identifying a modern place with one in the story is tradition, so `tradition` always says who
-// holds it. Photographs, one per id, are in placePhotos.json.
+// holds it. Photographs, one per id, are in placePhotos.json; a place with none yet borrows a painting
+// (PLACE_ART in pictures.jsx). A group's `near` is how close the map comes to its places.
 
 const WEST = 66.5;
 const EAST = 92.5;
@@ -31,6 +32,7 @@ export function kmBetween(a, b) {
 export const PLACE_GROUPS = [
   { id: "road", label: "Rama's road", blurb: "Fourteen years on foot, from Ayodhya to Lanka." },
   { id: "near", label: "Also in the epic", blurb: "Places off the road that tradition ties to the story." },
+  { id: "bengal", label: "Bengal and beyond", blurb: "The delta where the Ganga meets the sea: its goddesses, poets and saints, and Assam next door.", near: 4.6 },
   { id: "beyond", label: "Beyond the epic", blurb: "The rivers, peaks and cities of the Puranas and the Mahabharata." },
 ];
 
@@ -161,6 +163,78 @@ export const SACRED_PLACES = [
       "On the Godavari, in what the poem calls the Dandaka forest. The nearby village of Parnasala also claims the hut from which Sita was taken.",
     tradition:
       "The temple was built in the 17th century by Kancharla Gopanna, known as Ramadasu, who was jailed for spending the tax money on it. The songs he wrote are still sung.",
+  },
+
+  {
+    id: "gangasagar", group: "bengal", name: "Gangasagar", modern: "Sagar Island, West Bengal, India", era: "The river's end",
+    lat: 21.64, lon: 88.07, major: true, side: "right",
+    summary:
+      "The Ganga follows Bhagiratha across India to this shore, flows over the ashes of Sagara's sixty thousand sons, and sets them free.",
+    cite: "Valmiki Ramayana, Griffith, p. 204",
+    tradition: "Kapila's temple stands by the beach, and the great January bathing fair is one of the largest gatherings in India.",
+  },
+  {
+    id: "kalighat", group: "bengal", name: "Kalighat", modern: "Kolkata, West Bengal, India", era: "The Goddess",
+    lat: 22.52, lon: 88.342, major: true, side: "right",
+    summary: "Shiva carries Sati's body through the world, and where each part of it falls the Goddess stays. One of those places is here.",
+    cite: "Devi Bhagavata Purana, Vijnanananda, p. 527",
+    tradition: "Held to be where the toes of her right foot fell. The painters who worked by the temple in the 19th century made the bold Kalighat pictures now in museums everywhere.",
+  },
+  {
+    id: "tamluk", group: "bengal", name: "Tamluk", modern: "Purba Medinipur, West Bengal, India", era: "Tamralipta, the old port",
+    lat: 22.3, lon: 87.92, side: "left",
+    summary: "The Markandeya Purana lays the lands of Bharata out on the back of a tortoise, and puts Tamralipta at its mouth.",
+    cite: "Markandeya Purana, Dutt, p. 262",
+    tradition: "A great harbour for a thousand years, from which ships went to Lanka and beyond. The sea has since moved away.",
+  },
+  {
+    id: "triveni", group: "bengal", name: "Triveni", modern: "Hooghly, West Bengal, India", era: "Behula and Manasa",
+    lat: 22.99, lon: 88.4, side: "left",
+    summary: "Where the river divides in three. Behula's raft, carrying her dead husband, passes here on its way to the gods.",
+    tradition: "Told in the Manasa-mangal poems. Bengal calls this the loosened braid, and Prayag, where three rivers meet, the tied one.",
+  },
+  {
+    id: "phulia", group: "bengal", name: "Phulia", modern: "Nadia, West Bengal, India", era: "The Bengali Ramayana",
+    lat: 23.24, lon: 88.5, major: true, side: "right",
+    summary: "Home of Krittibas, who gave Bengal its own Ramayana in the 15th century, with Rama waking the Goddess out of season.",
+    tradition: "The village keeps a memorial to him. Its weavers are known all over Bengal for their saris.",
+  },
+  {
+    id: "nabadwip", group: "bengal", name: "Nabadwip", modern: "Nadia, West Bengal, India", era: "Chaitanya",
+    lat: 23.41, lon: 88.37, side: "right",
+    summary: "The town of scholars where Chaitanya was born in 1486, and where he gave up winning arguments and began to sing.",
+    tradition: "His followers hold him to be Krishna himself. Across the river at Mayapur stands the headquarters of the modern Hare Krishna movement.",
+  },
+  {
+    id: "kenduli", group: "bengal", name: "Kenduli", modern: "Birbhum, West Bengal, India", era: "Jayadeva",
+    lat: 23.63, lon: 87.43, side: "left",
+    summary: "By tradition the village of Jayadeva, whose Gita Govinda sings of Krishna and Radha.",
+    tradition: "Odisha has a Kenduli too, and an equal claim. Here Baul singers meet by the Ajay river every January.",
+  },
+  {
+    id: "bakreshwar", group: "bengal", name: "Bakreshwar", modern: "Birbhum, West Bengal, India", era: "Ashtavakra",
+    lat: 23.88, lon: 87.37, side: "left",
+    summary: "A cluster of hot springs around a temple of Shiva, named for Ashtavakra, the sage bent in eight places.",
+    tradition: "People say he was healed here. The temple is also counted among the Shakti Pithas.",
+  },
+  {
+    id: "tarapith", group: "bengal", name: "Tarapith", modern: "Birbhum, West Bengal, India", era: "The Goddess as Tara",
+    lat: 24.11, lon: 87.8, major: true, side: "right",
+    summary: "A temple of Tara beside a cremation ground, where the Goddess is loved as a mother and argued with like one.",
+    tradition: "The saint Bamakhepa lived here until 1911, and his hut and grave are visited as much as the shrine.",
+  },
+  {
+    id: "sitakunda", group: "bengal", name: "Sitakunda", modern: "Chattogram, Bangladesh", era: "Sita's pool",
+    lat: 22.63, lon: 91.66, side: "left",
+    summary: "A temple of Shiva on Chandranath hill, above a town named for a pool where Sita is said to have bathed.",
+    tradition: "Valmiki's road never comes near here. The Shivaratri climb is one of the great pilgrimages of Bangladesh.",
+  },
+  {
+    id: "kamakhya", group: "bengal", name: "Kamakhya", modern: "Guwahati, Assam, India", era: "The Goddess",
+    lat: 26.166, lon: 91.705, major: true, side: "left",
+    summary: "The Devi Bhagavata calls it the best of all the places of the Goddess on this earth. She is worshipped as a cleft in the rock, kept wet by a spring.",
+    cite: "Devi Bhagavata Purana, Vijnanananda, p. 551",
+    tradition: "One of the oldest and most revered of the Shakti Pithas, on Nilachal hill above the Brahmaputra.",
   },
 
   {

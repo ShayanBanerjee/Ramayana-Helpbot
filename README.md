@@ -112,6 +112,11 @@ the full list (embeddings/reranker model, retrieval tuning, accounts/session con
 ### Dashboard and superuser
 A superuser sees **Dashboard** in the sidebar: questions, sessions and readers against the period before, busiest hours,
 the guides, characters and books in use, answer times, quotation checks, feedback, and guests who became members.
+**People** gives Pro, makes a one-time password link, signs somebody out, or closes and deletes an account. **Workflow**
+times each step of an answer and lists what failed. **Finance** adds up income, tax, fees, model and server cost, and
+shows the margin on Pro. **Stories** pins what leads the start page. **Controls** changes limits, prices, the model, the
+announcement and advertisements at once, without a restart. **Database** backs up, checks and tidies it, and shows its
+tables read-only. **Connections** says which keys are missing, and **Diary** records every use of these powers.
 **Sessions** lists every visit and opens it from the first question to the last, with the reader's feedback beside each
 answer. **Spreadsheet** exports it all as CSV.
 
@@ -141,7 +146,7 @@ frontend and restart the backend afterwards.
 
 ### Accounts & sessions
 Chatting doesn't require an account — anonymous visitors get a temporary guest session (a cookie) and can
-ask up to **5 free questions**; signing in (email/password or Google/Facebook) at any point carries that
+ask up to **5 free questions** (a setting on the dashboard); signing in (email/password or Google/Facebook) at any point carries that
 conversation over to the new account. A local SQLite database (`backend/instance/ramayana_helpbot.db` by
 default — Flask's standard instance-folder convention) stores users, guest sessions, and chat history,
 following normal relational rules (foreign keys, a `CHECK` constraint guaranteeing every message belongs to
@@ -155,10 +160,15 @@ exactly one owner — a user or a guest session, never both/neither).
 - **Facebook login:** create an app at [developers.facebook.com](https://developers.facebook.com/) with the
   Facebook Login product, add `http://localhost:8080/api/auth/facebook/callback` as a valid OAuth redirect URI,
   and set `FACEBOOK_CLIENT_ID` / `FACEBOOK_CLIENT_SECRET`.
-- **Instagram login:** not offered as a standalone consumer OAuth flow anymore — Meta retired the Instagram
-  Basic Display API in Dec 2024. The UI's Instagram button explains this and points to Google/Facebook instead.
-- Without OAuth credentials configured, those buttons return a clear "not configured" error — email/password
-  signup always works.
+- A provider's button appears only once both of its values are set. Email and password always work.
+- **Remember me** keeps a reader signed in for 30 days. **Settings** has their name, password, connected accounts, recent
+  sign-ins, a copy of their data, and deletion of the account.
+
+### Plans
+Reading is open to everybody. Asking uses credits: 5 questions as a guest, 20 credits a day with a free account, 2,000 a
+month with Pro (₹299). A plain answer costs 1, a council 4, the full Sabha 7. Pro readers choose the model, which
+multiplies the cost by 1, 3 or 10, and see no advertisements. Failed and reused answers are free. Every number is under
+Dashboard, Controls. Pro is sold through Razorpay once the four `RAZORPAY_` values are set; see DEPLOYMENT.md.
 
 ---
 
@@ -266,12 +276,17 @@ npm run test:watch
 ### Auth
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/auth/signup` | `{ name, email, password }` |
-| POST | `/api/auth/login` | `{ email, password }` |
+| POST | `/api/auth/signup` | `{ name, email, password, remember? }` |
+| POST | `/api/auth/login` | `{ email, password, remember? }` |
+| PATCH, DELETE | `/api/auth/me` | change name or look; delete the account (`{ password }` or `{ email }` as proof) |
+| POST | `/api/auth/password`, `/logout-everywhere`, `/reset` | change it; end other sessions; use a one-time link |
+| GET | `/api/auth/activity`, `/export` | recent sign-ins; everything held about the caller, as a file |
+| DELETE | `/api/auth/identities/<provider>` | disconnect Google or Facebook |
+| POST | `/api/auth/facebook/deletion` | Facebook's signed deletion request |
 | POST | `/api/auth/logout` | requires session |
 | GET | `/api/auth/me` | `{ user: null }` if anonymous |
-| GET | `/api/auth/google` | redirects to Google consent |
-| GET | `/api/auth/facebook` | redirects to Facebook consent |
+| GET | `/api/auth/google` | redirects to Google consent; `?remember=1`, or `?link=1` to connect it to the open account |
+| GET | `/api/auth/facebook` | the same for Facebook |
 
 ### Chat
 | Method | Path | Notes |
@@ -283,15 +298,31 @@ npm run test:watch
 | POST | `/api/chat/feedback` | `{ message_id, rating: "up" \| "down" \| null, comment? }` on one of your own answers |
 | POST | `/api/ingest` | **admins only.** multipart, field `files` (one or many PDFs) |
 
+| GET | `/api/site` | what every page needs: limits, plans, announcement, which providers are on |
+| GET | `/api/chat/search?q=`, `/api/chat/saved` | the caller's own messages |
+| POST | `/api/chat/save` | `{ message_id, saved }` |
+
+### Plans
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/billing` | the plans, and the caller's credits |
+| POST | `/api/billing/checkout`, `/cancel` | start or stop a subscription |
+| POST | `/api/billing/webhook` | Razorpay's signed messages: the only thing that makes somebody Pro |
+
 ### Dashboard (superusers only)
 | Method | Path | Notes |
 |---|---|---|
+| GET | `/api/admin/live`, `/workflow`, `/finance`, `/connections`, `/events` | one for each page of the dashboard |
+| GET, POST | `/api/admin/settings` | read or change the controls |
+| GET, POST, DELETE | `/api/admin/people[/<id>]` | find, change or delete an account |
+| GET, POST | `/api/admin/database[/<table>]` | size, backups and rows; `{ task: "backup" \| "check" \| "optimise" }` |
 | GET | `/api/admin/stats?days=30` | everything on the overview |
 | GET | `/api/admin/sessions?days=&page=&q=&show=` | `show` is `all`, `up`, `down`, `comments` or `distress` |
 | GET | `/api/admin/sessions/<id>` | one session's full transcript with feedback |
 | GET | `/api/admin/export.csv?days=30` | one row per question |
 
-`/api/chat` returns `403 guest_limit_reached` after 5 guest questions and `503 busy` when full. With `stream: true` it
+`/api/chat` returns `403 guest_limit_reached` when a guest has used every question, `429 limit_reached` when an account has no credits left, and
+`503 busy` when full. Requests that change something must come from the site itself (`Origin`), and most routes are rate limited. With `stream: true` it
 sends one JSON object per line: `stage`, `agent` and `token` events, then `done` (the whole answer) or `error`.
 
 `sources` entries look like `{ source_file, page, relevance, passage }`. `relevance` is the cross-encoder's 0–1

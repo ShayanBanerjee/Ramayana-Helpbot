@@ -4,14 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import AuthScreen from "./AuthScreen";
 import api from "./api";
 
-vi.mock("./api", () => ({
-  default: {
-    signup: vi.fn(),
-    login: vi.fn(),
-    googleLoginUrl: "/api/auth/google",
-    facebookLoginUrl: "/api/auth/facebook",
-  },
-}));
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 describe("AuthScreen", () => {
   beforeEach(() => {
@@ -67,7 +60,7 @@ describe("AuthScreen", () => {
     await user.type(screen.getByPlaceholderText(/^password$/i), "supersecret");
     fireEvent.submit(screen.getByPlaceholderText(/^password$/i).closest("form"));
 
-    await waitFor(() => expect(api.login).toHaveBeenCalledWith("user@example.com", "supersecret"));
+    await waitFor(() => expect(api.login).toHaveBeenCalledWith("user@example.com", "supersecret", true));
     await waitFor(() => expect(onAuthed).toHaveBeenCalledWith({ id: 1, name: "Test User", email: "user@example.com" }));
   });
 
@@ -84,23 +77,36 @@ describe("AuthScreen", () => {
     expect(await screen.findByText(/invalid email or password/i)).toBeInTheDocument();
   });
 
-  it("shows an honest notice instead of a broken flow for Instagram", async () => {
+  it("shows only the providers that are set up, and tells them whether to remember", async () => {
     const user = userEvent.setup();
-    render(<AuthScreen onAuthed={vi.fn()} />);
+    const { rerender } = render(<AuthScreen onAuthed={vi.fn()} />);
+    expect(screen.queryByRole("link", { name: /continue with/i })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /continue with instagram/i }));
-    expect(await screen.findByText(/meta folded it into their business api/i)).toBeInTheDocument();
+    rerender(<AuthScreen onAuthed={vi.fn()} providers={{ google: true }} />);
+    const google = screen.getByRole("link", { name: /continue with google/i });
+    expect(google).toHaveAttribute("href", "/api/auth/google?remember=1");
+    expect(screen.queryByRole("link", { name: /continue with facebook/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /remember me/i }));
+    expect(google).toHaveAttribute("href", "/api/auth/google");
   });
 
-  it("points the Google and Facebook buttons at the real backend OAuth routes", () => {
+  it("shows and hides the password", async () => {
     render(<AuthScreen onAuthed={vi.fn()} />);
-    expect(screen.getByRole("link", { name: /continue with google/i })).toHaveAttribute(
-      "href",
-      "/api/auth/google"
-    );
-    expect(screen.getByRole("link", { name: /continue with facebook/i })).toHaveAttribute(
-      "href",
-      "/api/auth/facebook"
-    );
+    const box = screen.getByPlaceholderText(/^password$/i);
+    fireEvent.click(screen.getByRole("button", { name: "Show the password" }));
+    expect(box).toHaveAttribute("type", "text");
+    fireEvent.click(screen.getByRole("button", { name: "Hide the password" }));
+    expect(box).toHaveAttribute("type", "password");
+  });
+
+  it("sets a new password from a one-time link", async () => {
+    const onAuthed = vi.fn();
+    api.resetPassword.mockResolvedValueOnce({ data: { user: { id: 1 } } });
+    render(<AuthScreen onAuthed={onAuthed} gateReason="reset" resetToken="tok" />);
+    const box = screen.getByPlaceholderText("New password");
+    fireEvent.change(box, { target: { value: "a-new-one-9" } });
+    fireEvent.submit(box.closest("form"));
+    await waitFor(() => expect(onAuthed).toHaveBeenCalledWith({ id: 1 }));
+    expect(api.resetPassword).toHaveBeenCalledWith("tok", "a-new-one-9");
   });
 });

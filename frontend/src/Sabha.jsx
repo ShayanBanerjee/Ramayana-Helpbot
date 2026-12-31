@@ -1,27 +1,8 @@
 import React from "react";
-import { Scale, Flower2, Eye, ScrollText, Columns3, Orbit, Compass, Users, Sparkles, Atom, HandHeart, SearchCheck, Network } from "lucide-react";
 import { AGENTS } from "./agentsData";
+import AgentIcon from "./AgentIcon";
 import Room from "./Room";
 import { Picture } from "./pictures";
-
-const ICONS = {
-  nyaya: Scale,
-  maithili: Flower2,
-  atman: Eye,
-  katha: ScrollText,
-  tulana: Columns3,
-  loka: Orbit,
-  sarathi: Compass,
-  vijnana: Atom,
-  bhakta: HandHeart,
-  tarka: SearchCheck,
-  sabha: Network,
-};
-
-export function AgentIcon({ id, size = 16 }) {
-  const Icon = id === "council" ? Users : ICONS[id] || Sparkles;
-  return <Icon size={size} />;
-}
 
 /** Choose who answers: automatic, one specialist, a council of three, or the full Sabha of five. */
 export default function Sabha({ onClose, selected, onSelect, onAsk }) {

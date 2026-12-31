@@ -1,5 +1,6 @@
 import pytest
 
+from src import corpus as c
 from src.retrieval import _tokenize
 from src.vocabulary import bridge
 
@@ -55,7 +56,71 @@ def test_a_personal_dilemma_reaches_the_gita():
     assert bridge("What is the duty of a king?")[2] == []
 
 
+def test_a_personal_choice_reaches_passages_about_choosing():
+    from src import corpus as c
+
+    pages = bridge("I have a hard choice to make between what I want and what others expect of me.")[2]
+    assert (c.GITA, 69) in pages and (c.VALMIKI, 430) in pages
+    assert (c.VALMIKI, 430) not in bridge("Why did Kaikeyi choose Bharata?")[2]
+
+
+def test_kali_is_the_goddess_unless_the_age_is_meant():
+    from src import corpus as c
+
+    assert (c.DEVI_BHAGAVATA, 352) in bridge("Who is Kali?")[2]
+    assert (c.DEVI_BHAGAVATA, 352) not in bridge("What happens in the Kali Yuga?")[2]
+
+
+def test_consolation_is_for_the_grieving_not_for_every_death():
+    from src import corpus as c
+
+    assert (c.VALMIKI, 772) not in bridge("How did Dasharatha die?")[2]
+    assert (c.VALMIKI, 1586) not in bridge("What is a setup in drama?")[2]
+
+
 def test_tara_is_valis_queen_unless_the_question_says_otherwise():
     assert "Vali" in bridge("Who is Tara?")[0]
     assert "Vali" not in bridge("Who is Tara, the wife of Brihaspati?")[0]
     assert bridge("What did Avatara mean?")[2] == []
+
+
+def test_local_legends_reach_the_pages_that_tell_them():
+    from src import corpus as c
+
+    for question, page in {
+        "Why did Rama worship Durga in autumn?": (c.DEVI_BHAGAVATA, 196),
+        "Who is Behula?": (c.DEVI_BHAGAVATA, 735),
+        "What do the scriptures say about Kalighat?": (c.DEVI_BHAGAVATA, 527),
+        "What happened at Gangasagar?": (c.VALMIKI, 204),
+        "Did Dwarka really sink into the sea?": (c.VISHNU_DUTT, 510),
+        "What happens at Gaya?": (c.AGNI, 469),
+        "How was the bridge to Lanka built?": (c.VALMIKI, 1586),
+        "What happens at Ram Setu?": (c.VALMIKI, 1586),
+        "My father died last month and I can't stop crying": (c.VALMIKI, 772),
+    }.items():
+        assert page in bridge(question)[2], question
+
+
+def test_stories_of_the_universe_reach_their_pages():
+    from src import corpus as c
+
+    for question, page in {
+        "In the Yoga Vasishtha, how does Queen Lila find other worlds inside a small house?": (c.YOGA_VASISHTHA, 146),
+        "What do the scriptures say about many universes, and has science found any?": (c.YOGA_VASISHTHA, 151),
+        "What does the Devi Bhagavata say about countless universes in the pores of the Maha Virat?": (c.DEVI_BHAGAVATA, 610),
+        "What happened when King Kakudmin took Revati to Brahma's court?": (c.BHAGAVATA_STUDY, 211),
+        "Why did Vishvamitra create new stars for King Trishanku?": (c.VALMIKI, 260),
+        "What does the Rig Veda's creation hymn say existed before the world?": (c.RIG_VEDA_2, 586),
+    }.items():
+        assert page in bridge(question)[2], question
+    assert (c.YOGA_VASISHTHA, 146) not in bridge("What is the rasa lila of Krishna?")[2]
+
+
+@pytest.mark.parametrize("question, page", [
+    ("Is there a story where time runs differently in heaven?", (c.BHAGAVATA_STUDY, 211)),
+    ("Does time pass more slowly in Brahma's world?", (c.BHAGAVATA_STUDY, 211)),
+    ("Did Rama do right by Sita? Weigh both sides.", (c.UTTARA_KANDA, 180)),
+    ("Was Rama unfair to Sita?", (c.UTTARA_KANDA, 180)),
+])
+def test_everyday_wording_reaches_the_page(question, page):
+    assert page in bridge(question)[2]

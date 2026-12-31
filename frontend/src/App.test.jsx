@@ -4,22 +4,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import App from "./App";
 import api from "./api";
 
-vi.mock("./api", () => ({
-  default: {
-    me: vi.fn(),
-    history: vi.fn(),
-    conversations: vi.fn(),
-    chat: vi.fn(),
-    clearChat: vi.fn(),
-    ingest: vi.fn(),
-    logout: vi.fn(),
-    googleLoginUrl: "/api/auth/google",
-    facebookLoginUrl: "/api/auth/facebook",
-    adminStats: vi.fn(),
-    getAdLevel: vi.fn().mockResolvedValue({ data: { level: 0 } }),
-    setAdLevel: vi.fn(),
-  },
-}));
+vi.mock("./api", async (original) => (await import("./testApi")).mockApi(original));
 
 const USER = { id: 1, name: "Sita Devi", email: "sita@example.com", avatar_url: null };
 
@@ -76,7 +61,7 @@ describe("App", () => {
     expect(await screen.findByTestId("landingGreeting")).toBeInTheDocument();
     expect(api.history).not.toHaveBeenCalled();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Who is Hanuman?" }));
+    fireEvent.click(await screen.findByTitle("Who is Hanuman?")); // under Recent
     expect(await screen.findByText(/hanuman is a devoted vanara/i)).toBeInTheDocument();
     expect(screen.getByText(/91% match/)).toBeInTheDocument();
 
@@ -135,7 +120,7 @@ describe("App", () => {
     const chip = await screen.findByText(/who is hanuman/i);
     await user.click(chip.closest("button"));
 
-    expect(api.chat).toHaveBeenCalledWith(expect.stringMatching(/who is hanuman/i), expect.objectContaining({ conversation_id: expect.any(String) }), expect.any(Function));
+    expect(api.chat).toHaveBeenCalledWith(expect.stringMatching(/who is hanuman/i), expect.objectContaining({ conversation_id: expect.any(String), suggested: true }), expect.any(Function));
     expect(await screen.findByText(/hanuman is rama's devoted companion/i)).toBeInTheDocument();
   });
 
@@ -179,6 +164,8 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByTestId("landingGreeting");
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Look and reading" }));
     const slider = screen.getByRole("slider");
     fireEvent.change(slider, { target: { value: "0.2" } });
 

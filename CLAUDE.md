@@ -14,7 +14,7 @@ Every message is routed by `classify_intent()` before retrieval — small talk g
 off-topic questions get redirected, and only in-scope questions spend a retrieval pass. See `src/rag.py`.
 
 Chat is **not** login-walled: anonymous visitors get a temporary guest session (a cookie, not an account) and
-can ask up to `GUEST_MESSAGE_LIMIT` (5) questions before being asked to sign in; signing in reassigns that
+can ask up to `guest_limit` (5, a dashboard setting) questions before being asked to sign in; signing in reassigns that
 guest session's messages to the new/existing account so the conversation carries over. See "Guest sessions"
 below.
 
@@ -73,10 +73,11 @@ Both servers must be running for the app to work end-to-end (backend on 8080, fr
 - `src/auth.py` (`auth_bp`) — signup/login/logout/me as JSON endpoints (password hashing via
   `werkzeug.security`, already a Flask dependency); `/google` and `/google/callback`, `/facebook` and
   `/facebook/callback` via Authlib, each returning 503 with a message if that provider's client ID isn't
-  configured rather than failing confusingly. OAuth find-or-create is by **email** (`_find_or_create_oauth_user`)
-  — logging in with Google using the same email as an existing local/Facebook account links to that account.
-  Instagram has **no backend route at all** — Meta retired the standalone consumer Instagram login in Dec 2024,
-  so the frontend's Instagram button just shows an explanatory notice instead of hitting a route that would fail.
+  configured rather than failing confusingly. A provider account is matched by its **subject id** (`Identity`), never by
+  email alone: our sign-up doesn't verify addresses, so matching by email let somebody register a stranger's address and wait for
+  them. An existing account is joined when the provider vouches
+  for the address (a password set there before it was verified is then dropped), or when its owner connects it (`?link=1`). Admins must connect it.
+  There is no Instagram login: Meta retired it.
   All four login paths (signup, login, both OAuth callbacks) call `_claim_guest_session_for(user)` right after
   `login_user()` — see "Guest sessions" below.
 - `src/chat.py` (`chat_bp`) — `/health`, `/chat/history`, `/chat` (POST), `/chat/clear`, `/ingest`
@@ -93,8 +94,8 @@ Both servers must be running for the app to work end-to-end (backend on 8080, fr
 Anonymous visitors are **not** shown a login wall. `chat.py`'s `_get_or_create_guest_session()` mints a
 `GuestSession` row and hands the browser an opaque UUID in a plain (non-auth) `guest_id` cookie
 (`GUEST_COOKIE_NAME` / `GUEST_COOKIE_MAX_AGE` = 7 days) the first time they chat. Each `/api/chat` call from
-that cookie increments `GuestSession.message_count`; once it reaches `GUEST_MESSAGE_LIMIT` (5, in
-`src/models.py`), `/api/chat` returns `403 {"error": "guest_limit_reached", "guest": {...}}` instead of
+that cookie increments `GuestSession.message_count`; once it reaches the `guest_limit`
+setting, `/api/chat` returns `403 {"error": "guest_limit_reached", "guest": {...}}` instead of
 processing the question (the question is **not** persisted in this case — the frontend rolls back its
 optimistic UI add to match). Clearing chat (`/chat/clear`) does not reset the quota — `message_count` is only
 ever touched by `/api/chat`.
@@ -162,7 +163,12 @@ special here: the transcript stays on screen, and its conversation id now belong
 ### Model, concurrency and streaming
 - `src/llm.py` is the only door to the model: `get_llm()` returns a client for `LLM_PROVIDER` (openai, ollama, lmstudio,
   llamacpp, vllm) behind one process-wide semaphore. Never construct `ChatOpenAI` elsewhere, and never send
-  `OPENAI_API_KEY` to a local provider.
+  `OPENAI_API_KEY` to a local provider. The default is `gpt-6-luna` with `reasoning_effort=none` (`OPENAI_REASONING_EFFORT`).
+- `src/listener.py` reads who is asking (heavy-heart, child, playful, sceptic, scholar, open) from their own words and sets
+  the tone. Never jokes with a heavy heart. Humour rules are 15 to 17 in `BASE_SYSTEM_PROMPT`.
+- `src/cache.py` reuses answers to opening questions, through the `CachedAnswer` table so every worker shares them. An answer
+  is stored only when the request says `suggested: true`, which `App.jsx`'s `ask()` sends for wording that is ours. Never send
+  it for typed text. The key includes a fingerprint of every file that shapes answers: add new ones to `_SHAPES_ANSWERS`.
 - `rag.answer_question(..., emit=)` reports `stage` / `agent` / `token` events from several threads. `chat.py` runs it on a
   worker thread, streams the events as NDJSON, and saves the answer even if the reader leaves. `chat_slots` sheds load.
 - Things shared between threads are locked for a reason: the embedder and cross-encoder (`retrieval.py`), pdfium
@@ -189,10 +195,13 @@ special here: the transcript stays on screen, and its conversation id now belong
   `passage: null`. Never widen it without checking the licence.
 - Moderation must let violence through as a topic: the epic is a war story, and "Why did Rama kill Bali?" was once
   blocked. Self-harm intent returns `DISTRESS_RESPONSE` with helplines.
-- Frontend: `Granthalaya.jsx` + `libraryData.js` (essays, every quotation checked against its cited page),
+- `frontend/src/legends.json` holds the local legends, read by `Legends.jsx` (through `legendsData.js`) and by
+  `src/legends.py`, which hands the model a legend the question names. `scripture` is what a book records, with a page that was
+  read; `told` is folk tradition. Never move a claim from the second to the first.
+- Frontend: `Landing.jsx` (the start page), `Granthalaya.jsx` + `libraryData.js` (essays, every quotation checked against its cited page),
   `AtmaVichara.jsx` (Who am I?), `Sabha.jsx` (guide picker), `Drishti.jsx` (points of view), `Vijnana.jsx` (science),
-  `CosmicSea.jsx`, `StoryScroll.jsx`, `PuranaLeaves.jsx` (landing scenes), `LiveAnswer.jsx` + `live.js` (progress and streamed text, outside React state), `Manuscript.jsx` (cited passages), `DivineAmbience.jsx`
-  (embers, mandala; respect reduced motion). Manuscript mode is `data-manuscript` on `<html>`.
+  `StoryScroll.jsx` (the painted strip, moved only by the reader), `LiveAnswer.jsx` + `live.js` (progress and streamed text, outside React state), `Manuscript.jsx` (cited passages), `DivineAmbience.jsx`
+  (embers, petals, mandala; respect reduced motion). Manuscript mode is `data-manuscript` on `<html>`.
 
 ### Pictures, feedback, superuser and dashboard
 - `frontend/src/art.json` is the one picture catalogue, read by `libraryData.js` (`ART`) and by `backend/src/art.py`, so
@@ -208,8 +217,37 @@ special here: the transcript stays on screen, and its conversation id now belong
   kind of superuser, or in `ADMIN_EMAILS`; those addresses can't be signed up, since emails aren't verified.
 - `src/admin.py` / `Dashboard.jsx` (lazy-loaded): a session is `(user_id, guest_session_id, conversation_id)`, addressed by
   its first message id. CSV cells go through `_cell()`, because readers write them and spreadsheets run formulas.
-- The landing scenes use CSS scroll timelines inside `@supports` + `prefers-reduced-motion: no-preference`; outside it
-  they must still read as plain pictures. `.chat.isLanding` is a size container, so scenes use `cqw`/`cqh`, not `vw`/`vh`.
+- The start page scrolls at the reader's pace: nothing is pinned or tied to the wheel (scenes that were made it ~19 screens
+  long). Sections settle in once through `useReveal.js` and `data-reveal`. `.chat.isLanding` is a size container, so use
+  `cqw`/`cqh`, not `vw`/`vh`.
+- Rooms are lazy (`ROOMS` in `App.jsx`) and fetched when the page goes idle, so tests must `findBy` what is inside one. Cards
+  the start page shares with rooms live in `cards.jsx`.
+
+### Accounts, plans and money
+- `src/security.py` runs on every request: Origin check on anything that changes state, headers, size limits. Give new public
+  POST routes `@limited(times, seconds)` and read input with `body()` / `text()`. `src/accounts.py` holds sign-in records, reset
+  links, export and deletion: a new table with personal data must be added to both `export` and deletion there.
+- `src/site_settings.py` is the one registry of what the dashboard can change. Add a setting there and the control draws itself.
+- `src/plans.py`: credits. `spend` before the answer, refund if it fails; reused answers are free. Only Pro and admins choose
+  a model (`plans.CHOICES`). `src/ledger.py` tallies tokens per model with `PRICES`: a new model needs its price there.
+- `src/billing.py`: only Razorpay's **signed webhook** makes somebody Pro, never the browser. `src/finance.py` does the sums; a test
+  fails if the default plan's margin drops under 40% with every credit spent.
+- `src/upkeep.py` backs up SQLite with its own backup API. The database page is read-only and never shows password hashes.
+- Every admin action goes in `Event` (the Diary). `/me` never returns more than `to_public_dict()`.
+- Frontend: `stories.js` is one list of every story and gives each its turn by day (`storiesFor`, `turn`); a new kind of story
+  belongs in it. `universeData.js` has the tales of the sky and the scholars' shelf: quotations are checked on their page, and
+  the findings beside them must not be presented as confirming scripture. `Palette.jsx` is ⌘K. `DashPanels.jsx` / `dashParts.jsx`: one
+  series and one colour per chart (the two accents fail a colour-blindness check as a pair), numbers always beside the marks.
+- `data-calm` on `<html>` stops all motion; `data-large` enlarges answers. Animating anything inside an SVG or a `box-shadow` repaints
+  every frame: use `steps()` or an opacity on a pseudo-element, and measure.
+- `deploy/templates/headers.conf` is the site's Content-Security-Policy. `npm run preview` sends the same headers: a new outside
+  host for scripts, fonts or images has to be added there.
+- Tests mock the API with `src/testApi.js`, which covers every function in `api.js` by itself.
+
+### Deployment (`deploy/`)
+- `deploy.sh` runs on the developer's computer, `server.sh` on the server, each step is a file in `steps/`, and nginx and systemd files are
+  templates with `__NAME__` placeholders. Config is `deploy/config.sh` (ignored by git: the repository is public). Run `deploy/test.sh` after any change.
+- Steps must be repeatable. Never call one as `( … ) || die`: bash then ignores `set -e` inside it.
 
 ### Backend tests (`backend/tests/`)
 - `conftest.py` — `app`/`client` fixtures build a fresh `TestConfig` app per test (in-memory SQLite, dropped
@@ -235,8 +273,7 @@ special here: the transcript stays on screen, and its conversation id now belong
   Chat is **not** stored in `localStorage` — it's server-side, listed via `/api/chat/conversations` whenever
   `user` changes; a conversation loads only when opened from "Recent".
   `localStorage` is only used for two device-level UI prefs: `ramayana_helpbot_theme` and `ramayana_helpbot_veil`.
-  `PROMPT_CARDS` defines the landing screen's 4 suggestion chips (a teaser — `promptsOpen` opens the full
-  `<PromptLibrary>`). `shlokasOpen`/`promptsOpen` state render `<ShlokaLibrary>`/`<PromptLibrary>` as full
+  `STARTERS` in `Landing.jsx` holds the start page's 3 suggestion chips; `promptsOpen` opens the full `<PromptLibrary>`. `shlokasOpen`/`promptsOpen` state render `<ShlokaLibrary>`/`<PromptLibrary>` as full
   overlays; both `onAsk` props are just `send(text)` — asking from a card is identical to typing a question,
   it just pre-fills and submits it, so it goes through the same guest-quota/intent-routing/history path as
   anything else. `SOURCE_DISPLAY_NAMES` maps known indexed PDF filenames to a readable citation title (e.g.
@@ -262,21 +299,19 @@ special here: the transcript stays on screen, and its conversation id now belong
   paths: keep them in sync. `main.jsx` fades `#boot` out after React's first paint.
 - `src/AuthScreen.jsx` — login/signup form (client-side validation mirrors the backend's: email regex, 8-char
   password minimum) plus Google/Facebook OAuth buttons (plain `<a href="/api/auth/google">` — a full navigation,
-  not an XHR, since OAuth requires a real browser redirect) and an Instagram button that shows an explanatory
-  notice on click rather than hitting a route that doesn't exist. Accepts `gateReason` (defaults the tab to
+  not an XHR, since OAuth requires a real browser redirect), shown only for providers that `/api/site` says are set up. Accepts `gateReason` (defaults the tab to
   "signup" and shows `.gateBanner` when `"forced"`) and `onCancel` (renders a "Continue as guest" link).
 - Styling is a single global stylesheet (`src/styles.css`), a CSS-custom-property design-token system: light
   values on `:root`, dark overrides under both `@media (prefers-color-scheme: dark)` (system default) and
   `:root[data-theme="dark"]` (explicit toggle) — any new color must be added as a token in both places. Buttons use
   `--button`/`--button-hover`/`--button-text`; text is never under 13px and labels are not uppercase. Two
   accent roles are used consistently — `--accent` (antique temple gold) and `--accent-2` (calming sacred blue,
-  echoing Rama's traditional complexion) — don't add a third. `--font-serif` (system serif stack, no network
-  font) is reserved for ceremonial moments only — landing/auth titles and the devotional epigraph — body and UI
-  chrome stay in `--font` (sans) for legibility.
-- `frontend/public/ramayana-bg.jpg` (page background and landing hero) is a crop of "Rama, Sita, and Lakshmana in the
+  echoing Rama's traditional complexion) — don't add a third. `--font-hand` (Amita, a reed-pen hand in Latin and Devanagari) is for greetings, section headings and blessings;
+  `--font-serif` (Cormorant Garamond) for card titles and quotations; body and UI chrome stay in `--font` (sans).
+- `frontend/public/ramayana-bg.jpg` (landing hero; the page background is its softened copy) is a crop of "Rama, Sita, and Lakshmana in the
   forest", Kangra, c. 1830 (Cleveland Museum of Art, CC0, accession 1989.332). Keep it git-tracked, and confirm any
   replacement is public domain/CC0. Art direction: authentic historical paintings only, nothing film-like.
-- Background art is two separate layers: `.bgArt` (the image, always full strength) and `.bgVeil` (a gradient
+- Background art is two separate layers: `.bgArt` (`ramayana-bg-soft.jpg`, blurred beforehand so nothing is blurred live) and `.bgVeil` (a gradient
   overlay whose `opacity` inline style is driven by the sidebar's background-intensity slider, `veilOpacity`
   state in `App.jsx`) — this is what makes the veil strength independently adjustable rather than baked into
   a single flattened background. `--veil-1/2/3` tokens are fully-opaque solid colors for exactly this reason;
@@ -286,7 +321,7 @@ special here: the transcript stays on screen, and its conversation id now belong
 - `src/Room.jsx` is the shell of every sub-section (banner, Sanskrit title, tabs, back, close, Escape). Build new sections
   in it. `src/pictures.jsx` resolves picture ids: an `art.json` id, or `place:<id>` for `placePhotos.json`. Show `<Credit>`
   with every place photo; the CC BY and BY-SA licences require it.
-- `src/sacredGeography.js` / `src/SacredMap.jsx` (lazy-loaded): 31 places by real latitude and longitude on a Web Mercator map.
+- `src/sacredGeography.js` / `src/SacredMap.jsx` (lazy-loaded): 43 places (Bengal has its own group and zoom) by real latitude and longitude on a Web Mercator map.
   `backend/scripts/make_map.py` draws `public/sacred-map.jpg` and `mapRivers.json` from Natural Earth (public domain, no modern
   borders); `at()` must keep the same projection and bounds. `placesIn("road")` is Rama's road **in narrative order**: Prayag
   comes before Chitrakoot. `layNames()` keeps names off pins and off each other. Distances are straight lines and say so.

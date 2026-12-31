@@ -49,7 +49,7 @@ def test_refresh_builds_bm25_from_vectorstore_corpus():
     vs = FakeVectorstore(docs)
     index = HybridIndex(vs, reranker_model="unused")
     assert index._bm25 is not None
-    assert len(index._corpus_docs) == 2
+    assert index.size == 2
 
 
 def test_refresh_paginates_large_corpora():
@@ -60,7 +60,7 @@ def test_refresh_paginates_large_corpora():
     docs = [_doc(f"Chunk number {i} about the Ramayana.", page=i) for i in range(2500)]
     vs = FakeVectorstore(docs)
     index = HybridIndex(vs, reranker_model="unused")
-    assert len(index._corpus_docs) == 2500
+    assert index.size == 2500
 
 
 def test_refresh_handles_empty_corpus():
