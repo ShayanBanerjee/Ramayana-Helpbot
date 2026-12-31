@@ -9,8 +9,8 @@ from flask import current_app, request
 
 from src.extensions import db
 from src.models import (
-    Event, Feedback, GuestSession, Identity, LoginEvent, Message, Payment, ResetToken, Subscription, UsageCounter,
-    User, utcnow,
+    Discount, Event, Feedback, GuestSession, Identity, LoginEvent, Message, Payment, Redemption, ResetToken, Subscription,
+    UsageCounter, User, Visit, utcnow,
 )
 from src.security import network
 
@@ -95,6 +95,11 @@ def export(user: User) -> dict:
         },
         "sign_ins": [{"time": str(e.created_at), "method": e.method, "device": e.device, "network": e.network}
                      for e in LoginEvent.query.filter_by(user_id=user.id)],
+        "visits": [{"first": str(v.first_seen), "latest": str(v.last_seen), "times": v.times, "device": v.device,
+                    "address": v.address or v.network} for v in Visit.query.filter_by(user_id=user.id)],
+        "gifts": [{"time": str(r.created_at), "code": code} for r, code in db.session.query(Redemption, Discount.code).outerjoin(
+            Discount, Discount.id == Redemption.discount_id).filter(Redemption.user_id == user.id)],
+        "limits": {"asking_paused_until": str(user.restricted_until) if user.is_restricted else None, "own_credits": user.credit_limit},
         "payments": [{"time": str(p.created_at), "amount": p.amount / 100, "refunded": p.refunded / 100, "currency": p.currency}
                      for p in Payment.query.filter_by(user_id=user.id)],
         "messages": [{
@@ -110,7 +115,7 @@ def delete(user: User) -> None:
     law asks a business to keep its accounts."""
     ids = Message.query.filter_by(user_id=user.id).with_entities(Message.id)
     Feedback.query.filter(Feedback.message_id.in_(ids.scalar_subquery())).delete(synchronize_session=False)
-    for model in (Message, Identity, LoginEvent, ResetToken):
+    for model in (Message, Identity, LoginEvent, ResetToken, Visit, Redemption):
         model.query.filter_by(user_id=user.id).delete(synchronize_session=False)
     UsageCounter.query.filter_by(who=f"user:{user.id}").delete(synchronize_session=False)
     GuestSession.query.filter_by(claimed_by_user_id=user.id).delete(synchronize_session=False)

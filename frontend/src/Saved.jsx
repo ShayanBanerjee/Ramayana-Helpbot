@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import api from "./api";
 import Prose from "./Prose";
 import Room from "./Room";
-import { splitFollowUps } from "./answerText";
+import { readAnswer } from "./answerText";
 
 /** Answers the reader chose to keep. */
 export default function Saved({ onOpenConversation, onClose }) {
@@ -19,7 +19,7 @@ export default function Saved({ onOpenConversation, onClose }) {
       <ul className="savedList">
         {items?.map((m) => (
           <li key={m.id}>
-            <Prose>{splitFollowUps(m.content).answer}</Prose>
+            <Prose>{readAnswer(m.content).answer}</Prose>
             <div className="savedActions">
               <button type="button" className="quietBtn" onClick={() => onOpenConversation(m.conversation)}>Open the conversation</button>
               <button type="button" className="quietBtn" onClick={() => api.saveAnswer(m.id, false).then(() => setItems((all) => all.filter((x) => x.id !== m.id))).catch(() => setError(true))}>Remove</button>

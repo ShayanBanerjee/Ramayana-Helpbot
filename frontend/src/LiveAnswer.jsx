@@ -1,9 +1,11 @@
-import React, { useLayoutEffect, useSyncExternalStore } from "react";
+import React, { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { Check, X } from "lucide-react";
 import { live } from "./live";
 import { voiceById } from "./voices";
 import AgentIcon from "./AgentIcon";
-import { splitFollowUps } from "./answerText";
+import { readAnswer } from "./answerText";
+import { QUIET } from "./quietData";
+import { Lenses } from "./Exchange";
 import Prose from "./Prose";
 
 const STAGES = {
@@ -13,6 +15,8 @@ const STAGES = {
   council: () => "Every guide is reading at once",
   weaving: () => "Drawing the voices together",
 };
+// Three lamps, lit one after another.
+const LAMP = { listening: 0, reading: 1, council: 1, writing: 2, weaving: 2 };
 
 const STATES = {
   waiting: () => "Waiting for the books",
@@ -25,6 +29,9 @@ const STATES = {
 /** The answer while it is being made: who is working, on what, and the words as they arrive. */
 export default function LiveAnswer({ scrollRef }) {
   const { stage, passages, agents, text } = useSyncExternalStore(live.subscribe, live.get);
+  const [line] = useState(() => QUIET[Math.floor(Math.random() * QUIET.length)]); // something to read meanwhile
+  // A heading still being typed would flash up and vanish.
+  const { answer, lenses } = readAnswer(text.replace(/\n#[^\n]*$/, "").replace(/^#[^\n]*$/, ""));
 
   useLayoutEffect(() => {
     const el = scrollRef?.current;
@@ -33,9 +40,11 @@ export default function LiveAnswer({ scrollRef }) {
   });
 
   return (
-    <div className="live">
+    <article className={"leaf live" + (answer ? " whole" : "")}>
       <p className="liveStage" role="status">
-        <span className="liveFlame" aria-hidden="true" />
+        <span className="lamps" aria-hidden="true">
+          {[0, 1, 2].map((n) => <i key={n} className={n < LAMP[stage] ? "lit" : n === LAMP[stage] ? "lit now" : ""} />)}
+        </span>
         {(STAGES[stage] || STAGES.listening)(passages)}
       </p>
       {agents.length > 0 && (
@@ -53,11 +62,15 @@ export default function LiveAnswer({ scrollRef }) {
           ))}
         </ul>
       )}
-      {text && (
-        <div className="msgBody liveText">
-          <Prose>{splitFollowUps(text).answer}</Prose>
-        </div>
+      {answer ? (
+        <div className="msgBody liveText"><Prose>{answer}</Prose></div>
+      ) : (
+        <figure className="liveLine">
+          <blockquote>{line.quote}</blockquote>
+          <figcaption>While you wait, from the {line.cite.split(",")[0]}</figcaption>
+        </figure>
       )}
-    </div>
+      <Lenses lenses={lenses} />
+    </article>
   );
 }

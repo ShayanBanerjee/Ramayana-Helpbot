@@ -7,7 +7,7 @@ revenue after GST, since the tax was never ours.
 import math
 from datetime import timedelta
 
-from src import site_settings
+from src import plans, site_settings
 from src.extensions import db
 from src.ledger import cost_usd
 from src.models import Message, ModelUsage, Payment, User, utcnow
@@ -34,6 +34,13 @@ def plan_economics(price: float, credits: int, credit_inr: float) -> dict:
         "typical_profit": round(net - fee - typical, 2), "worst_profit": round(net - fee - worst, 2),
         "typical_margin": _share(net - fee - typical, net), "worst_margin": _share(net - fee - worst, net),
     }
+
+
+def pro_economics(price: float) -> dict:
+    """The Pro plan at this price, with credits at what we planned for. For weighing a discount."""
+    # A stronger model given to Pro as a matter of course costs more a credit; one they choose costs them more credits.
+    credit = ASSUMED_CREDIT_USD * site_settings.get("usd_inr") * plans.CHOICES[site_settings.get("model_pro")].credits
+    return plan_economics(price, site_settings.get("pro_monthly"), credit)
 
 
 def report(days: int) -> dict:
@@ -75,7 +82,7 @@ def report(days: int) -> dict:
     measured = model_cost / answers if answers >= ENOUGH_ANSWERS else None
     credit = measured or ASSUMED_CREDIT_USD * rate
     # The worst case never assumes answers are cheaper than we planned for.
-    plan = plan_economics(site_settings.get("pro_price_inr"), site_settings.get("pro_monthly"), max(credit, ASSUMED_CREDIT_USD * rate))
+    plan = plan_economics(site_settings.get("pro_price_inr"), site_settings.get("pro_monthly"), max(credit, ASSUMED_CREDIT_USD * rate) * plans.CHOICES[site_settings.get("model_pro")].credits)
 
     # What free readers and the server cost has to be earned by subscribers.
     monthly_free = model_cost * 30 / days

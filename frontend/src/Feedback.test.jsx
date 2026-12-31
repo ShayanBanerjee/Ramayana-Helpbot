@@ -59,7 +59,8 @@ const STATS = {
   previous: { questions: 20, sessions: 10, readers: 0, questions_per_session: 2, signups: 0, feedback_up: 0, feedback_down: 0, satisfaction: null },
   guests: { total: 8, reached_limit: 4, signed_up: 2 },
   questions_by_day: { "2026-12-30": 10, "2026-12-31": 20 }, signups_by_day: { "2026-12-30": 0, "2026-12-31": 1 },
-  questions_by_hour: Array.from({ length: 24 }, (_, h) => h),
+  sessions_by_day: { "2026-12-30": 4, "2026-12-31": 6 }, readers_by_day: { "2026-12-30": 3, "2026-12-31": 5 },
+  questions_by_week_hour: Array.from({ length: 168 }, (_, h) => h),
   seconds: { median: 9.2, p95: 21 }, quotes: { checked: 10, missing: 1 },
   intents: [{ name: "ramayana", count: 3 }], modes: [], guides: [{ name: "nyaya", count: 2 }], voices: [], books: [], models: [],
   top_questions: [{ question: "Who is Hanuman?", count: 5 }],
@@ -77,7 +78,7 @@ describe("Dashboard", () => {
         { id: 6, role: "assistant", content: "The son of the wind.", ts: "2026-12-31T01:00:09", meta: { agent: "katha", seconds: 9 }, feedback: { rating: "down", comment: "Say more" } },
       ] },
     });
-    render(<Dashboard onClose={() => {}} adLevel={0} onAdLevelChange={() => {}} />);
+    render(<Dashboard onClose={() => {}} />);
     expect(await screen.findAllByText(/50% more/)).toHaveLength(2); // questions, and questions a session
     expect(screen.getByText("75%")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Who is Hanuman?" }));

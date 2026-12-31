@@ -31,20 +31,19 @@ CHOICES = {c.id: c for c in (
     Choice("deep", "Deep", "The strongest reader, for study and hard comparisons.", "gpt-6.1-terra", 10),
 )}
 MODE_CREDITS = {"council": 4, "sabha": 7}  # model calls each one makes
-MEMORY = {"guest": 6, "member": 6, "pro": 20}  # earlier messages a follow-up question can reach back to
 
 
 def choice_for(user, wanted) -> Choice:
-    """Pro readers choose. Everyone else gets the site's own model, whatever they send."""
+    """Pro readers choose. Everyone else gets their tier's model, whatever they send."""
     if llm_settings().is_local:
         return CHOICES["quick"]
     if user is not None and (user.is_pro or user.is_admin) and wanted in CHOICES:
         return CHOICES[wanted]
-    return CHOICES[site_settings.get("answer_model")]
+    return CHOICES[site_settings.get(f"model_{site_settings.tier_of(user)}")]
 
 
 def price_of(user, wanted, mode) -> int:
-    """If the superuser gives everyone a stronger model, that is a gift: readers pay as for the quick one."""
+    """If the superuser gives a tier a stronger model, that is a gift: readers pay as for the quick one."""
     chosen = choice_for(user, wanted)
     own_choice = user is not None and (user.is_pro or user.is_admin) and wanted == chosen.id
     return (chosen.credits if own_choice else 1) * MODE_CREDITS.get(mode, 1)
@@ -52,11 +51,11 @@ def price_of(user, wanted, mode) -> int:
 
 def _allowance(user):
     """(period, limit, when it starts again)"""
-    now = utcnow()
+    now, own = utcnow(), user.credit_limit
     if user.is_pro:
         following = (now.replace(day=1) + timedelta(days=32)).replace(day=1)
-        return now.strftime("%Y-%m"), site_settings.get("pro_monthly"), datetime(following.year, following.month, 1)
-    return now.strftime("%Y-%m-%d"), site_settings.get("member_daily"), datetime(now.year, now.month, now.day) + timedelta(days=1)
+        return now.strftime("%Y-%m"), own or site_settings.get("pro_monthly"), datetime(following.year, following.month, 1)
+    return now.strftime("%Y-%m-%d"), own or site_settings.get("member_daily"), datetime(now.year, now.month, now.day) + timedelta(days=1)
 
 
 def take(who: str, period: str, amount: int, limit: int) -> bool:

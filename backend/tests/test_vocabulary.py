@@ -115,6 +115,8 @@ def test_stories_of_the_universe_reach_their_pages():
         "What happened when King Kakudmin took Revati to Brahma's court?": (c.BHAGAVATA_STUDY, 211),
         "Why did Vishvamitra create new stars for King Trishanku?": (c.VALMIKI, 260),
         "What does the Rig Veda's creation hymn say existed before the world?": (c.RIG_VEDA_2, 586),
+        "What do the texts say about how the universe began?": (c.UPANISHADS_1, 169),
+        "Who created the world?": (c.VISHNU_DUTT, 19),
     }.items():
         assert page in bridge(question)[2], question
     assert (c.YOGA_VASISHTHA, 146) not in bridge("What is the rasa lila of Krishna?")[2]

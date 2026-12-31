@@ -65,10 +65,35 @@ HUMOUR AND LISTENING
 # Kept last in the prompt, where models heed it best.
 FINAL_CHECK = """\
 Before you reply, check silently: does the first sentence answer the question? If the passages tell a story, have you told
-it properly, in 250 words or more, with its turning point, the words exchanged and the small details, and not summarised it? Is every motive, event and quotation in
+it properly, in {least} words or more, with its turning point, the words exchanged and the small details, and not summarised it? Is every motive, event and quotation in
 the passages above? Is there one concrete scene a reader will remember? Have you cut every sentence that would fit any
-other question equally well? Are "## Answer" and "## You might also ask" both there, with the questions last?
+other question equally well? Are all {count} "##" headings there, worded as asked, with the questions last?
 """
+
+# Words asked for, and the least for a story told properly, by the superuser's choice of length.
+LENGTHS = {"short": ("120-200", 130), "normal": ("220-380", 250), "long": ("380-560", 400)}
+
+# Two ways of thinking beside the answer. The page draws them apart from it (answerText.js knows the headings), because
+# nothing here comes from the books. They must stay thoughts: a finding would need a source, and has one in science.py.
+LENSES = """
+## As a scientist might think
+(2-3 sentences, 35-60 words. Think about the world the story describes, never about the texts: a river, a jump, a crowd, a
+fear, a rumour, a sky. Name one thing in it that a curious person could go and watch, count or try for themselves, and say
+how they would begin and what would fool them. Choose what the question turns on, such as how loyalty shows when it costs
+something, and not the scenery. For example, for one snake whose bite condemned all snakes: that is a sample
+of one, so how many would you have to meet first? Start with the thing itself, not with "a scientist". Do not speak of
+comparing accounts, tellings or claims, or of leaving questions open. It is a way of thinking, not a finding: state no
+result, study, statistic, date or scientist's name. Never suggest the story foresaw science, or that science settles it.)
+
+## In today's life
+(2-3 sentences, 35-60 words. One ordinary situation of this century where the same choice turns up, concrete enough to picture:
+a kitchen, a hospital corridor, a school gate, a bus, a shop, a sickbed, a phone at midnight. Not a meeting, a project or
+a laptop. End on the question it puts to a person. No advice, no moral, no flattery.
+Use no quotation marks in either of these two sections, and repeat nothing from the answer.)
+
+"""
+
+NO_HUMOUR = "For this answer use no humour at all, whatever is said above."
 
 USER_PROMPT_TEMPLATE = """\
 <context>
@@ -81,14 +106,15 @@ User question:
 Reply in exactly this shape, keeping both headings:
 
 ## Answer
-(Your answer: usually 220-380 words, shorter when the question is simple. Spend the length on detail the context holds
+(Your answer: usually {words} words, shorter when the question is simple. Spend the length on detail the context holds
 and most tellings drop: who says it to whom, where they stand, the number, the object, the exact reply, what happens just
 before and just after. If two of the books tell it differently, say how. Never repeat a point to fill space. Include one
 exact quotation if the context holds a line worth hearing. Do not remark on what some other book leaves out.)
-
+{lenses}
 ## You might also ask
-- (three follow-up questions, each under 14 words, that open a new door: one deeper, one from another character's
-  side, one that brings it to the reader's own life)
+- (three follow-up questions in this order, each under 14 words, that open a new door: one deeper, one from another character's
+  side, one that brings it to the reader's own life. The reader presses one to send it to you, so write each as the reader
+  speaking: "What would the Gita say to me when I snap at my children?", never "When have you snapped at someone?")
 """
 
 CONTEXTUALIZE_PROMPT = """\
@@ -244,11 +270,11 @@ Write the council's closing word, using ONLY what the three views say — add no
 Two or three short paragraphs, 120-200 words. Open with the answer the voices jointly support. Then the sharpest point
 where they part, and why. Close on what is left for the reader to decide. Refer to voices by name. Do not declare a
 winner where the disagreement is real, and do not summarise each voice in turn: the reader can already see them.
-
+{lenses}
 ## You might also ask
 - (three open questions, each under 14 words)
 
-Keep both headings exactly as written, each on its own line.
+Keep every heading exactly as written, each on its own line.
 """
 
 

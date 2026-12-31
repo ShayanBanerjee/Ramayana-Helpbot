@@ -63,7 +63,7 @@ describe("App", () => {
 
     fireEvent.click(await screen.findByTitle("Who is Hanuman?")); // under Recent
     expect(await screen.findByText(/hanuman is a devoted vanara/i)).toBeInTheDocument();
-    expect(screen.getByText(/91% match/)).toBeInTheDocument();
+    expect(screen.getByTitle("91% match")).toBeInTheDocument();
 
     // Asking again continues that conversation; "New conversation" leaves it.
     api.chat.mockResolvedValue({ data: { answer: "Yes.", sources: [] } });
@@ -206,7 +206,10 @@ describe("App", () => {
     render(<App />);
 
     await screen.findByTestId("landingGreeting");
+    await user.click(screen.getByTitle("Menu"));
+    expect(document.querySelector(".sidebar")).toHaveClass("open");
     await user.click(screen.getByText(/prompt library/i));
+    expect(document.querySelector(".sidebar")).not.toHaveClass("open"); // or it covers the page on a phone
 
     // "Prompt Library" (and "Who is Hanuman") also appear behind the modal —
     // scope everything to the modal panel to avoid ambiguity.

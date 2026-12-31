@@ -30,7 +30,7 @@ def test_every_dashboard_route_is_closed_to_everyone_else(client):
     assert [client.get(f"/api/admin/{r}").status_code for r in routes] == [401] * 4
     signup(client)
     assert [client.get(f"/api/admin/{r}").status_code for r in routes] == [403] * 4
-    assert client.post("/api/admin/ad-level", json={"level": 1}).status_code == 403
+    assert client.post("/api/admin/settings", json={"ads_guest": 1}).status_code == 403
 
 
 def test_signup_can_neither_ask_for_superuser_nor_take_an_admin_address(app, client):
@@ -131,7 +131,7 @@ def test_stats_count_questions_sessions_and_feedback(app, fake_hybrid_index, fak
     s = admin.get("/api/admin/stats?days=7").get_json()
     assert (s["current"]["questions"], s["current"]["sessions"], s["current"]["readers"]) == (3, 2, 1)
     assert s["current"]["satisfaction"] == 1 and s["previous"]["questions"] == 1
-    assert len(s["questions_by_day"]) == 7 and sum(s["questions_by_day"].values()) == sum(s["questions_by_hour"]) == 3
+    assert len(s["questions_by_day"]) == 7 and sum(s["questions_by_day"].values()) == sum(s["questions_by_week_hour"]) == 3
     assert s["top_questions"][0] == {"question": "Who is Hanuman?", "count": 2}
     assert s["books"] == [{"name": "ramayana.pdf", "count": 3}]
     assert s["seconds"]["median"] is not None and s["unanswered"] == 0
@@ -176,14 +176,6 @@ def test_export_pairs_answers_and_disarms_formulas(app, fake_hybrid_index, fake_
 
 
 # ---------- ad level ----------
-
-
-def test_ad_level(client):
-    assert client.get("/api/admin/ad-level").get_json() == {"level": 0}
-    signup_superuser(client)
-    assert client.post("/api/admin/ad-level", json={"level": 2}).get_json() == {"level": 2}
-    assert client.get("/api/admin/ad-level").get_json() == {"level": 2}
-    assert client.post("/api/admin/ad-level", json={"level": 5}).status_code == 400
 
 
 # ---------- the superuser in .env ----------

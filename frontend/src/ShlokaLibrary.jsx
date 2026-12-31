@@ -38,7 +38,7 @@ function ChantPlayer() {
         ))}
       </div>
       <p className="credit">
-        Devotional chants, not recordings of the verses below. {chant.license}, {chant.attribution}
+        Devotional chants, not recordings of the verses below. {chant.license}, {chant.source ? <a href={chant.source} target="_blank" rel="noreferrer">{chant.attribution}</a> : chant.attribution}
       </p>
       <audio
         ref={audioRef}

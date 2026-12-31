@@ -30,3 +30,36 @@ export function splitFollowUps(text) {
   const answer = [...lines.slice(0, at), ...lines.slice(end)].join("\n").trim();
   return { answer: answer || text, followUps: followUps.filter(Boolean) };
 }
+
+/*
+ * Two reflections stand after the answer under their own headings (LENSES in src/prompts.py). They are
+ * ways of thinking and not from the books, so the page draws them apart: this takes them out.
+ */
+const LENS = [
+  { id: "science", heading: /^#{1,6}\s*\**\s*(?:as|how|what) an? scientist might think.*$/i },
+  { id: "today", heading: /^#{1,6}\s*\**\s*in today['’]?s life.*$/i },
+];
+const ANY_HEADING = /^#{1,2}\s/;
+
+export function readAnswer(text) {
+  const { answer: whole, followUps } = splitFollowUps(text);
+  const kept = [];
+  const lenses = [];
+  let into = kept;
+  for (const line of whole.split("\n")) {
+    const lens = LENS.find((l) => l.heading.test(line.trim()));
+    if (lens) {
+      lenses.push({ id: lens.id, lines: [] });
+      into = lenses[lenses.length - 1].lines;
+    } else {
+      if (into !== kept && ANY_HEADING.test(line)) into = kept;
+      into.push(line);
+    }
+  }
+  return {
+    // The page itself is headed "answer"; the model's own heading would only say it again.
+    answer: kept.join("\n").trim().replace(/^#{1,6}\s*\**answer\**:?\**\s*(?:\n|$)/i, "").trim(),
+    lenses: lenses.map((l) => ({ id: l.id, text: l.lines.join("\n").trim() })).filter((l) => l.text),
+    followUps,
+  };
+}

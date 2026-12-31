@@ -1,4 +1,5 @@
-import React, { useRef } from "react";
+import React, { useRef, useState } from "react";
+import { Atom, BookOpen, Building2 } from "lucide-react";
 import Logo from "./Logo";
 import AdSlot from "./AdSlot";
 import StoryScroll from "./StoryScroll";
@@ -11,6 +12,7 @@ import { PERSONAS } from "./personasData";
 import { LEGENDS } from "./legendsData";
 import { STORIES, storiesFor, turn } from "./stories";
 import { QUIET, QUIET_GROUPS } from "./quietData";
+import { THREE_LAMPS, WHY } from "./lampsData";
 import { SCHOLARS, UNIVERSE } from "./universeData";
 import { SACRED_PLACES, MAP_H, MAP_W, at } from "./sacredGeography";
 import { ART, artUrl, questionOfTheDay } from "./libraryData";
@@ -55,6 +57,48 @@ function MapTeaser({ onClick }) {
   );
 }
 
+/** One line, and three lights to read it by. The same shape as an answer, so a reader knows what to expect of one. */
+function ThreeLamps({ busy, onAsk }) {
+  const [id, setId] = useState(() => turn(THREE_LAMPS, 1)[0].id);
+  const lamp = THREE_LAMPS.find((l) => l.id === id);
+  return (
+    <div className="lamplight">
+      <div className="lampTabs" role="group" aria-label="Choose a line">
+        {THREE_LAMPS.map((l) => <button key={l.id} type="button" aria-pressed={l.id === id} onClick={() => setId(l.id)}>{l.title}</button>)}
+      </div>
+      <div className="lampPage" key={id}>
+        <figure>
+          <figcaption><BookOpen size={18} aria-hidden="true" /> What the book says</figcaption>
+          <blockquote>{lamp.quote.split(" / ").map((part) => <span key={part}>{part}</span>)}</blockquote>
+          <cite>{lamp.cite}</cite>
+        </figure>
+        <section><h3><Atom size={18} aria-hidden="true" /> As a scientist might think</h3><p>{lamp.science}</p></section>
+        <section><h3><Building2 size={18} aria-hidden="true" /> In today's life</h3><p>{lamp.today}</p></section>
+        <button type="button" className="btnPrimary" disabled={busy} onClick={() => onAsk(lamp.ask, { agent: lamp.agent })}>Ask {agentById(lamp.agent).name} about it</button>
+      </div>
+    </div>
+  );
+}
+
+/** What this is for, and what a search engine is still better at. */
+function Why() {
+  return (
+    <>
+      <table className="why">
+        <thead><tr><th scope="col">When you want to know</th><th scope="col">A web search gives you</th><th scope="col">Grantha gives you</th></tr></thead>
+        <tbody>
+          {WHY.map((w) => (
+            <tr key={w.need}><th scope="row">{w.need}</th><td data-label="A web search">{w.search}</td><td data-label="Grantha">{w.here}</td></tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="whyFair">
+        <b>Use a search engine instead</b> for temple timings, travel, news, or any book we don't hold. We can be wrong too, which is why the page is always one press away.
+      </p>
+    </>
+  );
+}
+
 /** The evening sky, with the tales that look up at it. */
 function Sky({ onOpen }) {
   const [lead, ...rest] = turn(UNIVERSE, 3);
@@ -81,7 +125,7 @@ function Sky({ onOpen }) {
  * The start page. `onOpen(to)` opens a room: { entry | section } in the library, { persona },
  * { voices }, { science }, { place }, { legend }, { discover }, { universe }, { quiet }, { atma } or { aura }. `composer` is the question box.
  */
-export default function Landing({ composer, busy, adLevel, featured = [], onAsk, onOpen }) {
+export default function Landing({ composer, busy, adLevel, sponsor, featured = [], onAsk, onOpen }) {
   const page = useRef(null);
   useReveal(page);
   const today = questionOfTheDay();
@@ -123,6 +167,10 @@ export default function Landing({ composer, busy, adLevel, featured = [], onAsk,
         </div>
       </section>
 
+      <Section title="One line, three lamps">
+        <ThreeLamps busy={busy} onAsk={onAsk} />
+      </Section>
+
       <Section title="Stories for today" action={`All ${STORIES.length} stories`} onAction={() => onOpen({ discover: "all" })}>
         <div className="storyGrid">
           {storiesFor(5, featured).map((s, i) => <StoryCard key={s.id} story={s} large={i === 0} onClick={() => onOpen(s.open)} />)}
@@ -131,6 +179,10 @@ export default function Landing({ composer, busy, adLevel, featured = [], onAsk,
 
       <Section title="The Ramayana, unrolled">
         <StoryScroll onOpen={onOpen} />
+      </Section>
+
+      <Section title="Why not just search the web?">
+        <Why />
       </Section>
 
       <Section title="Places and their legends" action={`All ${LEGENDS.length} legends`} onAction={() => onOpen({ legend: null })}>
@@ -160,7 +212,7 @@ export default function Landing({ composer, busy, adLevel, featured = [], onAsk,
         </ul>
       </Section>
 
-      <AdSlot slot="landing" level={adLevel} />
+      <AdSlot slot="landing" level={adLevel} sponsor={sponsor} />
 
       <Section title="A quiet corner" action={`All ${QUIET.length} questions`} onAction={() => onOpen({ quiet: true })}>
         <div className="quietGrid">

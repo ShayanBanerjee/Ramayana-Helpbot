@@ -250,7 +250,7 @@ export default function AuraCleaning({ onClose }) {
         <fieldset disabled={running}>
           <legend>Whose voice</legend>
           <div className="auraVoices">
-            {[{ id: "all", title: "All four, in turn", voice: "A change of voice every few minutes" }, ...CHANTS].map((c) => (
+            {[{ id: "all", title: "All of them, in turn", voice: "A change of voice every few minutes" }, ...CHANTS].map((c) => (
               <label key={c.id} className={"auraVoice" + (choice === c.id ? " active" : "")}>
                 <input type="radio" name="aura-voice" value={c.id} checked={choice === c.id} onChange={() => setChoice(c.id)} />
                 <span><b>{c.title}</b><small>{c.voice}</small></span>
@@ -280,7 +280,12 @@ export default function AuraCleaning({ onClose }) {
       </p>
       <audio ref={audioRef} src={chant.src} preload="none" onEnded={onTrackEnded} />
       <p className="credit auraCredit">
-        {CHANTS.map((c) => `${c.title}: ${c.attribution.replace(/( —|,) via Wikimedia Commons\. Remastered$/, "")}, ${c.license.replace(/ \(.*\)/, "")}`).join(". ")}. All from Wikimedia Commons. The recordings were cleaned and levelled for Grantha.
+        {CHANTS.map((c) => {
+          const line = `${c.title}: ${c.attribution.replace(/( —|,) via Wikimedia Commons\. Remastered$/, "")}, ${c.license.replace(/ \(.*\)/, "")}. `;
+          return c.source ? <a key={c.id} href={c.source} target="_blank" rel="noreferrer">{line}</a> : line;
+        })}
+        All from Wikimedia Commons. The recordings were cleaned and levelled for Grantha, and our copies of the{" "}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA</a> ones carry the same licence.
       </p>
     </Room>
   );

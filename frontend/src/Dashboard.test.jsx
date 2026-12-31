@@ -14,7 +14,10 @@ const PERSON = {
 };
 
 describe("People", () => {
-  beforeEach(() => api.adminPeople.mockResolvedValue({ data: { total: 1, pages: 1, people: [PERSON] } }));
+  beforeEach(() => {
+    api.adminPeople.mockResolvedValue({ data: { total: 1, pages: 1, people: [PERSON] } });
+    api.adminPerson.mockResolvedValue({ data: { by_day: {}, guides: [], up: 0, down: 0, sessions: [], visits: [], paid: 0 } });
+  });
 
   it("gives Pro and shows a one-time link", async () => {
     render(<People />);

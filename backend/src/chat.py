@@ -12,7 +12,7 @@ from flask_login import current_user
 from sqlalchemy import func
 from werkzeug.utils import secure_filename
 
-from src import accounts, cache, ledger, plans, site_settings
+from src import accounts, billing, cache, discounts, gate, ledger, plans, site_settings
 from src.extensions import db, oauth
 from src.llm import explain_failure
 from src.models import GUEST_COOKIE_NAME, Feedback, GuestSession, Message, User, utcnow
@@ -61,7 +61,7 @@ def _get_or_create_guest_session():
     gs = load_guest_session()
     if gs is not None:
         return gs, False
-    gs = GuestSession(id=uuid.uuid4().hex)
+    gs = GuestSession(id=uuid.uuid4().hex, address_key=address_key())
     db.session.add(gs)
     db.session.commit()
     return gs, True
@@ -70,9 +70,15 @@ def _get_or_create_guest_session():
 @chat_bp.get("/site")
 def site():
     """What every page needs to know before anything else."""
-    pro = current_user.is_authenticated and current_user.is_pro
+    reader = current_user if current_user.is_authenticated else None
+    gate.note_visit(reader.id if reader else 0)
+    tier = site_settings.tier_of(reader)
+    sale = discounts.sale() if billing.ready() else None
     return jsonify({
-        "ad_level": 0 if pro else site_settings.get("ad_level"),
+        "ad_level": site_settings.get(f"ads_{tier}"),
+        "sponsor": {"text": site_settings.get("sponsor_text"), "link": site_settings.get("sponsor_link")},
+        "councils": site_settings.get(f"council_{tier}"),
+        "sale": {"percent": sale.percent, "until": sale.until.isoformat() if sale.until else None} if sale else None,
         "announcement": site_settings.get("announcement"),
         "featured": [i for i in site_settings.get("featured").split(",") if i],
         "paused": site_settings.get("maintenance"),
@@ -352,6 +358,14 @@ def chat():
         return jsonify({"error": "paused", "message": "Grantha is resting for a little while. The library, the map and the "
                                                       "legends are all open; questions will be back soon."}), 503
 
+    if gate.closed_to(reader):
+        return gate.refusal()
+    mode = payload.get("mode")
+    mode = mode if mode in plans.MODE_CREDITS else None
+    tier = site_settings.tier_of(reader)
+    if mode and not site_settings.get(f"council_{tier}") and not (reader and reader.is_admin):
+        return jsonify({"error": "plan_needed", "message": "Councils and the full Sabha aren't part of your plan. Any single guide will gladly answer."}), 403
+
     slots = current_app.extensions["chat_slots"]
     if not slots.acquire(blocking=False):
         resp = jsonify({"error": "busy", "message": "Many readers are asking at once. Please try again in a moment."})
@@ -361,8 +375,6 @@ def chat():
     streaming = False
     try:
         new_guest_cookie = guest_id = receipt = None
-        mode = payload.get("mode")
-        mode = mode if mode in plans.MODE_CREDITS else None
         if reader:
             owner = {"user_id": reader.id}
             price = plans.price_of(reader, payload.get("model"), mode)
@@ -399,7 +411,7 @@ def chat():
         if conversation:
             earlier = earlier.filter_by(conversation_id=conversation)
         recent = earlier.order_by(Message.created_at.desc(), Message.id.desc()).limit(
-            plans.MEMORY["pro" if reader and reader.is_pro else "member"]).all()
+            site_settings.get(f"memory_{tier}")).all()
         history = [{"role": m.role, "content": m.content} for m in reversed(recent)]
 
         db.session.add(Message(role="user", content=question, conversation_id=conversation, **owner))
@@ -414,6 +426,8 @@ def chat():
                 "council": mode == "council",
                 "full_sabha": mode == "sabha",
                 "model": plans.choice_for(reader, payload.get("model")).model,
+                "style": {"lenses": site_settings.get("lenses"), "length": site_settings.get("answer_length"),
+                          "humour": site_settings.get("humour")},
             },
         }
         if payload.get("stream"):

@@ -16,9 +16,10 @@ It is written for believers and non-believers. Nobody is asked to take anything 
 | **Granthalaya** | Illustrated stories and essays: the hard episodes of the epic, the origins of its characters, and tales from the Puranas such as the descent of the Ganga and Bali's three steps of land. |
 | **Paintings** | 52 public-domain works, mostly court miniatures of the 17th to 19th centuries. Answers show one when it depicts the scene being told. |
 | **Who am I?** | A guided inquiry through the five sheaths of Vedanta. |
+| **A shaped answer** | The answer from the books, then two short reflections set apart from it: how a scientist might think about it, and where it turns up in life today. Below them, three questions to go on with and every cited page, grouped by book. A line you like can be saved as a picture. |
 | **Questions to sit with** | The quiet corner: 18 questions about the self, dreams, other universes and the Nagas, each answered from a page you can look up. |
 | **Manuscript mode** | Read the cited passages as palm leaves. |
-| **Also** | A shloka library, a map of Rama's road with photographs of 31 real places, a prompt library, and chanting sessions. |
+| **Also** | A shloka library, a map of Rama's road with photographs of 31 real places, a prompt library, and chanting sessions, with three Samaveda recordings. |
 
 Visitors can ask 5 questions without an account. A reload always opens a clean page, with earlier conversations under
 "Recent".
@@ -113,10 +114,14 @@ the full list (embeddings/reranker model, retrieval tuning, accounts/session con
 ### Dashboard and superuser
 A superuser sees **Dashboard** in the sidebar: questions, sessions and readers against the period before, busiest hours,
 the guides, characters and books in use, answer times, quotation checks, feedback, and guests who became members.
-**People** gives Pro, makes a one-time password link, signs somebody out, or closes and deletes an account. **Workflow**
+**People** shows guests as one row that opens into addresses, devices and conversations; it gives Pro or a personal
+number of credits, makes a one-time password link, signs somebody out, pauses their questions, or closes and deletes an account, one at a
+time or many together. **Restrictions** stops an address or network from asking and making accounts; it can still read.
+**Tiers** sets questions, advertisements, model, councils and memory for guests, members and Pro, separately or alike.
+**Discounts** makes sales, codes and gifts of free days, and shows the margin each would leave. **Workflow**
 times each step of an answer and lists what failed. **Finance** adds up income, tax, fees, model and server cost, and
-shows the margin on Pro. **Stories** pins what leads the start page. **Controls** changes limits, prices, the model, the
-announcement and advertisements at once, without a restart. **Database** backs up, checks and tidies it, and shows its
+shows the margin on Pro. **Stories** pins what leads the start page. **Controls** changes prices, the announcement,
+the sponsor's message and the style of answers at once, without a restart. **Database** backs up, checks and tidies it, and shows its
 tables read-only. **Connections** says which keys are missing, and **Diary** records every use of these powers.
 **Sessions** lists every visit and opens it from the first question to the last, with the reader's feedback beside each
 answer. **Spreadsheet** exports it all as CSV.
@@ -169,7 +174,7 @@ exactly one owner — a user or a guest session, never both/neither).
 Reading is open to everybody. Asking uses credits: 5 questions as a guest, 20 credits a day with a free account, 2,000 a
 month with Pro (₹299). A plain answer costs 1, a council 4, the full Sabha 7. Pro readers choose the model, which
 multiplies the cost by 1, 3 or 10, and see no advertisements. Failed and reused answers are free. Every number is under
-Dashboard, Controls. Pro is sold through Razorpay once the four `RAZORPAY_` values are set; see DEPLOYMENT.md.
+Dashboard, Tiers. Pro is sold through Razorpay once the four `RAZORPAY_` values are set; see DEPLOYMENT.md.
 
 ---
 
@@ -307,7 +312,8 @@ npm run test:watch
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/billing` | the plans, and the caller's credits |
-| POST | `/api/billing/checkout`, `/cancel` | start or stop a subscription |
+| POST | `/api/billing/checkout`, `/cancel` | start (`{ price, code? }`, the price the reader saw) or stop a subscription |
+| POST | `/api/billing/code` | `{ code }`: tells what it takes off, or gives its free days |
 | POST | `/api/billing/webhook` | Razorpay's signed messages: the only thing that makes somebody Pro |
 
 ### Dashboard (superusers only)
@@ -317,13 +323,18 @@ npm run test:watch
 | GET, POST | `/api/admin/settings` | read or change the controls |
 | GET, POST, DELETE | `/api/admin/people[/<id>]` | find, change or delete an account |
 | GET, POST | `/api/admin/database[/<table>]` | size, backups and rows; `{ task: "backup" \| "check" \| "optimise" }` |
+| POST | `/api/admin/people/bulk` | `{ ids, action, days? }` |
+| GET | `/api/admin/audience`, `/guests` | who asks, by tier; guests by address |
+| GET, DELETE | `/api/admin/guests/<key>` | one address, or what it wrote |
+| GET, POST, DELETE | `/api/admin/restrictions[/<id>]` | addresses that may not ask |
+| GET, POST | `/api/admin/discounts[/…]` | sales, codes and gifts; `/outlook` gives the margin |
 | GET | `/api/admin/stats?days=30` | everything on the overview |
 | GET | `/api/admin/sessions?days=&page=&q=&show=` | `show` is `all`, `up`, `down`, `comments` or `distress` |
 | GET | `/api/admin/sessions/<id>` | one session's full transcript with feedback |
 | GET | `/api/admin/export.csv?days=30` | one row per question |
 
-`/api/chat` returns `403 guest_limit_reached` when a guest has used every question, `429 limit_reached` when an account has no credits left, and
-`503 busy` when full. Requests that change something must come from the site itself (`Origin`), and most routes are rate limited. With `stream: true` it
+`/api/chat` returns `403 guest_limit_reached` when a guest has used every question, `429 limit_reached` when an account has no credits left, `403 restricted` when a superuser has paused the
+reader or the address, and `503 busy` when full. Requests that change something must come from the site itself (`Origin`), and most routes are rate limited. With `stream: true` it
 sends one JSON object per line: `stage`, `agent` and `token` events, then `done` (the whole answer) or `error`.
 
 `sources` entries look like `{ source_file, page, relevance, passage }`. `relevance` is the cross-encoder's 0–1

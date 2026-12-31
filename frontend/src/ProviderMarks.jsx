@@ -28,6 +28,7 @@ export const PROVIDERS = [
 export const AUTH_ERRORS = {
   google_no_email: "Google didn't share an email address, so there is nothing to sign you in with. Please use your email and a password.",
   facebook_no_email: "Facebook didn't share an email address, so there is nothing to sign you in with. Please use your email and a password.",
+  restricted: "New accounts can't be made from this network. If this is a mistake, write to us from the Contact page.",
   cancelled: "You came back without finishing, so nothing has changed.",
   failed: "That sign-in didn't go through. Please try again, or use your email.",
   sign_in_first: "You already have an account with that email. Sign in with your password, then connect Facebook in Settings.",

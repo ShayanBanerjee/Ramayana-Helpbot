@@ -43,16 +43,13 @@ import AdSlot from "./AdSlot";
 import Landing from "./Landing";
 import Logo, { Brand } from "./Logo";
 import AgentIcon from "./AgentIcon";
-import Prose from "./Prose";
-import Feedback from "./Feedback";
+import { Answer, Question } from "./Exchange";
+import { displaySourceName } from "./sourceNames";
 import LiveAnswer from "./LiveAnswer";
 import { live } from "./live";
-import { voiceById } from "./voices";
-import { splitFollowUps } from "./answerText";
 import { Embers } from "./DivineAmbience";
 import { agentById } from "./agentsData";
 import { personaById } from "./personasData";
-import AnswerActions from "./AnswerActions";
 import { AUTH_ERRORS } from "./ProviderMarks";
 
 // Each room is its own download, fetched when the page has gone quiet, so the first screen stays light.
@@ -107,164 +104,10 @@ function arrival() {
 const newConversationId = () =>
   globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
 
-function nowTs(iso) {
-  // The server stores UTC and sends it without a zone, which JavaScript would read as local time.
-  const d = iso ? new Date(/Z$|[+-]\d\d:\d\d$/.test(iso) ? iso : iso + "Z") : new Date();
-  return d.toLocaleString();
-}
-
-function relevanceTier(score) {
-  if (typeof score !== "number") return "mid";
-  if (score >= 0.55) return "high";
-  if (score >= 0.3) return "mid";
-  return "low";
-}
-
-// Friendly display names for known indexed texts — falls back to a cleaned
-// up version of the raw filename for anything not in this list (uploaded
-// PDFs, future additions), so a technical .pdf filename never has to be
-// the primary thing the user reads in a citation.
-const SOURCE_DISPLAY_NAMES = {
-  "valmiki_ramayana_griffith.pdf": "Valmiki Ramayana (Griffith)",
-  "bhagavad_gita_telang.pdf": "Bhagavad Gita (Telang)",
-  "vishnu_purana_dutt.pdf": "Vishnu Purana (Dutt)",
-  "ramcharitmanas_growse.pdf": "Ramcharitmanas (Growse)",
-  "markandeya_purana_dutt.pdf": "Markandeya Purana (Dutt)",
-  "upanishads_max_muller_vol1.pdf": "The Upanishads, Vol. 1 (Müller)",
-  "devi_bhagavata_purana.pdf": "Devi Bhagavata Purana (Vijnanananda)",
-  "garuda_puranam_dutt.pdf": "Garuda Purana (Dutt)",
-  "agni_puranam_dutt.pdf": "Agni Purana (Dutt)",
-  "srimad_bhagavatam_dutt.pdf": "Srimad Bhagavatam (Dutt)",
-  "ramayana_uttara_kandam_dutt.pdf": "Valmiki Ramayana, Uttara Kanda (Dutt)",
-  "adhyatma_ramayana_baijnath.pdf": "Adhyatma Ramayana (Baij Nath)",
-  "uttara_rama_charita_belvalkar.pdf": "Bhavabhuti's Uttara Rama Charita (Belvalkar)",
-  "bhagavata_purana_study_sinha.pdf": "A Study of the Bhagavata Purana (Sinha)",
-  "upanishads_max_muller_vol2.pdf": "The Upanishads, Vol. 2 (Müller)",
-  "vedanta_sutras_shankara_thibaut_part1.pdf": "Vedanta Sutras with Shankara, Part 1 (Thibaut)",
-  "vedanta_sutras_shankara_thibaut_part2.pdf": "Vedanta Sutras with Shankara, Part 2 (Thibaut)",
-  "vivekachudamani_madhavananda.pdf": "Vivekachudamani (Madhavananda)",
-  "mandukya_gaudapada_dvivedi.pdf": "Mandukya Upanishad with Gaudapada (Dvivedi)",
-  "laghu_yoga_vasishtha_aiyer.pdf": "Laghu Yoga Vasishtha (Aiyer)",
-  "jnana_yoga_vivekananda.pdf": "Jnana Yoga (Vivekananda)",
-  "atma_bodha_taylor.pdf": "Prabodha Chandrodaya & Atma Bodha (Taylor)",
-  "padma_purana.pdf": "Padma Purana",
-  "shiva_purana_shastri_part1.pdf": "Shiva Purana, Part 1 (Shastri)",
-  "rigveda_griffith_vol1.pdf": "Rig Veda, Vol. 1 (Griffith)",
-  "rigveda_griffith_vol2.pdf": "Rig Veda, Vol. 2 (Griffith)",
-};
-
-function displaySourceName(fileName) {
-  if (!fileName) return "unknown";
-  if (SOURCE_DISPLAY_NAMES[fileName]) return SOURCE_DISPLAY_NAMES[fileName];
-  return fileName.replace(/\.pdf$/i, "").replace(/[_-]+/g, " ");
-}
-
-/**
- * Reveals an answer that arrived all at once (small talk, a redirect, or a server that doesn't
- * stream) a few words at a time. Streamed answers and loaded history pass animate=false. The
- * effect must stay idempotent (schedule fresh, always clear on cleanup) rather than guard itself
- * with a "did this already start" ref: StrictMode's mount, cleanup, mount replay would clear the
- * first interval and the guard would stop a second, leaving the text at zero characters.
- */
-function AnimatedMarkdown({ text, animate }) {
-  const [visibleChars, setVisibleChars] = useState(animate ? 0 : text.length);
-  const [done, setDone] = useState(!animate);
-
-  useEffect(() => {
-    if (!animate) return;
-    setVisibleChars(0);
-    setDone(false);
-    // Reveal a few words per tick rather than one, so long answers don't
-    // drag the "generating" feel out well past when a reader has already
-    // caught up to the visible text.
-    const WORDS_PER_TICK = 3;
-    const tokens = text.split(/(\s+)/);
-    let i = 0;
-    let charCount = 0;
-    const interval = setInterval(() => {
-      if (i >= tokens.length) {
-        clearInterval(interval);
-        setDone(true);
-        return;
-      }
-      for (let n = 0; n < WORDS_PER_TICK && i < tokens.length; n++) {
-        charCount += tokens[i].length;
-        i++;
-      }
-      setVisibleChars(charCount);
-    }, 28);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text, animate]);
-
-  const skip = () => {
-    if (!animate || done) return;
-    setVisibleChars(text.length);
-    setDone(true);
-  };
-
-  return (
-    <div onClick={skip} title={animate && !done ? "Click to show the full answer" : undefined}>
-      <Prose>{animate && !done ? text.slice(0, visibleChars) : text}</Prose>
-    </div>
-  );
-}
-
 function initials(name) {
   if (!name) return "?";
   const parts = name.trim().split(/\s+/);
   return ((parts[0]?.[0] || "") + (parts[1]?.[0] || "")).toUpperCase() || name[0].toUpperCase();
-}
-
-/** The voices behind a council or Sabha answer, one at a time. */
-function CouncilViews({ views }) {
-  const [active, setActive] = useState(0);
-  return (
-    <div className="council">
-      <div className="councilTabs">
-        {views.map((v, i) => (
-          <button
-            key={v.agent}
-            type="button"
-            className={"councilTab" + (i === active ? " active" : "")}
-            aria-pressed={i === active}
-            onClick={() => setActive(i)}
-          >
-            <AgentIcon id={v.agent} size={15} />
-            {voiceById(v.agent)?.name || v.agent}
-          </button>
-        ))}
-      </div>
-      <div className="councilView" key={active}>
-        <p className="councilRole">{voiceById(views[active].agent)?.role}</p>
-        <Prose>{views[active].view}</Prose>
-      </div>
-    </div>
-  );
-}
-
-/** Whether the lines quoted in an answer were found, word for word, in the passages it was written from. */
-function QuoteCheck({ quotes }) {
-  if (!quotes?.checked) return null;
-  const missing = quotes.missing || [];
-  if (!missing.length) {
-    return (
-      <p className="quoteCheck ok">
-        <ShieldCheck size={14} />
-        {quotes.checked === 1 ? "The quotation was" : `All ${quotes.checked} quotations were`} found in the source passages
-      </p>
-    );
-  }
-  return (
-    <details className="quoteCheck warn">
-      <summary>
-        <ShieldAlert size={14} />
-        {missing.length} of {quotes.checked} {quotes.checked === 1 ? "quotation" : "quotations"} not found word for word
-      </summary>
-      <p>Treat this wording as a paraphrase, and check the cited pages:</p>
-      <ul>{missing.map((q) => <li key={q}>{q}</li>)}</ul>
-    </details>
-  );
 }
 
 export default function App() {
@@ -312,6 +155,7 @@ export default function App() {
   conversationRef.current ??= newConversationId();
   const chatRef = useRef(null);
   const fileInputRef = useRef(null);
+  const boxRef = useRef(null);
 
   useEffect(() => {
     api
@@ -383,6 +227,14 @@ export default function App() {
     }
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    // The box grows with what is written in it, up to the height the stylesheet allows.
+    const box = boxRef.current;
+    if (!box) return;
+    box.style.height = "auto";
+    if (box.scrollHeight) box.style.height = `${box.scrollHeight}px`;
+  }, [question, chat.length === 0]);
 
   useEffect(() => {
     localStorage.setItem(VEIL_KEY, String(veilOpacity));
@@ -538,7 +390,7 @@ export default function App() {
         setQuestion(text); // hand the unanswered question back so it isn't lost
         return;
       }
-      if (["limit_reached", "paused", "busy"].includes(data?.error)) {
+      if (["limit_reached", "paused", "busy", "restricted", "plan_needed"].includes(data?.error)) {
         setChat((prev) => prev.slice(0, -1)); // the question was never taken, so hand it back
         setQuestion(text);
         setStatus({ type: "bad", text: data.message });
@@ -552,6 +404,12 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  };
+
+  // From "In today's life" under an answer: the reader's own case, in their own words.
+  const bringOwn = () => {
+    setQuestion("This reminds me of something in my own life: ");
+    boxRef.current?.focus();
   };
 
   const uploadPdfs = async (files) => {
@@ -633,13 +491,20 @@ export default function App() {
             <Paperclip size={17} />
           </button>
         )}
-        <input
+        <textarea
+          ref={boxRef}
+          rows={1}
           className="input"
+          aria-label="Your question"
+          maxLength={4000}
           placeholder={busy ? "Working..." : "Ask about Rama, Sita, dharma, the Self..."}
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") send();
+            // Enter sends and Shift+Enter starts a line. While a word is being composed (Hindi, Bengali), Enter only accepts it.
+            if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            send();
           }}
           disabled={busy}
         />
@@ -733,7 +598,7 @@ export default function App() {
 
       <div className="app">
         {sidebarOpen && <div className="sidebarBackdrop" onClick={() => setSidebarOpen(false)} />}
-        <aside className={"sidebar" + (sidebarOpen ? " open" : "")}>
+        <aside className={"sidebar" + (sidebarOpen ? " open" : "")} onClick={(e) => e.target.closest(".navItem, .recentItem") && setSidebarOpen(false)}>
           <div className="brand">
             <div className="brandTitle">
               <Brand size={42} />
@@ -861,6 +726,7 @@ export default function App() {
             <button className="navItem" onClick={() => setRoom({ plans: true })}>
               <HandCoins size={18} />
               Plans
+              {site.sale && user?.plan !== "pro" && <i className="proMark">{site.sale.percent}% off</i>}
             </button>
             <button className="navItem" onClick={() => setContactOpen(true)}>
               <Mail size={18} />
@@ -884,7 +750,7 @@ export default function App() {
             </p>
           </nav>
 
-          <AdSlot slot="sidebar" level={site.ad_level} />
+          <AdSlot slot="sidebar" level={site.ad_level} sponsor={site.sponsor} />
 
           <div className="sidebarFooter">
             <button className="themeToggle" onClick={toggleTheme}>
@@ -948,145 +814,21 @@ export default function App() {
 
           <div className={"chat" + (isLanding ? " isLanding" : "")} ref={chatRef}>
             {isLanding ? (
-              <Landing composer={renderComposer("landing")} busy={busy} adLevel={site.ad_level} featured={site.featured} onAsk={ask} onOpen={openRoom} />
+              <Landing composer={renderComposer("landing")} busy={busy} adLevel={site.ad_level} sponsor={site.sponsor} featured={site.featured} onAsk={ask} onOpen={openRoom} />
             ) : (
               <div className="chatColumn">
-                {chat.map((m, idx) => {
-                  const { answer, followUps } =
-                    m.role === "assistant" ? splitFollowUps(m.content) : { answer: m.content, followUps: [] };
-                  const voice = voiceById(m.meta?.persona || m.meta?.agent);
-                  return (
-                  <div key={idx} className={"row " + (m.role === "user" ? "user" : "assistant")}>
-                    <div className={"avatar " + (m.role === "user" ? "user" : "assistant")}>
-                      {m.role === "user" ? <UserIcon size={15} /> : <Logo size={34} />}
-                    </div>
-                    <div className={"bubble " + (m.role === "user" ? "user" : "assistant")}>
-                      <div className="meta">
-                        <span className="metaWho">
-                          {m.role === "user" ? (user?.name || "You") : "Grantha"}
-                          {m.role === "assistant" && (m.meta?.council || voice) && (
-                            <span className="agentBadge">
-                              <AgentIcon id={m.meta.council ? "council" : voice.id} size={12} />
-                              {m.meta.council
-                                ? m.meta.council.length > 3 ? "Full Sabha" : "Council"
-                                : voice.id === "ishvara" ? "The divine voice, as scripture gives it" : voice.name}
-                            </span>
-                          )}
-                        </span>
-                        <span className="metaRight">
-                          {m.role === "assistant" && Array.isArray(m.sources) && m.sources.length > 0 && (
-                            <span
-                              className="groundedBadge"
-                              title="This answer is drawn from the passages listed below it"
-                            >
-                              <BookMarked size={11} /> Grounded · {m.sources.length}{" "}
-                              {m.sources.length === 1 ? "passage" : "passages"}
-                            </span>
-                          )}
-                          <span>{nowTs(m.ts)}</span>
-                        </span>
-                      </div>
-
-                      {m.role === "assistant" && m.meta?.council?.length > 0 && <CouncilViews views={m.meta.council} />}
-
-                      <div className="msgBody">
-                        {m.role === "assistant" ? (
-                          <AnimatedMarkdown text={answer} animate={m.animate} />
-                        ) : (
-                          <div>{m.content}</div>
-                        )}
-                      </div>
-
-                      {m.role === "assistant" && <QuoteCheck quotes={m.meta?.quotes} />}
-                      {m.meta?.science?.length > 0 && (
-                        <p className="scienceLinks">
-                          <Atom size={14} /> Research mentioned:{" "}
-                          {m.meta.science.map((n) => (
-                            <a key={n.id} href={n.url} target="_blank" rel="noreferrer">{n.source}</a>
-                          ))}
-                        </p>
-                      )}
-
-                      {m.role === "assistant" && followUps.length > 0 && (
-                        <div className="followUps">
-                          <b>
-                            <Sparkles size={12} /> You might also ask
-                          </b>
-                          <div className="followUpList">
-                            {followUps.map((q, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                className="followUpChip"
-                                disabled={busy}
-                                onClick={() => send(q, m.meta?.persona ? { persona: m.meta.persona } : {})}
-                              >
-                                {q}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-
-                      {m.role === "assistant" && Array.isArray(m.sources) && m.sources.length > 0 && (
-                        <div className="sources">
-                          <div className="sourcesHead">
-                            <b>Referenced in the text</b>
-                            <button
-                              type="button"
-                              className="openPothi"
-                              onClick={() => setLeaves({ sources: m.sources, startAt: 0 })}
-                            >
-                              <ScrollText size={13} /> Open the manuscript
-                            </button>
-                          </div>
-                          <ul className="sourceList">
-                            {m.sources.map((s, i) => {
-                              const tier = relevanceTier(s.relevance);
-                              return (
-                                <li key={i} className="sourceItem">
-                                  <button
-                                    type="button"
-                                    className="sourceOpen"
-                                    title="Read this passage"
-                                    onClick={() => setLeaves({ sources: m.sources, startAt: i })}
-                                  >
-                                    <span className="sourceFile">{displaySourceName(s.source_file)}</span>{" "}
-                                    <span>— page {String(s.page ?? "unknown")}</span>
-                                  </button>
-                                  {typeof s.relevance === "number" && (
-                                    <span className={"relevancePill " + tier}>
-                                      {s.relevance === 1 ? "Key passage" : `${Math.round(s.relevance * 100)}% match`}
-                                    </span>
-                                  )}
-                                </li>
-                              );
-                            })}
-                          </ul>
-                        </div>
-                      )}
-
-                      {m.role === "assistant" && m.id && (
-                        <div className="answerFoot">
-                          <Feedback key={m.id} messageId={m.id} initial={m.feedback} />
-                          <AnswerActions message={m} text={answer} />
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  );
-                })}
-
-                {busy && (
-                  <div className="row assistant">
-                    <div className="avatar assistant">
-                      <Logo size={34} />
-                    </div>
-                    <div className="bubble assistant">
-                      <LiveAnswer scrollRef={chatRef} />
-                    </div>
-                  </div>
+                {chat.map((m, idx) =>
+                  m.role === "user" ? (
+                    <Question key={idx} message={m} />
+                  ) : (
+                    <Answer
+                      key={idx} message={m} asked={chat[idx - 1]?.role === "user" ? chat[idx - 1].content : ""} busy={busy}
+                      onAsk={send} onLeaf={(startAt) => setLeaves({ sources: m.sources, startAt })} onOwn={bringOwn}
+                    />
+                  ),
                 )}
+
+                {busy && <LiveAnswer scrollRef={chatRef} />}
               </div>
             )}
           </div>
@@ -1108,7 +850,7 @@ export default function App() {
             onDeleted={() => { signedOut(); setStatus({ type: "ok", text: "Your account and everything in it has been deleted." }); }}
           />
         )}
-        {room?.plans && <Plans user={user} onSignIn={() => { setRoom(null); signIn(); }} onClose={() => setRoom(null)} />}
+        {room?.plans && <Plans user={user} onUser={setUser} onSignIn={() => { setRoom(null); signIn(); }} onClose={() => setRoom(null)} />}
         {room?.saved && <Saved onOpenConversation={(id) => { setRoom(null); openConversation(id); }} onClose={() => setRoom(null)} />}
         {(room?.discover || room?.universe) && (
           <Discover key={room.discover || room.universe} initial={room.discover} entry={room.universe} featured={site.featured} onClose={() => setRoom(null)} onAsk={ask}
@@ -1127,7 +869,7 @@ export default function App() {
         {voices && <Drishti initial={voices.persona} onClose={() => setVoices(null)} onAsk={(text, opts) => send(text, opts)} />}
         {scienceOpen && <Vijnana initial={scienceOpen.entry} onClose={() => setScienceOpen(null)} onAsk={ask} />}
         {atmaOpen && <AtmaVichara onClose={() => setAtmaOpen(false)} onAsk={ask} onOpen={(to) => { setAtmaOpen(false); openRoom(to); }} />}
-        {sabhaOpen && <Sabha onClose={() => setSabhaOpen(false)} selected={guide} onSelect={setGuide} onAsk={ask} />}
+        {sabhaOpen && <Sabha councils={site.councils !== false || !!user?.is_admin} onClose={() => setSabhaOpen(false)} selected={guide} onSelect={setGuide} onAsk={ask} />}
         {leaves && (
           <Manuscript
             sources={leaves.sources}

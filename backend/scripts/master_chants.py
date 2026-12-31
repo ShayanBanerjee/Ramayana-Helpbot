@@ -1,6 +1,7 @@
 """Prepares the chant recordings for "Daily Aura Cleaning" and the Listen player.
 
-    python scripts/master_chants.py        # from backend/, needs ffmpeg
+    python scripts/master_chants.py            # from backend/, needs ffmpeg
+    python scripts/master_chants.py brihat     # only these
 
 Reads the recordings as they came from Wikimedia Commons (scripts/chants/) and writes gentler copies to
 frontend/public/audio/temple/: hiss taken down, harsh edges softened, the air of a stone hall around the
@@ -10,6 +11,7 @@ the pitch and the pace are never touched. New file names, because browsers keep 
 import json
 import re
 import subprocess
+import sys
 import tempfile
 import wave
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +31,10 @@ CHANTS = {
     "mrityunjaya": {"clean": 6, "hall": 0.22},
     "aarti_puja": {"clean": 6, "hall": 0.14},
     "guru_stotram": {"clean": 6, "hall": 0.18},
+    # Field recordings from a Soma sacrifice: the priests are already in the open air, so they need little hall.
+    "vamadevyam": {"clean": 8, "hall": 0.12},
+    "rathantaram": {"clean": 8, "hall": 0.12},
+    "brihat": {"clean": 6, "hall": 0.14},
 }
 
 
@@ -62,7 +68,7 @@ def master(name: str, work: Path):
     wet = work / f"{name}.wav"
     # afir levels its echo to match the voice (irnorm), so `hall` is a true share of the mix.
     ffmpeg(
-        "-i", SOURCE / f"{name}.mp3", "-i", work / "hall.wav", "-filter_complex",
+        "-i", next(SOURCE.glob(f"{name}.*")), "-i", work / "hall.wav", "-filter_complex",
         f"[0:a]aresample={RATE},aformat=channel_layouts=stereo,highpass=f=60,afftdn=nr={how['clean']}:nf=-40:tn=1,"
         "equalizer=f=220:t=q:w=0.9:g=1.5,equalizer=f=3400:t=q:w=1.1:g=-2,highshelf=f=8500:g=-3,"
         "apad=pad_dur=2.6,asplit[dry][send];"
@@ -82,5 +88,5 @@ if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(4) as pool:
         hall(Path(folder) / "hall.wav")
-        for line in pool.map(lambda n: master(n, Path(folder)), CHANTS):
+        for line in pool.map(lambda n: master(n, Path(folder)), sys.argv[1:] or CHANTS):
             print(line)

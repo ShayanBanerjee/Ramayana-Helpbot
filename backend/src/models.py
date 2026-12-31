@@ -35,6 +35,8 @@ class User(UserMixin, db.Model):
     disabled = db.Column(db.Boolean, nullable=True)
     last_seen_at = db.Column(db.DateTime, nullable=True)
     pro_until = db.Column(db.DateTime, nullable=True)  # paid or granted; the plan is simply whether this is ahead
+    restricted_until = db.Column(db.DateTime, nullable=True)  # may read, may not ask, until then
+    credit_limit = db.Column(db.Integer, nullable=True)  # their own allowance, in place of the plan's
     prefs_json = db.Column(db.Text, nullable=True)
 
     messages = db.relationship(
@@ -74,6 +76,10 @@ class User(UserMixin, db.Model):
     @property
     def is_pro(self) -> bool:
         return bool(self.pro_until and self.pro_until > utcnow())
+
+    @property
+    def is_restricted(self) -> bool:
+        return bool(self.restricted_until and self.restricted_until > utcnow())
 
     @property
     def prefs(self) -> dict:
@@ -153,6 +159,7 @@ class GuestSession(db.Model):
     created_at = db.Column(db.DateTime, server_default=db.func.now())
     claimed_by_user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True, index=True)
     claimed_at = db.Column(db.DateTime, nullable=True)
+    address_key = db.Column(db.String(24), nullable=True, index=True)  # joins it to its Visit
 
     messages = db.relationship(
         "Message", foreign_keys="Message.guest_session_id", backref="guest_session", lazy="dynamic"
@@ -280,6 +287,7 @@ class Subscription(db.Model):
     id = db.Column(db.String(64), primary_key=True)  # Razorpay's id
     user_id = db.Column(db.Integer, nullable=True, index=True)  # null once the account is deleted
     status = db.Column(db.String(24), nullable=False)
+    discount_id = db.Column(db.Integer, nullable=True)
     current_end = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
@@ -296,6 +304,66 @@ class Payment(db.Model):
     refunded = db.Column(db.Integer, nullable=False, default=0)
     currency = db.Column(db.String(3), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+
+class Visit(db.Model):
+    """Who came, from which address and on what device: one row for each such trio. See src/gate.py,
+    which forgets the full address after `address_days` and the whole row after 90 days."""
+
+    __tablename__ = "visits"
+
+    id = db.Column(db.Integer, primary_key=True)
+    address_key = db.Column(db.String(24), nullable=False)  # a keyed hash, as in usage_counters
+    user_id = db.Column(db.Integer, nullable=False, default=0, index=True)  # 0 is a guest: SQLite lets NULLs repeat
+    device = db.Column(db.String(64), nullable=False)
+    address = db.Column(db.String(45), nullable=True)
+    network = db.Column(db.String(64), nullable=False)
+    times = db.Column(db.Integer, nullable=False, default=1)
+    first_seen = db.Column(db.DateTime, nullable=False, default=utcnow)
+    last_seen = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+
+    __table_args__ = (db.UniqueConstraint("address_key", "user_id", "device"),)
+
+
+class Restriction(db.Model):
+    """An address, or a small network, that may read but not ask. See src/gate.py."""
+
+    __tablename__ = "restrictions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    cidr = db.Column(db.String(64), nullable=False, unique=True)
+    covers = db.Column(db.String(8), nullable=False)  # "guests" | "everyone"
+    reason = db.Column(db.String(200), nullable=True)
+    until = db.Column(db.DateTime, nullable=True)  # null: until lifted
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class Discount(db.Model):
+    """Money off Pro, or days of Pro as a gift. With no code, it is for everybody. See src/discounts.py."""
+
+    __tablename__ = "discounts"
+
+    id = db.Column(db.Integer, primary_key=True)
+    code = db.Column(db.String(24), nullable=True, unique=True)
+    percent = db.Column(db.Integer, nullable=True)  # one of these two
+    gift_days = db.Column(db.Integer, nullable=True)
+    until = db.Column(db.DateTime, nullable=True)
+    max_uses = db.Column(db.Integer, nullable=True)
+    used = db.Column(db.Integer, nullable=False, default=0)
+    off = db.Column(db.Boolean, nullable=False, default=False)
+    plan_id = db.Column(db.String(64), nullable=True)  # the Razorpay plan made for it, and what that charges
+    plan_amount = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
+
+
+class Redemption(db.Model):
+    """Who has used which gift, so that each is given once."""
+
+    __tablename__ = "redemptions"
+
+    discount_id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, primary_key=True, index=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utcnow)
 
 
 class Event(db.Model):

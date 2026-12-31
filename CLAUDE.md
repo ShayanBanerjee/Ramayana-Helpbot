@@ -233,6 +233,22 @@ special here: the transcript stays on screen, and its conversation id now belong
 - Rooms are lazy (`ROOMS` in `App.jsx`) and fetched when the page goes idle, so tests must `findBy` what is inside one. Cards
   the start page shares with rooms live in `cards.jsx`.
 
+### The answer page, tiers and restrictions
+- `Exchange.jsx` draws one question and its answer (and holds `AnimatedMarkdown`); `answerText.js`'s `readAnswer()` splits the model's text into
+  answer, `lenses` and follow-ups by heading, so the headings in `prompts.LENSES` and there must match. The two reflections are thinking, never
+  findings: they are drawn apart from the answer, say so, and are skipped for a heavy heart, a child or a character. The third follow-up
+  is sent as the reader's own words, so it must be written in the first person.
+- `lampsData.js` is the start page's "One line, three lamps" (quotations come from the checked `quietData.js`) and the comparison with web search.
+  `sourceNames.js` holds `SOURCE_DISPLAY_NAMES`. `shareCard.js` draws a quotation as a PNG in the browser.
+- Settings with a `tier` exist once each for guest, member and pro (`_for_each` in `site_settings.py`); read them through `tier_of(user)`.
+- `src/gate.py`: visits and restrictions. A restriction stops asking and new accounts, never reading, never superusers, and never the network of
+  whoever sets it. What it keeps and for how long (`forget()`) is promised in `public/privacy.html`: change both together. Addresses are never sent out
+  to be located.
+- `src/discounts.py`: a sale, a code, or a gift of days. A discount that would lose money needs `anyway`. Checkout sends the price the reader saw and
+  is refused if it has changed.
+- `DashPower.jsx`: the People audience, Tiers, Discounts and Restrictions panels.
+- The Samaveda chants (vamadevyam, rathantaram, brihat) are CC BY-SA 4.0: keep the credit, licence and "changed" note in `chants.js` / `AuraCleaning.jsx`.
+
 ### Accounts, plans and money
 - `src/security.py` runs on every request: Origin check on anything that changes state, headers, size limits. Give new public
   POST routes `@limited(times, seconds)` and read input with `body()` / `text()`. `src/accounts.py` holds sign-in records, reset
@@ -340,7 +356,7 @@ special here: the transcript stays on screen, and its conversation id now belong
   comes before Chitrakoot. `layNames()` keeps names off pins and off each other. Distances are straight lines and say so.
   Folklore is worded as tradition. Page citations were checked against Griffith. Add photos with
   `backend/scripts/add_place_photo.py` and look at each one: Commons titles are sometimes a different temple.
-- `AnimatedMarkdown` (in `App.jsx`) fakes a word-by-word reveal for answers that arrived whole, such as small talk
+- `AnimatedMarkdown` (in `Exchange.jsx`) fakes a word-by-word reveal for answers that arrived whole, such as small talk
   (streamed answers and history use `animate=false`) by growing a visible-character
   count on a `setInterval` and re-rendering the growing substring through `ReactMarkdown` each tick. **Must
   stay idempotent** — schedule fresh and always clear on cleanup — rather than guard itself with a "did this
@@ -385,5 +401,5 @@ special here: the transcript stays on screen, and its conversation id now belong
 - `backend/data/*.pdf` (the indexed texts — Griffith's Ramayana plus the Gita, several Puranas, the
   Upanishads, Ramcharitmanas; see README's "Index PDFs" table for sources) is the real corpus this app ships
   ingested against — gitignored, so a fresh clone needs to re-download and `python ingest.py` before chat has
-  anything to retrieve. `frontend/src/App.jsx`'s `SOURCE_DISPLAY_NAMES` should get a new entry alongside any
+  anything to retrieve. `SOURCE_DISPLAY_NAMES` in `frontend/src/sourceNames.js` should get a new entry alongside any
   new file added here, or citations show a raw filename instead of a readable title.

@@ -75,7 +75,56 @@ export function Pager({ page, pages, onPage, labels = ["Newer", "Older"] }) {
   );
 }
 
-export function Tile({ label, value, now, before, note }) {
+/** Thirty days at a glance: a line with its shape and nothing else, for beside a number. Bars, because a day is a count. */
+export function Spark({ points, title }) {
+  const top = Math.max(1, ...points.map((p) => p.value));
+  const total = points.reduce((n, p) => n + p.value, 0);
+  return (
+    <span className="spark" role="img" aria-label={`${title || "By day"}: ${number(total)} in all, at most ${number(Math.max(...points.map((p) => p.value)))} in a day`}>
+      {title && <small>{title}</small>}
+      <span>{points.map((p, i) => <i key={i} title={`${p.label}: ${number(p.value)}`} style={{ height: `${(p.value / top) * 100}%`, "--i": (i / points.length) * 24 }} />)}</span>
+    </span>
+  );
+}
+
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const hour = (h) => `${String(h % 24).padStart(2, "0")}:00`;
+
+/** A week by the hour, darker where more was asked. `counts` runs from Monday 00:00 UTC; it is shown on the viewer's clock. */
+export function Week({ title, counts, unit }) {
+  const [at, setAt] = useState(null);
+  const shift = Math.round(-new Date().getTimezoneOffset() / 60);
+  const local = counts.map((_, i) => counts[(i - shift + 168) % 168]);
+  const top = Math.max(...local);
+  const busiest = local.indexOf(top);
+  const named = (i) => `${DAYS[Math.floor(i / 24)]}, ${hour(i)}`;
+  return (
+    <figure className="dashCard week">
+      <figcaption>{title}</figcaption>
+      {top === 0 ? <p className="dashEmpty">Nothing yet in this period.</p> : (<>
+        <p className="dashEmpty" aria-live="off">{at === null ? <>Busiest: <b>{named(busiest)}</b>, {number(top)} {unit}</> : <><b>{named(at)}</b>, {number(local[at])} {unit}</>}</p>
+        <div className="weekGrid" onMouseLeave={() => setAt(null)}>
+          {DAYS.map((d, row) => (
+            <React.Fragment key={d}>
+              <small>{d.slice(0, 3)}</small>
+              {local.slice(row * 24, row * 24 + 24).map((n, h) => (
+                <i key={h} onMouseEnter={() => setAt(row * 24 + h)} style={{ "--heat": n ? 0.16 + 0.84 * (n / top) : 0 }} />
+              ))}
+            </React.Fragment>
+          ))}
+          <small />
+          {[0, 6, 12, 18].map((h) => <small key={h} className="weekHour">{hour(h)}</small>)}
+        </div>
+        <details className="dashTable">
+          <summary>Show as a table</summary>
+          <table><tbody>{local.map((n, i) => n > 0 && <tr key={i}><th>{named(i)}</th><td>{number(n)}</td></tr>)}</tbody></table>
+        </details>
+      </>)}
+    </figure>
+  );
+}
+
+export function Tile({ label, value, now, before, note, days }) {
   const change = before ? (now - before) / before : null;
   return (
     <div className="dashTile">
@@ -89,6 +138,7 @@ export function Tile({ label, value, now, before, note }) {
       ) : (
         <small>{note || (before === undefined ? "" : before ? "Same as the period before" : "Nothing in the period before")}</small>
       )}
+      {days && <Spark points={days} />}
     </div>
   );
 }

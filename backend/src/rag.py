@@ -19,8 +19,11 @@ from src.prompts import (
     DISTRESS_RESPONSE,
     FINAL_CHECK,
     INTENT_CLASSIFIER_PROMPT,
+    LENGTHS,
+    LENSES,
     LISTENER_TEMPLATE,
     MODERATION_BLOCKED_RESPONSE,
+    NO_HUMOUR,
     OFF_TOPIC_RESPONSE,
     SMALLTALK_SYSTEM_PROMPT,
     TOPIC_NOTE,
@@ -224,7 +227,7 @@ def _guidance_for(agent: Agent, question: str) -> str:
     return agent.guidance + "\n\n" + science.as_context(science.notes_for(question))
 
 
-def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, ending: str = ""):
+def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, ending: str = "", lenses: str = ""):
     """Every sub-agent reads its own books and writes its own view at the same time, then one voice
     draws them together. One that fails is left out; the council only fails if nobody can speak.
     """
@@ -251,7 +254,7 @@ def _hold_council(agents, question, search_query, retrieve, llm, emit: Emit, end
     council = [{"agent": a.id, "view": reply.content} for a, _, reply in spoke]
     views = "\n\n".join(f"### {a.name}\n{reply.content}" for a, _, reply in spoke)
     emit({"type": "stage", "stage": "weaving"})
-    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views) + ending, emit)
+    closing = _write(llm, COUNCIL_SYNTHESIS_TEMPLATE.format(question=question, views=views, lenses=lenses) + ending, emit)
 
     all_scored = [pair for _, scored, _ in spoke for pair in scored]
     usage = _add_usage(*(_usage_from(r) for r in [*(reply for _, _, reply in spoke), closing]))
@@ -283,12 +286,15 @@ def answer_question(
     persona_id: str = None,
     full_sabha: bool = False,
     model: str = "",
+    style: Dict[str, Any] = None,
     emit: Emit = _silent,
 ) -> Tuple[str, List[Dict[str, Any]], Dict[str, Any]]:
     """`agent_id` picks a specialist from src/agents.py; None (or an unknown id) routes
     automatically. `persona_id` has a character answer in the first person (src/personas.py).
     `council` asks three specialists at once; `full_sabha` asks five: the best guide, a devotee, a
     sceptic, a scientist and a character's own voice.
+
+    `style` holds the superuser's choices: {"lenses": bool, "length": "short" | "normal" | "long", "humour": bool}.
 
     `model` writes the answer; the small jobs before it always go to the everyday model.
 
@@ -330,6 +336,12 @@ def answer_question(
     audience = listener.read(question)
     meta["listener"] = audience.id
     tone = "\n\n" + LISTENER_TEMPLATE.format(guidance=audience.guidance)
+    style = {"lenses": True, "length": "normal", "humour": True, **(style or {})}
+    if not style["humour"]:
+        tone += "\n\n" + NO_HUMOUR
+    # Somebody in pain doesn't need their question studied, a child's answer is kept short, and a character stays in character.
+    lenses = LENSES if style["lenses"] and not persona and audience.id not in ("heavy-heart", "child") else ""
+    words, least = LENGTHS[style["length"]]
     legend = None if persona else legends.legend_for(question)
     if legend:
         meta["legend"] = legend["id"]
@@ -341,7 +353,7 @@ def answer_question(
     if council or full_sabha:
         agents = [*convene_all(question), voice_for(question)] if full_sabha else convene(question)
         emit({"type": "stage", "stage": "council", "agents": [a.id for a in agents]})
-        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, writer, emit, tone + pictures)
+        answer, scored_docs, views, usage = _hold_council(agents, question, search_query, retrieve, writer, emit, tone + pictures, lenses)
         read = listened  # guides read and write at the same time, so it can't be split
         meta["council"] = views
         spoken = [answer, *(v["view"] for v in views)]
@@ -356,7 +368,7 @@ def answer_question(
         scored_docs = retrieve(agent, search_query)
         read = time.monotonic()
         prompt = BASE_SYSTEM_PROMPT + "\n\n" + USER_PROMPT_TEMPLATE.format(
-            context=_build_context(scored_docs), question=question
+            context=_build_context(scored_docs), question=question, words=words, lenses=lenses
         )
         if agent:
             prompt += "\n\n" + AGENT_GUIDANCE_TEMPLATE.format(guidance=_guidance_for(agent, question))
@@ -374,7 +386,7 @@ def answer_question(
         # A character keeps their own voice, except with someone who is hurting.
         if not persona or audience.id == "heavy-heart":
             prompt += tone
-        prompt += "\n\n" + FINAL_CHECK + pictures
+        prompt += "\n\n" + FINAL_CHECK.format(least=least, count="four" if lenses else "two") + pictures
         emit({"type": "stage", "stage": "writing", "passages": len(scored_docs)})
         resp = _write(writer, prompt, emit)
         answer, usage = resp.content, _usage_from(resp)

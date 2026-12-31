@@ -136,6 +136,11 @@ _TOPICS = [
     (r"nasadiya|creation hymn|hymn of creation|before (?:the )?(?:creation|world|universe)|\brig ?veda.*\bcreat",
      "Before creation there was neither being nor non-being, and darkness was hidden in darkness",
      "non-existent existent darkness chaos One Thing Desire germ of Spirit", [(c.RIG_VEDA_2, 586)]),
+    (r"\b(?:how|who|what|when|where|why)\b.*\b(?:universe|cosmos|world|creation|everything)\b.*\b(?:beg[aiu]n|start|creat|made\b|c[ao]me (?:into|from|about))"
+     r"|\b(?:beginning|birth|origins?|creation|creat\w+|made) (?:of )?(?:the |this )?(?:universe|cosmos|world)\b|hiranyagarbha|golden (?:egg|embryo|germ)",
+     "The books tell the beginning several ways: a hymn that ends by asking who can know, a golden germ, an egg on the waters like a bubble (Vishnu Purana), and an egg whose halves of silver and gold became earth and sky (Chandogya)",
+     "beginning existent egg silver gold Hiranyagarbha waters Prakriti Brahma creation",
+     [(c.RIG_VEDA_2, 586), (c.UPANISHADS_1, 169), (c.VISHNU_DUTT, 19), (c.RIG_VEDA_2, 577)]),
     (r"golden deer|jewelled deer|\bm[aā]r[iī]cha?\b", "Maricha as the wondrous golden deer; Sita asks for it, Lakshmana suspects",
      "deer Maricha gold Sita Lakshman fiend magic", [(c.VALMIKI, p) for p in (1006, 1008)]),
     (r"r[iī]s[hy]+[ay]*s[hr]+[iy]ng", "Rishyashringa, the hermit boy brought from the forest to end a drought",

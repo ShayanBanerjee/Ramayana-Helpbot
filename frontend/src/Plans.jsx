@@ -35,11 +35,24 @@ function Plan({ name, price, line, points, mine, children, best }) {
   );
 }
 
+function Code({ onUse }) {
+  const [typed, setTyped] = useState("");
+  return (
+    <form className="planCode" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) onUse(typed); }}>
+      <label htmlFor="planCode">Have a code?</label>
+      <input id="planCode" className="input" value={typed} maxLength={24} autoComplete="off" onChange={(e) => setTyped(e.target.value)} />
+      <button type="submit" className="quietBtn">Use it</button>
+    </form>
+  );
+}
+
 /** Three plans. Everything to read is in all of them; what grows is how much you can ask. */
-export default function Plans({ user, onSignIn, onClose }) {
+export default function Plans({ user, onUser, onSignIn, onClose }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState(null); // a percentage somebody typed a code for
+  const [thanks, setThanks] = useState("");
   const load = () => api.plans().then((res) => setData(res.data)).catch(() => setError("Could not load the plans. Please try again."));
   useEffect(() => { load(); }, []);
 
@@ -50,32 +63,51 @@ export default function Plans({ user, onSignIn, onClose }) {
       await work();
     } catch (e) {
       setError(problem(e));
+      if (e?.response?.data?.changed) load(); // the page showed an old price
     } finally {
       setBusy(false);
     }
   };
 
   const pro = user?.plan === "pro";
+  // Whichever is better for the reader, as at checkout.
+  const offer = [data?.sale, code].filter(Boolean).sort((a, b) => b.percent - a.percent)[0];
+  const price = offer ? offer.price : data?.price_inr;
+  const applyCode = (typed) => act(async () => {
+    setThanks("");
+    const res = await api.useCode(typed);
+    if (res.data.user) {
+      onUser?.(res.data.user);
+      setThanks(`${res.data.offer.gift_days} days of Pro are yours. Enjoy them.`);
+      await load();
+    } else setCode(res.data.offer);
+  });
+  const buy = () => act(async () => { window.location.assign((await api.checkout(price, offer?.code)).data.url); });
+  const councils = (tier) => (data.councils?.[tier] === false ? [] : ["Councils and the full Sabha"]);
   return (
     <Room
       title="Plans" sanskrit="योजना" label="Plans" art="vamana" focus="50% 40%" onClose={onClose}
       subtitle="Every story, map, legend and book is open to everyone. A plan only changes how much you can ask."
     >
       {error && <p className="authError" role="alert">{error}</p>}
+      {thanks && <p className="settingOk" role="status">{thanks}</p>}
       {data && (
         <>
           {data.mine && <UsageMeter usage={data.mine.usage} />}
           <div className="plans">
             <Plan name="Guest" price="Free" line="No account needed." mine={!user}
-              points={[`${data.guest_limit} questions to try it`, "The whole library, map and legends", "Every guide and character"]} />
+              points={[`${data.guest_limit} questions to try it`, "The whole library, map and legends", "Every guide and character", ...councils("guest")]} />
             <Plan name="Member" price="Free" line="For as long as you like." mine={user && !pro}
-              points={[`${data.member_daily} credits every day`, "Conversations and saved answers kept for you", "Councils and the full Sabha"]}>
+              points={[`${data.member_daily} credits every day`, "Conversations and saved answers kept for you", ...councils("member")]}>
               {!user && <button type="button" className="btnPrimary" onClick={onSignIn}>Make an account</button>}
             </Plan>
-            <Plan name="Pro" price={<>₹{data.price_inr} <small>a month, tax included</small></>} line="For daily readers and students." mine={pro} best
-              points={[`${data.pro_monthly.toLocaleString()} credits every month`, "Choose the model for each question", "Follows much longer conversations", "Never any advertisements"]}>
+            <Plan name="Pro" price={<>
+              {offer && <s aria-label={`Usually ₹${data.price_inr}`}>₹{data.price_inr}</s>} ₹{price} <small>a month, tax included</small>
+              {offer && <small className="planOffer">{offer.percent}% off for as long as you stay{offer.until && `, if you join by ${day(offer.until)}`}</small>}
+            </>} line="For daily readers and students." mine={pro} best
+              points={[`${data.pro_monthly.toLocaleString()} credits every month`, "Choose the model for each question", "Follows much longer conversations", ...councils("pro"), ...(data.pro_ads ? [] : ["Never any advertisements"])]}>
               {data.can_buy ? (
-                <button type="button" className="btnPrimary" disabled={busy} onClick={() => (user ? act(async () => { window.location.assign((await api.checkout()).data.url); }) : onSignIn())}>
+                <button type="button" className="btnPrimary" disabled={busy} onClick={() => (user ? buy() : onSignIn())}>
                   {busy ? "Opening the payment page…" : "Become Pro"}
                 </button>
               ) : (
@@ -83,6 +115,7 @@ export default function Plans({ user, onSignIn, onClose }) {
               )}
             </Plan>
           </div>
+          {user && <Code onUse={applyCode} />}
           {pro && (
             <p className="roomNote">
               Pro until {day(data.mine.until)}.{" "}

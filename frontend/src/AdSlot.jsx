@@ -1,32 +1,23 @@
 import React from "react";
 import { Megaphone } from "lucide-react";
 
-const SLOT_COPY = {
-  sidebar: "Sponsorships help keep Grantha free for everyone.",
-  landing: "This space is reserved for a sponsor message.",
-};
-
 /**
- * A clearly-labeled placeholder ad unit — no real ad network is wired up
- * (see AdminPanel.jsx's ad-level section for why), so this deliberately
- * doesn't try to look like a real ad; it's infrastructure a real network's
- * script tag can slot into later. `level` (0/1/2, from the admin-set
- * ad-level — see api.getAdLevel/setAdLevel) controls density:
- * 0 = nothing anywhere, 1 = the sidebar slot only, 2 = every slot. Never
- * rendered inside the message list or near the composer at any level, so
- * even the "aggressive" tier stays a passive banner, never something that
- * blocks reading or sending a message.
+ * A plainly labelled advertisement: the superuser's own sponsor message, or a reserved space. No advertising
+ * network is wired up, so nothing here follows a reader about. `level` is set for each tier in the dashboard:
+ * 0 shows nothing, 1 the sidebar only, 2 the start page as well. It never appears among the answers or near
+ * the question box.
  */
-export default function AdSlot({ slot, level }) {
-  if (!level) return null;
-  if (level === 1 && slot !== "sidebar") return null;
-
+export default function AdSlot({ slot, level, sponsor }) {
+  if (!level || (level === 1 && slot !== "sidebar")) return null;
+  const words = sponsor?.text || "This space is reserved for a sponsor. Sponsors help keep Grantha free for everyone.";
   return (
     <div className="adSlot" data-slot={slot}>
-      <Megaphone size={13} />
+      <Megaphone size={15} />
       <div className="adSlotText">
         <b>Advertisement</b>
-        <span>{SLOT_COPY[slot] || "This space is reserved for a sponsor message."}</span>
+        {sponsor?.text && sponsor.link?.startsWith("https://")
+          ? <a href={sponsor.link} target="_blank" rel="sponsored noopener noreferrer">{words}</a>
+          : <span>{words}</span>}
       </div>
     </div>
   );

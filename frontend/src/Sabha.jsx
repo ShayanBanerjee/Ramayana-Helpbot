@@ -5,7 +5,7 @@ import Room from "./Room";
 import { Picture } from "./pictures";
 
 /** Choose who answers: automatic, one specialist, a council of three, or the full Sabha of five. */
-export default function Sabha({ onClose, selected, onSelect, onAsk }) {
+export default function Sabha({ onClose, selected, onSelect, onAsk, councils = true }) {
   const choose = (id) => {
     onSelect(id);
     onClose();
@@ -37,24 +37,26 @@ export default function Sabha({ onClose, selected, onSelect, onAsk }) {
           type="button"
           className={"sabhaMode" + (selected === "council" ? " active" : "")}
           aria-pressed={selected === "council"}
+          disabled={!councils}
           onClick={() => choose("council")}
         >
           <AgentIcon id="council" size={18} />
           <span>
             <b>Convene the council</b>
-            <small>Three guides answer at the same time, then compare.</small>
+            <small>{councils ? "Three guides answer at the same time, then compare." : "Not part of your plan."}</small>
           </span>
         </button>
         <button
           type="button"
           className={"sabhaMode" + (selected === "sabha" ? " active" : "")}
           aria-pressed={selected === "sabha"}
+          disabled={!councils}
           onClick={() => choose("sabha")}
         >
           <AgentIcon id="sabha" size={18} />
           <span>
             <b>Full Sabha</b>
-            <small>Five at once: a guide, a devotee, a sceptic, a comparer or scientist, and the character concerned.</small>
+            <small>{councils ? "Five at once: a guide, a devotee, a sceptic, a comparer or scientist, and the character concerned." : "Not part of your plan."}</small>
           </span>
         </button>
       </div>

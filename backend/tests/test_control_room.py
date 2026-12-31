@@ -12,15 +12,16 @@ from src.models import Event, User
 from src.security import RateLimiter
 from tests.conftest import signup, signup_superuser
 
-ADMIN_GETS = ("settings", "people", "workflow", "live", "finance", "database", "database/users", "connections", "events", "backups/x")
-ADMIN_POSTS = ("settings", "people/1", "database", "ad-level")
+ADMIN_GETS = ("settings", "people", "workflow", "live", "finance", "database", "database/users", "connections", "events", "backups/x",
+              "people/1", "audience", "guests", "guests/x", "restrictions", "discounts", "discounts/outlook")
+ADMIN_POSTS = ("settings", "people/1", "database", "people/bulk", "restrictions", "discounts", "discounts/1")
 
 
 def test_every_control_is_closed_to_everyone_else(client):
     def codes():
         return {client.get(f"/api/admin/{r}").status_code for r in ADMIN_GETS} | {
             client.post(f"/api/admin/{r}", json={}).status_code for r in ADMIN_POSTS} | {
-            client.delete("/api/admin/people/1", json={}).status_code}
+            client.delete(f"/api/admin/{r}", json={}).status_code for r in ("people/1", "guests/x", "restrictions/1")}
     assert codes() == {401}
     signup(client)
     assert codes() == {403}
@@ -30,14 +31,14 @@ def test_no_admin_route_was_forgotten(app):
     """A new /api/admin route has to be protected, or be added here on purpose."""
     open_ones = {str(r) for r in app.url_map.iter_rules() if str(r).startswith("/api/admin")
                  and not hasattr(app.view_functions[r.endpoint], "__wrapped__")}
-    assert open_ones == {"/api/admin/ad-level"}
+    assert open_ones == set()
 
 
 def test_settings_are_checked_saved_and_written_in_the_diary(client):
     signup_superuser(client)
     bad = client.post("/api/admin/settings", json={"member_daily": 30, "guest_limit": 9999})
     assert bad.status_code == 400 and site_settings.get("member_daily") == 20  # all or none
-    for wrong in ({"nope": 1}, {"signups_open": "yes"}, {"guest_limit": 2.5}, {"ad_level": True}, {"answer_model": "x"}, {"guest_limit": None}):
+    for wrong in ({"nope": 1}, {"signups_open": "yes"}, {"guest_limit": 2.5}, {"ads_guest": True}, {"model_pro": "x"}, {"sponsor_link": "javascript:alert(1)"}, {"guest_limit": None}):
         assert client.post("/api/admin/settings", json=wrong).status_code == 400
     assert client.post("/api/admin/settings", json={"guest_limit": 3, "announcement": "Shubh Diwali"}).status_code == 200
     assert client.get("/api/site").get_json()["announcement"] == "Shubh Diwali"

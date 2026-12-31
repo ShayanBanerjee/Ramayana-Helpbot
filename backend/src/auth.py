@@ -19,7 +19,7 @@ from flask_login import current_user, login_required, login_user, logout_user
 from requests.exceptions import RequestException
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from src import accounts, billing, plans, site_settings
+from src import accounts, billing, gate, plans, site_settings
 from src.chat import GUEST_COOKIE_NAME, load_guest_session
 from src.extensions import db, oauth
 from src.models import Event, Identity, LoginEvent, Message, User
@@ -92,6 +92,8 @@ def signup():
 
     if not site_settings.get("signups_open"):
         return jsonify({"error": "New accounts are closed for now. You can still read and ask as a guest."}), 403
+    if gate.closed_to():
+        return gate.refusal()
     if not name or not email or not password:
         return jsonify({"error": "name, email and password are required"}), 400
     if len(email) > 254 or not _EMAIL_RE.match(email):
@@ -312,6 +314,8 @@ def _reader_for(provider: str, subject: str, email: str, email_is_verified: bool
                 raise Refused("reserved")
             if not site_settings.get("signups_open"):
                 raise Refused("signups_closed")
+            if gate.closed_to():
+                raise Refused("restricted")
             user = User(email=email, name=accounts.tidy_name(name) or email.split("@")[0], provider=provider)
             db.session.add(user)
             db.session.flush()

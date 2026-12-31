@@ -1,39 +1,37 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
-  Activity, ArrowLeft, BookHeart, Cable, Database as DatabaseIcon, Download, Gauge, IndianRupee, LifeBuoy, MessageSquareText, NotebookPen, Search,
+  Activity, ArrowLeft, Ban, BookHeart, Cable, Database as DatabaseIcon, Download, Gauge, IndianRupee, Layers, LifeBuoy, MessageSquareText, NotebookPen, Search, TicketPercent,
   SlidersHorizontal, ThumbsDown, ThumbsUp, Users, X,
 } from "lucide-react";
 import api from "./api";
+import { displaySourceName } from "./sourceNames";
 import Prose from "./Prose";
 import useDismiss from "./useDismiss";
 import { voiceById } from "./voices";
-import { splitFollowUps } from "./answerText";
-import { Columns, Pager, Ranking, Tile, dayLabel, number, percent, when } from "./dashParts";
+import { readAnswer } from "./answerText";
+import { Columns, Pager, Ranking, Tile, Week, dayLabel, number, percent, when } from "./dashParts";
+import { Audience, Discounts, Restrictions, Tiers } from "./DashPower";
 import { Connections, Controls, Database, Diary, Finance, LiveStrip, People, Stories, Workflow } from "./DashPanels";
 
 const PERIODS = [[7, "7 days"], [30, "30 days"], [90, "90 days"], [365, "A year"]];
 const SHOW = [["all", "All sessions"], ["down", "Thumbs down"], ["up", "Thumbs up"], ["comments", "With comments"], ["distress", "Reader in distress"]];
 const INTENTS = { ramayana: "About the texts", smalltalk: "Small talk", off_topic: "Off topic", blocked: "Blocked by moderation", distress: "Reader in distress", unknown: "Not recorded" };
 const voiceName = (id) => voiceById(id)?.name || (id === "general" ? "Automatic" : id);
-const bookName = (file) => file.replace(/\.pdf$/, "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-
 
 function Overview({ stats: s, onSearch }) {
   const { current: now, previous: before, guests, quotes, seconds } = s;
-  const days = Object.entries(s.questions_by_day).map(([day, value]) => ({ label: dayLabel(day), value }));
-  const signups = Object.entries(s.signups_by_day).map(([day, value]) => ({ label: dayLabel(day), value }));
-  // The server counts by UTC hour; show the viewer's own clock.
-  const shift = Math.round(-new Date().getTimezoneOffset() / 60);
-  const hours = Array.from({ length: 24 }, (_, h) => ({ label: `${String(h).padStart(2, "0")}:00`, value: s.questions_by_hour[(h - shift + 48) % 24] }));
+  const series = (by_day) => Object.entries(by_day).map(([day, value]) => ({ label: dayLabel(day), value }));
+  const days = series(s.questions_by_day);
+  const signups = series(s.signups_by_day);
 
   return (
     <>
       <div className="dashTiles">
-        <Tile label="Questions" value={number(now.questions)} now={now.questions} before={before.questions} />
-        <Tile label="Sessions" value={number(now.sessions)} now={now.sessions} before={before.sessions} />
-        <Tile label="Readers" value={number(now.readers)} now={now.readers} before={before.readers} />
+        <Tile label="Questions" value={number(now.questions)} now={now.questions} before={before.questions} days={days} />
+        <Tile label="Sessions" value={number(now.sessions)} now={now.sessions} before={before.sessions} days={series(s.sessions_by_day)} />
+        <Tile label="Readers" value={number(now.readers)} now={now.readers} before={before.readers} days={series(s.readers_by_day)} />
+        <Tile label="New accounts" value={number(now.signups)} now={now.signups} before={before.signups} days={signups} />
         <Tile label="Questions in a session" value={now.questions_per_session} now={now.questions_per_session} before={before.questions_per_session} />
-        <Tile label="New accounts" value={number(now.signups)} now={now.signups} before={before.signups} />
         <Tile
           label="Found helpful"
           value={percent(now.satisfaction)}
@@ -52,10 +50,7 @@ function Overview({ stats: s, onSearch }) {
       </div>
 
       <Columns title="Questions a day" points={days} unit="questions" />
-      <div className="dashPair">
-        <Columns title="Questions by hour, on your clock" points={hours} unit="questions" />
-        <Columns title="New accounts a day" points={signups} unit="accounts" />
-      </div>
+      <Week title="When they ask, on your clock" counts={s.questions_by_week_hour} unit="questions" />
 
       <div className="dashPair">
         <figure className="dashCard">
@@ -92,7 +87,7 @@ function Overview({ stats: s, onSearch }) {
       <div className="dashTrio">
         <Ranking title="Guides who answered" rows={s.guides} name={voiceName} />
         <Ranking title="Characters spoken with" rows={s.voices} name={voiceName} empty="Nobody has spoken with a character yet." />
-        <Ranking title="Books cited" rows={s.books} name={bookName} />
+        <Ranking title="Books cited" rows={s.books} name={displaySourceName} />
         <Ranking title="Kinds of question" rows={s.intents} name={(i) => INTENTS[i] || i} />
         <Ranking title="Ways of answering" rows={s.modes} />
         <Ranking title="Models used" rows={s.models} />
@@ -110,7 +105,7 @@ const Marks = ({ s }) => (
   </span>
 );
 
-function Transcript({ id, onBack }) {
+function Transcript({ id, onBack, back }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -119,7 +114,7 @@ function Transcript({ id, onBack }) {
 
   return (
     <div className="dashTranscript">
-      <button type="button" className="libraryBack" onClick={onBack}><ArrowLeft size={16} /> All sessions</button>
+      <button type="button" className="libraryBack" onClick={onBack}><ArrowLeft size={16} /> {back}</button>
       {error && <p className="authError">Could not load this session. It may have been deleted.</p>}
       {data && (
         <>
@@ -131,7 +126,7 @@ function Transcript({ id, onBack }) {
                   {m.role === "user" ? "Asked" : `Answered${m.meta?.persona || m.meta?.agent ? ` by ${voiceName(m.meta.persona || m.meta.agent)}` : m.meta?.council ? " by a council" : ""}`}
                   <span>{when(m.ts)}{m.meta?.seconds != null && `, in ${Math.round(m.meta.seconds)} s`}</span>
                 </p>
-                <div className="msgBody">{m.role === "user" ? <p>{m.content}</p> : <Prose>{splitFollowUps(m.content).answer}</Prose>}</div>
+                <div className="msgBody">{m.role === "user" ? <p>{m.content}</p> : <Prose>{readAnswer(m.content).answer}</Prose>}</div>
                 {m.feedback && (
                   <p className="dashFeedback">
                     {m.feedback.rating === "up" ? <ThumbsUp size={15} /> : <ThumbsDown size={15} />}
@@ -148,14 +143,14 @@ function Transcript({ id, onBack }) {
   );
 }
 
-function Sessions({ days, initialSearch }) {
+function Sessions({ days, initialSearch, initialOpen, onLeave }) {
   const [show, setShow] = useState("all");
   const [typed, setTyped] = useState(initialSearch);
   const [q, setQ] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(initialOpen);
 
   useEffect(() => setPage(1), [days]);
   useEffect(() => {
@@ -170,7 +165,7 @@ function Sessions({ days, initialSearch }) {
     };
   }, [days, show, q, page]);
 
-  if (open) return <Transcript id={open} onBack={() => setOpen(null)} />;
+  if (open) return <Transcript id={open} onBack={() => (initialOpen ? onLeave() : setOpen(null))} back={initialOpen ? "Back to people" : "All sessions"} />;
   return (
     <>
       <div className="dashFilters">
@@ -207,12 +202,13 @@ function Sessions({ days, initialSearch }) {
   );
 }
 
-const TABS = [
-  ["overview", "Overview", Gauge], ["sessions", "Sessions", MessageSquareText], ["people", "People", Users], ["workflow", "Workflow", Activity],
-  ["finance", "Finance", IndianRupee], ["stories", "Stories", BookHeart], ["controls", "Controls", SlidersHorizontal],
-  ["database", "Database", DatabaseIcon], ["connections", "Connections", Cable], ["diary", "Diary", NotebookPen],
+const GROUPS = [
+  ["Readers", [["overview", "Overview", Gauge], ["people", "People", Users], ["sessions", "Sessions", MessageSquareText], ["restrictions", "Restrictions", Ban]]],
+  ["Plans and money", [["tiers", "Tiers", Layers], ["discounts", "Discounts", TicketPercent], ["finance", "Finance", IndianRupee]]],
+  ["The site", [["stories", "Stories", BookHeart], ["controls", "Controls", SlidersHorizontal]]],
+  ["The machinery", [["workflow", "Workflow", Activity], ["database", "Database", DatabaseIcon], ["connections", "Connections", Cable], ["diary", "Diary", NotebookPen]]],
 ];
-const WITH_PERIOD = ["overview", "sessions", "workflow", "finance"];
+const WITH_PERIOD = ["overview", "people", "sessions", "workflow", "finance"];
 
 /**
  * For superusers. App.jsx shows the way in only to them, and every route behind it checks again on
@@ -224,6 +220,8 @@ export default function Dashboard({ onClose }) {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(false);
   const [search, setSearch] = useState("");
+  const [session, setSession] = useState(null); // opened from a person or a guest
+  const [show, setShow] = useState("all");
   const panelRef = useDismiss(onClose);
   const bodyRef = useRef(null);
 
@@ -244,6 +242,11 @@ export default function Dashboard({ onClose }) {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
   };
 
+  const openSession = (id) => {
+    setSession(id);
+    go("sessions");
+  };
+
   return (
     <div className="dash" role="dialog" aria-modal="true" aria-label="Dashboard" tabIndex={-1} ref={panelRef}>
       <header className="dashHead">
@@ -261,8 +264,13 @@ export default function Dashboard({ onClose }) {
       </header>
       <div className="dashMain">
         <nav className="dashNav" aria-label="Dashboard sections">
-          {TABS.map(([id, label, Icon]) => (
-            <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setSearch(""); go(id); }}><Icon size={18} /> {label}</button>
+          {GROUPS.map(([group, tabs]) => (
+            <div key={group} role="group" aria-label={group}>
+              <small aria-hidden="true">{group}</small>
+              {tabs.map(([id, label, Icon]) => (
+                <button key={id} type="button" aria-pressed={tab === id} onClick={() => { setSearch(""); setSession(null); go(id); }}><Icon size={18} /> {label}</button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="dashBody" ref={bodyRef}>
@@ -270,8 +278,16 @@ export default function Dashboard({ onClose }) {
             {tab === "overview" && error && <p className="authError">Could not load the statistics. Try again in a moment.</p>}
             {tab === "overview" && !stats && !error && <p className="dashEmpty">Counting…</p>}
             {tab === "overview" && stats && <Overview stats={stats} onSearch={(q) => { setSearch(q); go("sessions"); }} />}
-            {tab === "sessions" && <Sessions key={search} days={days} initialSearch={search} />}
-            {tab === "people" && <People />}
+            {tab === "sessions" && <Sessions key={`${search}${session}`} days={days} initialSearch={search} initialOpen={session} onLeave={() => { setSession(null); go("people"); }} />}
+            {tab === "people" && (
+              <>
+                <Audience days={days} onSession={openSession} onShow={setShow} />
+                <People show={show} onShow={setShow} onSession={openSession} />
+              </>
+            )}
+            {tab === "restrictions" && <Restrictions />}
+            {tab === "tiers" && <Tiers onDiscounts={() => go("discounts")} />}
+            {tab === "discounts" && <Discounts />}
             {tab === "workflow" && <Workflow days={days} />}
             {tab === "finance" && <Finance days={days} onControls={() => go("controls")} />}
             {tab === "stories" && <Stories />}

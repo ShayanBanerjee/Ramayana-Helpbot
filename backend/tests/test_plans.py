@@ -97,18 +97,18 @@ def _charged(client, **extra):
 def test_pro_is_not_on_sale_without_keys(client):
     signup(client)
     assert client.get("/api/billing").get_json()["can_buy"] is False
-    assert client.post("/api/billing/checkout").status_code == 503
+    assert client.post("/api/billing/checkout", json={"price": 299}).status_code == 503
     assert _hook(client, "subscription.charged", secret="") == 400
 
 
 def test_only_razorpays_signed_word_makes_a_reader_pro(client, razorpay):
     signup(client)
-    assert client.post("/api/billing/checkout").get_json() == {"url": "https://rzp.io/x"}
+    assert client.post("/api/billing/checkout", json={"price": 299}).get_json() == {"url": "https://rzp.io/x"}
     assert not User.query.one().is_pro
     assert _charged(client, secret="forged") == 400 and not User.query.one().is_pro
     assert [_charged(client), _charged(client)] == [200, 200]  # a repeat changes nothing
     assert User.query.one().is_pro and Payment.query.count() == 1
-    assert client.post("/api/billing/checkout").status_code == 409
+    assert client.post("/api/billing/checkout", json={"price": 299}).status_code == 409
 
     assert client.post("/api/billing/cancel").status_code == 200
     assert razorpay.calls[-1] == ("POST", "/subscriptions/sub_1/cancel", {"cancel_at_cycle_end": True})
@@ -120,13 +120,13 @@ def test_only_razorpays_signed_word_makes_a_reader_pro(client, razorpay):
 def test_nobody_is_charged_a_price_the_page_did_not_show(client, razorpay):
     signup(client)
     razorpay.plan["item"]["amount"] = 39900
-    assert client.post("/api/billing/checkout").status_code == 503
+    assert client.post("/api/billing/checkout", json={"price": 299}).status_code == 503
     assert Subscription.query.count() == 0
 
 
 def test_deleting_an_account_ends_its_subscription_first(client, razorpay, monkeypatch):
     signup(client)
-    client.post("/api/billing/checkout")
+    client.post("/api/billing/checkout", json={"price": 299})
     _charged(client)
 
     def down(*args):

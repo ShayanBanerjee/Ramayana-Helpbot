@@ -6,6 +6,7 @@ import { Switch } from "./Settings";
 import { StoryCard } from "./cards";
 import { KINDS, STORIES, storiesFor } from "./stories";
 import { voiceById } from "./voices";
+import { PersonDetail } from "./DashPower";
 import { Columns, Count, Pager, Ranking, Tile, Waiting, dayLabel, number, percent, rupees, size, useLoad, when } from "./dashParts";
 
 // The superuser's rooms besides Overview and Sessions. Each loads its own data when it is opened.
@@ -27,7 +28,7 @@ export function LiveStrip() {
   );
 }
 
-function useTask() {
+export function useTask() {
   const [state, setState] = useState({ busy: false, ok: "", bad: "" });
   const run = async (work) => {
     setState({ busy: true, ok: "", bad: "" });
@@ -58,11 +59,13 @@ function CopyText({ text }) {
 
 // ---------- people ----------
 
-const SHOW = [["all", "Everyone"], ["active", "Here this week"], ["pro", "Pro readers"], ["closed", "Closed accounts"]];
+const SHOW = [["all", "Everyone"], ["active", "Here this week"], ["member", "Members"], ["pro", "Pro readers"], ["restricted", "Paused from asking"], ["closed", "Closed accounts"]];
 
-function Person({ person, onChange }) {
+function Person({ person, onChange, onSession }) {
   const [run, note, busy] = useTask();
   const [days, setDays] = useState("30");
+  const [pause, setPause] = useState("7");
+  const [credits, setCredits] = useState(person.credit_limit ?? "");
   const [link, setLink] = useState("");
   const [typed, setTyped] = useState(null);
   const act = (change, said) => run(async () => {
@@ -88,6 +91,18 @@ function Person({ person, onChange }) {
             <button type="submit" className="quietBtn" disabled={busy}>Give</button>
           </form>
           {person.plan === "pro" && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "revoke" }, "Pro ended.")}>End Pro</button>}
+          <form onSubmit={(e) => { e.preventDefault(); act({ action: "credits", limit: credits === "" ? null : Number(credits) }, credits === "" ? "Back to what the plan gives." : `Their own allowance: ${credits} credits.`); }}>
+            <label>Their own credits <input type="number" min="1" max="100000" placeholder={person.credit_limit ? "" : String(person.usage.limit)} value={credits} onChange={(e) => setCredits(e.target.value)} /> a {person.usage.period}</label>
+            <button type="submit" className="quietBtn" disabled={busy}>Set</button>
+          </form>
+          {!person.is_admin && (person.restricted_until
+            ? <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "unrestrict" }, "They can ask again.")}>Let them ask again</button>
+            : (
+              <form onSubmit={(e) => { e.preventDefault(); act({ action: "restrict", days: Number(pause) }, `They can read, and ask again in ${pause} days.`); }}>
+                <label>Stop them asking for <input type="number" min="1" max="3660" value={pause} onChange={(e) => setPause(e.target.value)} /> days</label>
+                <button type="submit" className="quietBtn" disabled={busy}>Stop</button>
+              </form>
+            ))}
           <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "sign_out" }, "Signed out on every device.")}>Sign out everywhere</button>
           {!person.is_admin && <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: "reset_link" })}>Make a reset link</button>}
           <button type="button" className="quietBtn" disabled={busy} onClick={() => act({ action: person.closed ? "reopen" : "close" }, person.closed ? "Open again." : "Closed. They can't sign in.")}>
@@ -96,6 +111,7 @@ function Person({ person, onChange }) {
           <button type="button" className="quietBtn danger" onClick={() => setTyped(typed === null ? "" : null)}>{typed === null ? "Delete…" : "Don't delete"}</button>
         </div>
       )}
+      <PersonDetail id={person.id} onSession={onSession} onChange={onChange} />
       {link && <p>Send them this yourself. It works once, for 24 hours. <CopyText text={link} /></p>}
       {typed !== null && (
         <form className="personDelete" onSubmit={(e) => { e.preventDefault(); run(async () => { await api.adminDeletePerson(person.id, typed); await onChange(); }); }}>
@@ -109,13 +125,42 @@ function Person({ person, onChange }) {
   );
 }
 
-export function People() {
-  const [show, setShow] = useState("all");
+const TOGETHER = [["grant", "Give Pro"], ["revoke", "End Pro"], ["restrict", "Stop asking"], ["unrestrict", "Let ask again"], ["sign_out", "Sign out everywhere"], ["close", "Close"], ["reopen", "Reopen"]];
+
+/** One thing done to everybody ticked. */
+function Together({ ids, onDone }) {
+  const [action, setAction] = useState("grant");
+  const [days, setDays] = useState("30");
+  const [run, note, busy] = useTask();
+  const timed = action === "grant" || action === "restrict";
+  return (
+    <form className="together" onSubmit={(e) => {
+      e.preventDefault();
+      run(async () => {
+        const { data } = await api.adminChangePeople({ ids, action, ...(timed && { days: Number(days) }) });
+        await onDone();
+        return `Done for ${data.done}.${data.skipped ? ` ${data.skipped} passed over, being yours or a superuser's.` : ""}`;
+      });
+    }}>
+      <b>{ids.length} chosen</b>
+      <select value={action} aria-label="What to do" onChange={(e) => setAction(e.target.value)}>{TOGETHER.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
+      {timed && <label>for <input type="number" min="1" max="3660" value={days} onChange={(e) => setDays(e.target.value)} /> days</label>}
+      <button type="submit" className="btnPrimary" disabled={busy || !ids.length}>Do it</button>
+      {note}
+    </form>
+  );
+}
+
+export function People({ show = "all", onShow = () => {}, onSession = () => {} }) {
+  const [chosen, setChosen] = useState([]);
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [open, setOpen] = useState(null);
   const { data, error, reload } = useLoad(() => api.adminPeople({ q, show, page }), [q, show, page]);
+  useEffect(() => { setPage(1); setChosen([]); }, [show, q]);
+  const [touched, setTouched] = useState(false); // so that its last word stays after the ticks are cleared
+  const tick = (id) => { setTouched(true); setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]); };
   return (
     <>
       <div className="dashFilters">
@@ -123,26 +168,30 @@ export function People() {
           <Search size={16} />
           <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="Name or email" aria-label="Search people" />
         </form>
-        <select value={show} aria-label="Which people" onChange={(e) => { setShow(e.target.value); setPage(1); }}>
+        <select value={show} aria-label="Which people" onChange={(e) => onShow(e.target.value)}>
           {SHOW.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
         {data && <span>{number(data.total)} {data.total === 1 ? "account" : "accounts"}</span>}
       </div>
       {!data && <Waiting error={error} />}
       {data?.people.length === 0 && <p className="dashEmpty">Nobody matches.</p>}
-      <ul className="dashSessions">
+      {touched && <Together ids={chosen} onDone={async () => { await reload(); setChosen([]); }} />}
+      <ul className="dashSessions ticked">
         {data?.people.map((p) => (
           <li key={p.id}>
+            <input type="checkbox" aria-label={`Choose ${p.name}`} checked={chosen.includes(p.id)} onChange={() => tick(p.id)} />
             <button type="button" aria-expanded={open === p.id} onClick={() => setOpen(open === p.id ? null : p.id)}>
               <b>{p.name}</b>
               <span>{p.email} · {number(p.questions)} {p.questions === 1 ? "question" : "questions"}</span>
               <span className="dashMarks">
                 {p.is_admin && <span>Admin</span>}
                 {p.plan === "pro" && <span>Pro</span>}
+                {p.credit_limit && <span>{number(p.credit_limit)} credits</span>}
+                {p.restricted_until && <span className="warn">Can't ask</span>}
                 {p.closed && <span className="warn">Closed</span>}
               </span>
             </button>
-            {open === p.id && <Person person={p} onChange={reload} />}
+            {open === p.id && <Person person={p} onChange={reload} onSession={onSession} />}
           </li>
         ))}
       </ul>
@@ -332,7 +381,7 @@ export function Stories() {
 
 // ---------- controls ----------
 
-function Control({ setting: s, onSave }) {
+export function Control({ setting: s, onSave, bare = false }) {
   const [value, setValue] = useState(s.value);
   const [run, note, busy] = useTask();
   useEffect(() => setValue(s.value), [s.value]);
@@ -351,6 +400,16 @@ function Control({ setting: s, onSave }) {
   }
   const text = s.type === "str";
   const next = text ? value : Number(value);
+  if (bare) {
+    return (
+      <form className="controlInput" onSubmit={(e) => { e.preventDefault(); save(next); }}>
+        <input type="number" step="any" aria-label={s.label} min={s.min} max={s.max} value={value} onChange={(e) => setValue(e.target.value)} />
+        <small>{s.unit}</small>
+        {next !== s.value && value !== "" && <button type="submit" className="quietBtn" disabled={busy}>Save</button>}
+        {note}
+      </form>
+    );
+  }
   return (
     <form className="settingRow" onSubmit={(e) => { e.preventDefault(); save(next); }}>
       <label htmlFor={s.key}>
@@ -361,7 +420,8 @@ function Control({ setting: s, onSave }) {
       <span className={"controlInput" + (text ? " wide" : "")}>
         {s.unit === "₹" && s.unit}
         <input id={s.key} type={text ? "text" : "number"} step="any" min={s.min} max={s.max} maxLength={text ? s.max : undefined} value={value} onChange={(e) => setValue(e.target.value)} />
-        {s.unit === "%" && s.unit}
+        {s.unit !== "₹" && s.unit}
+        {next === s.value && s.value !== s.default && s.default !== undefined && <button type="button" className="quietBtn" disabled={busy} onClick={() => save(s.default)}>Reset</button>}
         <button type="submit" className="quietBtn" disabled={busy || next === s.value || (!text && value === "")}>Save</button>
       </span>
     </form>
@@ -371,7 +431,7 @@ function Control({ setting: s, onSave }) {
 export function Controls() {
   const { data, setData, error } = useLoad(() => api.adminSettings(), []);
   if (!data) return <Waiting error={error} />;
-  const shown = data.settings.filter((s) => s.key !== "featured"); // chosen by picture, under Stories
+  const shown = data.settings.filter((s) => s.key !== "featured" && !s.tier); // chosen under Stories and Tiers
   const save = async (key, value) => setData((await api.adminSaveSettings({ [key]: value })).data);
   return (
     <>
@@ -434,6 +494,7 @@ export function Database() {
           <button type="button" className="btnPrimary" disabled={busy} onClick={() => task("backup", (name) => `Saved as ${name}.`)}>{busy ? "Working…" : "Back up now"}</button>
           <button type="button" className="quietBtn" disabled={busy} onClick={() => task("check", (r) => (r === "ok" ? "Every page of the database is sound." : `SQLite reports: ${r}`))}>Check for damage</button>
           <button type="button" className="quietBtn" disabled={busy} onClick={() => task("optimise", () => "Tidied and tuned.")}>Tidy up</button>
+          <button type="button" className="quietBtn" disabled={busy} onClick={() => task("forget_answers", (n) => `${n} ready answers forgotten. Each is written afresh when next asked.`)}>Forget ready answers</button>
         </div>
         {note}
         <ul className="backups">
@@ -490,6 +551,9 @@ const KIND = {
   setting: "Setting changed", export: "Questions exported", ingest: "Books added", answer_failed: "An answer failed", backup_download: "Backup downloaded",
   database_backup: "Backup made", database_check: "Database checked", database_optimise: "Database tidied", person_grant: "Pro given", person_revoke: "Pro ended",
   person_close: "Account closed", person_reopen: "Account reopened", person_sign_out: "Signed out everywhere", person_reset_link: "Reset link made",
+  person_restrict: "Stopped from asking", person_unrestrict: "May ask again", person_credits: "Own credits set", guest_delete: "Guest conversations deleted",
+  restrict: "Address restricted", lift: "Restriction lifted", discount: "Discount made", discount_off: "Discount stopped", discount_on: "Discount started again",
+  database_forget_answers: "Ready answers forgotten",
   person_delete: "Account deleted", facebook_deletion: "Facebook data deleted",
 };
 

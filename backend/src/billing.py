@@ -12,10 +12,10 @@ import requests
 from flask import Blueprint, current_app, jsonify, request
 from flask_login import current_user, login_required
 
-from src import plans, site_settings
+from src import discounts, plans, site_settings
 from src.extensions import db
-from src.models import Payment, Subscription, User, utcnow
-from src.security import limited
+from src.models import Discount, Payment, Subscription, User, utcnow
+from src.security import body, limited, text
 
 billing_bp = Blueprint("billing", __name__)
 
@@ -61,7 +61,10 @@ def overview():
             "usage": plans.usage(current_user), "renews": bool(paying),
             "until": current_user.pro_until.isoformat() if current_user.is_pro else None,
         }
+    sale = discounts.sale()
     return jsonify({
+        "sale": _offer(sale) if sale else None, "pro_ads": site_settings.get("ads_pro") > 0,
+        "councils": {tier: site_settings.get(f"council_{tier}") for tier in site_settings.TIERS},
         "can_buy": ready(), "price_inr": site_settings.get("pro_price_inr"), "guest_limit": site_settings.get("guest_limit"),
         "member_daily": site_settings.get("member_daily"), "pro_monthly": site_settings.get("pro_monthly"),
         "choices": [{"id": c.id, "name": c.name, "blurb": c.blurb, "credits": c.credits} for c in plans.CHOICES.values()],
@@ -69,27 +72,73 @@ def overview():
     })
 
 
+def _offer(row) -> dict:
+    return {"code": row.code, "percent": row.percent, "gift_days": row.gift_days, "until": row.until.isoformat() if row.until else None,
+            "price": discounts.price_with(row.percent) if row.percent else None}
+
+
+@billing_bp.post("/code")
+@login_required
+@limited(10, 3600)  # so that codes can't be guessed
+def use_code():
+    """`{code}`. A gift is given at once; a percentage comes back with its price, to be used at checkout."""
+    row = discounts.by_code(text(body(), "code"))
+    if not row:
+        return jsonify({"error": "That code isn't valid, or has ended."}), 404
+    if row.gift_days:
+        offer = _offer(row)  # before redeeming: a rollback would empty the row
+        problem = discounts.redeem(current_user, row)
+        if problem:
+            return jsonify({"error": problem}), 409
+        return jsonify({"offer": offer, "user": db.session.get(User, current_user.id).to_public_dict()})
+    return jsonify({"offer": _offer(row)})
+
+
+def _plan_for(row) -> str:
+    """The Razorpay plan that charges the discounted price, made the first time it is needed."""
+    amount = discounts.price_with(row.percent) * 100
+    if not row.plan_id or row.plan_amount != amount:
+        made = _razorpay("POST", "/plans", {"period": "monthly", "interval": 1, "item": {
+            "name": f"Grantha Pro, {row.percent}% off", "amount": amount, "currency": "INR"}})
+        row.plan_id, row.plan_amount = made["id"], amount
+        db.session.commit()
+    return row.plan_id
+
+
 @billing_bp.post("/checkout")
 @login_required
 @limited(10, 3600)
 def checkout():
-    """Returns the address of Razorpay's page, where the reader approves the subscription."""
+    """`{price, code?}`: the monthly price the page showed. Returns the address of Razorpay's page, where
+    the reader approves the subscription."""
     if not ready():
         return jsonify({"error": "Pro isn't on sale yet."}), 503
     if any(s.status != "created" for s in _live(current_user)):
         return jsonify({"error": "You already have a subscription."}), 409
+    payload = body()
+    code = text(payload, "code")
+    chosen = discounts.by_code(code) if code else None
+    if code and not (chosen and chosen.percent):
+        return jsonify({"error": "That code isn't valid, or has ended."}), 409
+    sale = discounts.sale()
+    if sale and (not chosen or sale.percent > chosen.percent):
+        chosen = sale
+    price = discounts.price_with(chosen.percent if chosen else 0)
+    if payload.get("price") != price:
+        return jsonify({"error": f"The price has changed to ₹{price} a month. Nothing was charged. Please look again.", "changed": True}), 409
     try:
         # The price on our page and the price on theirs are kept in two places. Never charge the wrong one.
-        plan = _razorpay("GET", f"/plans/{current_app.config['RAZORPAY_PLAN_ID']}")
-        if (plan["item"]["amount"], plan["item"]["currency"]) != (site_settings.get("pro_price_inr") * 100, "INR"):
-            current_app.logger.error("The Razorpay plan's amount differs from pro_price_inr, so nothing is sold.")
+        plan_id = _plan_for(chosen) if chosen else current_app.config["RAZORPAY_PLAN_ID"]
+        plan = _razorpay("GET", f"/plans/{plan_id}")
+        if (plan["item"]["amount"], plan["item"]["currency"]) != (price * 100, "INR"):
+            current_app.logger.error("The Razorpay plan's amount differs from the price shown, so nothing is sold.")
             return jsonify({"error": "Pro can't be bought at this moment. Please try again later."}), 503
         made = _razorpay("POST", "/subscriptions", {
-            "plan_id": current_app.config["RAZORPAY_PLAN_ID"], "total_count": MONTHS, "quantity": 1,
+            "plan_id": plan_id, "total_count": MONTHS, "quantity": 1,
         })
     except Unavailable:
         return jsonify({"error": "The payment service didn't answer. Nothing was charged. Please try again."}), 502
-    db.session.add(Subscription(id=made["id"], user_id=current_user.id, status="created"))
+    db.session.add(Subscription(id=made["id"], user_id=current_user.id, status="created", discount_id=chosen.id if chosen else None))
     db.session.commit()
     return jsonify({"url": made["short_url"]})
 
@@ -158,6 +207,8 @@ def webhook():
     paid = parts.get("payment")
     if kind == "subscription.charged" and paid and paid.get("status") == "captured":
         if db.session.get(Payment, paid["id"]) is None:
+            if sub.discount_id and not Payment.query.filter_by(subscription_id=sub.id).first():
+                Discount.query.filter_by(id=sub.discount_id).update({Discount.used: Discount.used + 1}, synchronize_session=False)
             db.session.add(Payment(id=paid["id"], subscription_id=sub.id, user_id=sub.user_id, amount=paid["amount"],
                                    currency=paid["currency"], created_at=_time(paid.get("created_at")) or utcnow()))
         end = _time(entity.get("current_end"))
